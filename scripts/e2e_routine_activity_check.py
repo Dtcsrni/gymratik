@@ -763,7 +763,7 @@ def dispatch_touch_hold(page, button, duration_ms: int, release_click: bool = Tr
 
 
 def dispatch_browser_hold(page, button, duration_ms: int) -> None:
-    """Sostiene con eventos trusted para E2E sintético de botones en layout móvil."""
+    """Sostiene el botón con eventos reales y avanza el reloj virtual del E2E."""
     box = button.bounding_box()
     if not box:
         raise AssertionError("El botón no tiene geometría visible para el gesto sostenido")
@@ -771,7 +771,7 @@ def dispatch_browser_hold(page, button, duration_ms: int) -> None:
     page.mouse.move(x, y)
     page.mouse.down()
     try:
-        page.wait_for_timeout(duration_ms)
+        page.clock.run_for(duration_ms)
     finally:
         page.mouse.up()
 
