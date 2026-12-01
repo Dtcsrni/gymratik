@@ -1,5 +1,8 @@
 # TDD-005 — PWA, perfil local y verificación E2E
 
+La gobernanza de cambios y aceptación sigue la [política Spec-Driven
+Development](SDD_POLICY.md).
+
 **Estado:** `In progress`
 **Versión:** `0.4`
 **Fecha:** `2026-10-26`

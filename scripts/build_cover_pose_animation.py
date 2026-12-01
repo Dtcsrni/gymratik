@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 from PIL import Image, ImageChops
+from webp_metadata import read_webp_frame_durations
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,15 +98,17 @@ def main() -> None:
         channel_error = sum(value * count for value, count in enumerate(loop_difference.convert("L").histogram())) / (FRAME_SIZE[0] * FRAME_SIZE[1])
         if channel_error > 2.0:
             raise RuntimeError(f"El ciclo tiene un salto visible en el cierre: error medio={channel_error:.2f}")
-        durations = []
-        for frame_index in range(encoded.n_frames):
-            encoded.seek(frame_index)
-            durations.append(encoded.info.get("duration", 0))
-        if not durations or any(duration != FRAME_DURATION_MS for duration in durations) or encoded.info.get("loop") != 0:
-            raise RuntimeError("La animación no conserva 30 fps y repetición continua")
+        durations = read_webp_frame_durations(ANIMATION)
+        cycle_ms = sum(durations)
+        if (len(durations) != encoded.n_frames or any(
+                duration <= 0 or duration > FRAME_DURATION_MS * 2 or duration % FRAME_DURATION_MS
+                for duration in durations
+        ) or abs(cycle_ms - FRAME_COUNT * FRAME_DURATION_MS) > FRAME_DURATION_MS
+                or encoded.info.get("loop") != 0):
+            raise RuntimeError("La animación no conserva 30 fps efectivos y repetición continua")
     if ANIMATION.stat().st_size >= 3_000_000:
         raise RuntimeError(f"La animación supera 3 MB: {ANIMATION.stat().st_size}")
-    print(f"COVER_BREATHING_ANIMATION_OK frames={len(durations)} nominal_fps={round(1000 / FRAME_DURATION_MS)} cycle_ms={len(durations) * FRAME_DURATION_MS} size={FRAME_SIZE}")
+    print(f"COVER_BREATHING_ANIMATION_OK frames={len(durations)} nominal_fps={round(len(durations) * 1000 / cycle_ms)} cycle_ms={cycle_ms} size={FRAME_SIZE}")
     print(f"animation={ANIMATION.relative_to(ROOT).as_posix()} bytes={ANIMATION.stat().st_size}")
     print(f"poster={POSTER.relative_to(ROOT).as_posix()} bytes={POSTER.stat().st_size}")
 

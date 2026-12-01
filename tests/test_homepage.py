@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 from scripts.build_pwa_service_worker import IMAGE_SUFFIXES, build_precache, resource_size
+from scripts.webp_metadata import read_webp_frame_durations
 
 
 ROOT = Path(__file__).parents[1]
@@ -424,17 +425,15 @@ class HomepageContractTests(unittest.TestCase):
             self.assertEqual(image.format, "WEBP")
             self.assertGreaterEqual(image.n_frames, 180, "El ciclo lento debe mantener suficientes fotogramas")
             self.assertEqual(image.info.get("loop"), 0, "El loop debe repetirse sin límite")
+            frame_durations = read_webp_frame_durations(animation)
+            self.assertEqual(len(frame_durations), image.n_frames)
+            self.assertTrue(all(0 < duration <= 66 and duration % 33 == 0 for duration in frame_durations))
+            cycle_ms = sum(frame_durations)
+            self.assertAlmostEqual(cycle_ms, 6_204, delta=33, msg="El ciclo debe mantener una cadencia efectiva de 30 fps")
             image.seek(0)
             start = image.convert("RGBA")
             self.assertEqual(start.size, (352, 314))
             self.assertEqual(start.getpixel((0, 0))[3], 0)
-            image.seek(1)
-            self.assertEqual(image.info.get("duration"), 33, "La reproducción debe codificarse a 30 fps")
-            frame_durations = []
-            for index in range(image.n_frames):
-                image.seek(index)
-                frame_durations.append(image.info.get("duration", 0))
-            cycle_ms = sum(frame_durations)
             self.assertGreaterEqual(cycle_ms, 6_000, "La bienvenida animada debe moverse despacio")
             self.assertLessEqual(cycle_ms / image.n_frames, 34, "El movimiento debe conservar al menos 29 fps")
             image.seek(image.n_frames - 1)

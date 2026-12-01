@@ -113,6 +113,16 @@ class ServiceWorkerContractTests(unittest.TestCase):
             self.assertEqual(resource_size(text_asset), len(b"a\nb\nc"))
             self.assertEqual(resource_size(binary_asset), len(b"a\r\nb\rc"))
 
+    def test_worker_normalizes_text_checkout_line_endings_before_integrity_checks(self):
+        for source in (self.service_worker, self.generator):
+            with self.subTest(source=source[:40]):
+                self.assertIn("function canonicalResourceBytes(path, input)", source)
+                self.assertIn("canonicalResourceBytes(path, await cached.clone().arrayBuffer())", source)
+                self.assertIn("canonicalResourceBytes(path, await response.clone().arrayBuffer())", source)
+                self.assertIn("canonicalResourceBytes(manifestPath, await manifestResponse.clone().arrayBuffer())", source)
+                self.assertIn("if (bytes[index] === 13)", source)
+                self.assertIn("if (bytes[index + 1] === 10) index += 1", source)
+
     def test_generated_worker_cache_fingerprint_matches_current_precache(self):
         generated = render(build_precache())
         generated_name = re.search(r"const CACHE_NAME = '([^']+)';", generated)

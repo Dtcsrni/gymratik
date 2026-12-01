@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import re
 import sys
 import threading
@@ -24,7 +25,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from build_pwa_service_worker import build_precache  # noqa: E402
+from build_pwa_service_worker import build_precache, quote_portrait_resources  # noqa: E402
+from webp_metadata import read_webp_frame_durations  # noqa: E402
 
 ROUTINES = (
     ("Rutina_Dia_1_Espalda_Biceps_V1.html", "female", "female"),
@@ -33,6 +35,7 @@ ROUTINES = (
     ("Rutina_Dia_4_Pierna_Equilibrio_V1.html", "", "neutral"),
 )
 PORT = 8768
+MIN_SAFE_TEST_PORT = 49152
 SCREENSHOT_DIR = Path(os.environ["GYMRATIK_E2E_SCREENSHOT_DIR"]) if os.environ.get("GYMRATIK_E2E_SCREENSHOT_DIR") else None
 RESPONSIVE_VIEWPORTS = (
     (320, 568),   # Android compacto
@@ -152,15 +155,13 @@ def validate_home_cover_animation(browser) -> dict:
     animation_path = ROOT / "assets/branding/gymratik-cover-seated-breath-30fps.webp"
     with Image.open(animation_path) as animation:
         frame_count = animation.n_frames
-        animation.seek(0)
-        animation.convert("RGBA")
-        animation.seek(1)
-        frame_duration_ms = animation.info.get("duration")
+    frame_durations = read_webp_frame_durations(animation_path)
+    cycle_duration_ms = sum(frame_durations)
     return {
         "viewport": [412, 915],
         "frames": frame_count,
-        "nominalFps": round(1000 / frame_duration_ms) if frame_duration_ms else None,
-        "cycleDurationMs": frame_count * frame_duration_ms if frame_duration_ms else None,
+        "nominalFps": round(frame_count * 1000 / cycle_duration_ms),
+        "cycleDurationMs": cycle_duration_ms,
         "welcomeMotion": "mascotas-sentadas-con-deriva-css-sutil",
         "splashBreathing": "respiracion-local-suave-en-ciclo-cerrado",
         "loop": "closed",
@@ -181,8 +182,16 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 def create_isolated_server() -> ThreadingHTTPServer:
-    """Serve synthetic tests on an OS-assigned port, separate from ADB's 8768."""
-    return ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+    """Serve synthetic tests on a high loopback port accepted by Chromium/Edge."""
+    for _attempt in range(32):
+        port = random.SystemRandom().randrange(MIN_SAFE_TEST_PORT, 65536)
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", port), QuietHandler)
+        except OSError:
+            continue
+        else:
+            return server
+    raise OSError("No se pudo reservar un puerto dinámico permitido por Chromium/Edge")
 
 
 def assert_image_inventory(page, routine_name: str) -> dict:
@@ -2067,12 +2076,31 @@ def validate_completed_session_celebration(browser, name: str, sex: str, variant
     if not page.locator("#summaryActivityMascot").is_visible():
         context.close()
         raise AssertionError(f"{name}: la mascota de celebración desapareció del resumen")
+    sound_toggle = page.locator("#soundToggle")
+    haptics_toggle = page.locator("#hapticsToggle")
+    if sound_toggle.get_attribute("aria-pressed") != "true" or haptics_toggle.get_attribute("aria-pressed") != "true":
+        context.close()
+        raise AssertionError(f"{name}: las preferencias iniciales de sonido/vibración no están activadas")
+    click_control(sound_toggle)
+    click_control(haptics_toggle)
+    if sound_toggle.get_attribute("aria-pressed") != "false" or haptics_toggle.get_attribute("aria-pressed") != "false":
+        context.close()
+        raise AssertionError(f"{name}: no se pudieron desactivar sonido y vibración")
+    preference_keys = page.evaluate("key => ({sound: localStorage.getItem(key), haptics: localStorage.getItem('gymratik-haptics-v1')})", f"fitlovers-day{name.split('_')[2]}-sound-v1")
+    if preference_keys["sound"] != "off" or preference_keys["haptics"] != "off":
+        context.close()
+        raise AssertionError(f"{name}: la preferencia de vibración no se guardó: {preference_keys}")
+    page.reload(wait_until="networkidle")
+    page.wait_for_function("document.querySelector('#summaryActivityStatus')?.dataset.activity === 'complete'")
+    if page.locator("#soundToggle").get_attribute("aria-pressed") != "false" or page.locator("#hapticsToggle").get_attribute("aria-pressed") != "false":
+        context.close()
+        raise AssertionError(f"{name}: las preferencias de sonido/vibración no sobrevivieron a la recarga")
     assert_animation_changes(page, page.locator("#summaryActivityMascot"))
     page.evaluate("() => window.scrollTo({top:0,behavior:'instant'})")
     page.wait_for_timeout(250)
     capture_visual(page, f"day-{name.split('_')[2]}-celebration-mobile.png")
     context.close()
-    return {"completedSessionCelebration": True, "mascotAnimation": effects["motion"]}
+    return {"completedSessionCelebration": True, "mascotAnimation": effects["motion"], "soundAndHapticsPreferencesPersist": True}
 
 
 def validate_installed_offline_package(browser) -> dict:
@@ -2089,10 +2117,17 @@ def validate_installed_offline_package(browser) -> dict:
         "localStorage.setItem('gymratik-network-preference-v2', 'always');"
     )
     service_worker_logs = []
+    page_console = []
+    devtools_worker_events = []
     def collect_worker_logs(worker) -> None:
         worker.on("console", lambda message: service_worker_logs.append(message.text))
     context.on("serviceworker", collect_worker_logs)
     page = context.new_page()
+    page.on("console", lambda message: page_console.append({"type": message.type, "text": message.text[:500]}))
+    devtools = context.new_cdp_session(page)
+    devtools.on("ServiceWorker.workerErrorReported", lambda event: devtools_worker_events.append({"event": "error", **event}))
+    devtools.on("ServiceWorker.workerVersionUpdated", lambda event: devtools_worker_events.append({"event": "version", **event}))
+    devtools.send("ServiceWorker.enable")
     offline_page_errors = []
     offline_failed_requests = []
     offline_cancelled_requests = []
@@ -2126,6 +2161,24 @@ def validate_installed_offline_package(browser) -> dict:
         timeout=120_000,
     )
     print("Sintético: precache completo; esperando control del service worker", flush=True)
+    page.evaluate("""() => {
+      const events = window.__gymratikWorkerLifecycle = [];
+      const describe = worker => worker ? {state: worker.state, scriptURL: worker.scriptURL} : null;
+      const watch = (worker, label) => {
+        if (!worker) return;
+        events.push({event: 'observed', label, worker: describe(worker)});
+        worker.addEventListener('statechange', () => events.push({event: 'statechange', label, worker: describe(worker), at: Date.now()}));
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', () => events.push({event: 'controllerchange', at: Date.now()}));
+      navigator.serviceWorker.getRegistration('./').then(registration => {
+        events.push({event: 'registration', present: Boolean(registration), at: Date.now()});
+        if (!registration) return;
+        watch(registration.installing, 'installing');
+        watch(registration.waiting, 'waiting');
+        watch(registration.active, 'active');
+        registration.addEventListener('updatefound', () => watch(registration.installing, 'updatefound'));
+      });
+    }""")
     registration_snapshot = page.evaluate("""async () => {
       const rows = await navigator.serviceWorker.getRegistrations();
       const describe = worker => worker ? {state:worker.state, scriptURL:worker.scriptURL} : null;
@@ -2145,6 +2198,9 @@ def validate_installed_offline_package(browser) -> dict:
         worker_state["pageErrors"] = offline_page_errors
         worker_state["failedRequests"] = offline_failed_requests
         worker_state["serviceWorkerLogs"] = service_worker_logs
+        worker_state["pageConsole"] = page_console[-30:]
+        worker_state["lifecycleEvents"] = page.evaluate("window.__gymratikWorkerLifecycle || []")
+        worker_state["devtoolsWorkerEvents"] = devtools_worker_events[-50:]
         raise AssertionError(f"Service worker no tomó control tras completar precache; estado={worker_state}") from error
     expected_precache = build_precache()
     cache_summary = page.evaluate(
@@ -2178,7 +2234,9 @@ def validate_installed_offline_package(browser) -> dict:
             raise AssertionError(f"Icono PWA incorrecto o no decodificable sin conexión: {icon}")
     if {icon["width"] for icon in manifest_icons} != {192, 512}:
         raise AssertionError(f"Se esperan iconos instalables de 192 y 512 px: {manifest_icons}")
-    portrait_urls = [path for path in expected_precache if "/frases_fitness/retratos/" in path]
+    portrait_urls = sorted(quote_portrait_resources())
+    if not set(portrait_urls) <= set(expected_precache):
+        raise AssertionError(f"Hay retratos de frases fuera del precache: {portrait_urls}")
     portrait_audit = page.evaluate("""async paths => {
       const failures=[];
       for(const path of paths){
@@ -2187,7 +2245,7 @@ def validate_installed_offline_package(browser) -> dict:
       }
       return {count:paths.length,failures};
     }""", portrait_urls)
-    if portrait_audit["count"] != 58 or portrait_audit["failures"]:
+    if portrait_audit["count"] != len(portrait_urls) or portrait_audit["failures"]:
         raise AssertionError(f"Retratos de citas no decodificables sin conexión: {portrait_audit}")
     offline_results = []
     for name, _sex, _variant in ROUTINES:
@@ -2477,6 +2535,73 @@ def validate_motivation_card(browser, widths=(320, 360, 412, 530)) -> dict:
     return {"viewports": results, "quotePortraitAndTextVerified": True}
 
 
+def validate_configuration(browser) -> dict:
+    """Exercise network preferences and profile settings through the installed-PWA UI."""
+    context = browser.new_context(viewport={"width": 412, "height": 915}, service_workers="block")
+    context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1', 'true');localStorage.setItem('gymratik-network-preference-v2','ask');sessionStorage.setItem('gymratik-network-permission-v1-answer','denied');")
+    page = context.new_page()
+    page.goto(f"http://127.0.0.1:{PORT}/", wait_until="domcontentloaded")
+    page.wait_for_function("getComputedStyle(document.querySelector('#appSplash')).visibility === 'hidden'", timeout=15_000)
+    editor = page.locator("#profileEditor")
+    if not editor.evaluate("element => element.open"):
+        click_control(page.locator("#profileEditorSummary"))
+
+    preference = page.locator("#networkPreference")
+    if preference.input_value() != "ask":
+        context.close()
+        raise AssertionError(f"La preferencia de red inicial debe ser ask: {preference.input_value()!r}")
+    expected_status = {
+        "always": "cualquier conexión",
+        "wifi": "identifique Wi‑Fi",
+        "ask": "redes móviles o de tipo desconocido",
+    }
+    for value in ("always", "wifi", "ask"):
+        preference.select_option(value)
+        status = page.locator("#networkPreferenceStatus").inner_text()
+        saved = page.evaluate("() => localStorage.getItem('gymratik-network-preference-v2')")
+        if saved != value or expected_status[value] not in status:
+            context.close()
+            raise AssertionError(f"La preferencia {value!r} no guardó o explicó su política: saved={saved!r}, status={status!r}")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("getComputedStyle(document.querySelector('#appSplash')).visibility === 'hidden'", timeout=15_000)
+    if not editor.evaluate("element => element.open"):
+        click_control(page.locator("#profileEditorSummary"))
+    if page.locator("#networkPreference").input_value() != "ask":
+        context.close()
+        raise AssertionError("La preferencia de red ask no sobrevivió a la recarga")
+
+    extra = page.locator(".profile-extra")
+    if not extra.evaluate("element => element.open"):
+        click_control(extra.locator("summary"))
+    page.locator("#profileDisplayName").fill("Perfil configuración E2E")
+    page.locator("#profileBirthDate").fill("1990-02-03")
+    page.locator("#profileSex").select_option("female")
+    page.locator("#profileHeightCm").fill("165")
+    page.locator("#profileGoal").select_option("hypertrophy")
+    page.locator("#profileUnits").select_option("imperial")
+    page.locator('input[name="reminderDay"][value="1"]').check()
+    page.locator('input[name="reminderDay"][value="5"]').check()
+    page.locator("#remindersEnabled").check()
+    page.locator("#saveProfileButton").click()
+    page.wait_for_function("document.querySelector('#profileDisplayName')?.value === 'Perfil configuración E2E'", timeout=10_000)
+    profile = page.evaluate("async () => await window.TrainingProgressStore.getProfile()")
+    expected_profile = {
+        "displayName": "Perfil configuración E2E",
+        "birthDate": "1990-02-03",
+        "sex": "female",
+        "heightCm": 165,
+        "goal": "hypertrophy",
+        "units": "imperial",
+        "reminderDays": [1, 5],
+        "remindersEnabled": True,
+    }
+    if any(profile.get(key) != value for key, value in expected_profile.items()):
+        context.close()
+        raise AssertionError(f"El perfil/configuración no persistió los valores confirmados: {profile}")
+    context.close()
+    return {"networkPreferences": ["always", "wifi", "ask"], "profileSettingsPersisted": expected_profile}
+
+
 def validate_plate_picker_layout(browser, routines=ROUTINES) -> list[dict]:
     """Comprueba legibilidad, ajuste y traspaso de la suma al control de carga."""
     results = []
@@ -2660,6 +2785,7 @@ def main() -> None:
     parser.add_argument("--day", type=int, choices=range(1, 5), help="limita el E2E funcional a un día para diagnóstico reproducible")
     parser.add_argument("--offline-only", action="store_true", help="ejecuta solo la validación offline del precache y rutas profundas")
     parser.add_argument("--quote-only", action="store_true", help="valida solo selección aleatoria y retrato/fallback de la frase")
+    parser.add_argument("--configuration-only", action="store_true", help="valida preferencias de red, perfil y persistencia")
     parser.add_argument("--load-warning-only", action="store_true", help="valida solo la confirmación de cargas sospechosas kg/lb")
     parser.add_argument("--plate-picker-only", action="store_true", help="valida el layout móvil del selector de discos en las cuatro rutinas")
     parser.add_argument("--machine-pending-layer-only", action="store_true", help="valida en móvil que el selector de máquina ocupada quede por encima del velo ámbar")
@@ -2691,12 +2817,17 @@ def main() -> None:
                 browser.close()
                 print(json.dumps({"status": "E2E_LOAD_WARNING_OK", "result": result}, ensure_ascii=False, indent=2))
                 return
+            if args.configuration_only:
+                result = validate_configuration(browser)
+                browser.close()
+                print(json.dumps({"status": "E2E_CONFIGURATION_OK", "result": result}, ensure_ascii=False, indent=2))
+                return
             if args.celebration_only:
                 results = [validate_completed_session_celebration(browser, name, sex, variant) for name, sex, variant in ROUTINES]
                 browser.close()
                 print(json.dumps({"status": "E2E_CELEBRATION_OK", "days": len(results), "results": results}, ensure_ascii=False, indent=2))
                 return
-            focused_run = args.resources_only or args.functional_only or args.responsive_only or args.quote_only or args.plate_picker_only or args.machine_pending_layer_only
+            focused_run = args.resources_only or args.functional_only or args.responsive_only or args.quote_only or args.configuration_only or args.plate_picker_only or args.machine_pending_layer_only
             if focused_run:
                 cover_animation = None
             else:

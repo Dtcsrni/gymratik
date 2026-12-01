@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from e2e_routine_activity_check import (  # noqa: E402
     PORT,
+    MIN_SAFE_TEST_PORT,
     assert_exercise_phase_pairs,
     assert_image_inventory,
     create_isolated_server,
@@ -52,7 +53,7 @@ class RoutineE2EServerTests(unittest.TestCase):
         try:
             address, port = server.server_address
             self.assertEqual(address, "127.0.0.1")
-            self.assertGreater(port, 0)
+            self.assertGreaterEqual(port, MIN_SAFE_TEST_PORT)
             self.assertNotEqual(port, PORT)
         finally:
             server.server_close()

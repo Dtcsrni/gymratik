@@ -1,5 +1,8 @@
 # Estrategia de pruebas de Gymratik PWA
 
+La política obligatoria de especificación, trazabilidad y cierre es
+[SDD_POLICY.md](SDD_POLICY.md).
+
 ## Objetivo
 
 Demostrar los comportamientos del [SRS activo](../01-requirements/SRS.md), vinculando cada conclusión con una prueba y su nivel de evidencia. La estructura documental está en [TDD_SDD_SERIES.md](../00-governance/TDD_SDD_SERIES.md).
@@ -45,6 +48,7 @@ Los casos específicos de actualización, privacidad, rutinas y medios están en
 
 ## Evidencia de entrega
 
+- El recorrido E2E SDD del 2026-12-01 está en [evidencia de E2E](evidence/sdd-e2e-2026-12-01.md); declara ejecuciones, correcciones, fallos iniciales y límites del entorno.
 - Registrar comando, salida, fecha, plataforma y limitaciones.
 - Diferenciar prueba automatizada, navegador emulado, navegador publicado y dispositivo físico.
 - No presentar una prueba sintética como publicación o compatibilidad física.

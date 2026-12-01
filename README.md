@@ -25,6 +25,7 @@ El repositorio contiene una PWA y rutinas canónicas; cada capacidad tiene cober
 - [Diseño de generación y publicación](docs/03-architecture/SDD-004-generacion-validacion-publicacion-pwa.md)
 - [ADRs](docs/03-architecture/adr/README.md)
 - [Estrategia de pruebas](docs/05-quality/TEST_STRATEGY.md)
+- [Política Spec-Driven Development](docs/05-quality/SDD_POLICY.md)
 - [Amenazas y privacidad](docs/06-security/THREAT_MODEL.md)
 - [Runbook PWA](docs/08-operations/RUNBOOK.md)
 - [Uso de PWA en Android](docs/08-operations/PWA_ANDROID.md)

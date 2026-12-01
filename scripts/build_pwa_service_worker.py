@@ -348,6 +348,7 @@ const PRECACHE = [
   {precache}
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map((path) => new URL(path, self.registration.scope).href));
+const TEXT_RESOURCE_PATTERN = /\.(?:css|html|js|json|svg|txt|webmanifest|xml)$/i;
 const RESOURCE_BYTES = {{
   {size_map}
 }};
@@ -356,6 +357,20 @@ const ROLLBACK_KEY = new URL('./__gymratik_rollback__', self.registration.scope)
 const HEALTH_KEY = new URL('./__gymratik_health__', self.registration.scope).href;
 const PROBATION_KEY = new URL('./__gymratik_probation__', self.registration.scope).href;
 const ROLLBACK_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function canonicalResourceBytes(path, input) {{
+  if (!TEXT_RESOURCE_PATTERN.test(new URL(path, self.registration.scope).pathname)) return input;
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const normalized = new Uint8Array(bytes.length);
+  let outputIndex = 0;
+  for (let index = 0; index < bytes.length; index += 1) {{
+    if (bytes[index] === 13) {{
+      normalized[outputIndex++] = 10;
+      if (bytes[index + 1] === 10) index += 1;
+    }} else normalized[outputIndex++] = bytes[index];
+  }}
+  return normalized.subarray(0, outputIndex);
+}}
 
 async function readRollbackState(cache) {{
   const response = await cache.match(ROLLBACK_KEY);
@@ -444,7 +459,7 @@ self.addEventListener('install', (event) => {{
           if (!entry) throw new Error(`Falta metadata de integridad para ${{path}}`);
           const cached = previousComplete ? await previous.match(new URL(path, self.registration.scope)) : null;
           if (cached) {{
-            const bytes = await cached.clone().arrayBuffer();
+            const bytes = canonicalResourceBytes(path, await cached.clone().arrayBuffer());
             const digest = await crypto.subtle.digest('SHA-256', bytes);
             const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
             if (bytes.byteLength === entry.size && hex === entry.sha256) reusable.set(path, cached);
@@ -455,7 +470,7 @@ self.addEventListener('install', (event) => {{
         await reportProgress(completed, bytesCompleted);
         const manifestResponse = await fetch(new Request(manifestPath, {{ cache: 'reload' }}));
         if (!manifestResponse.ok) throw new Error(`No se pudo validar el manifiesto de versión (${{manifestResponse.status}})`);
-        const manifestBytes = await manifestResponse.clone().arrayBuffer();
+        const manifestBytes = canonicalResourceBytes(manifestPath, await manifestResponse.clone().arrayBuffer());
         if (manifestBytes.byteLength !== RESOURCE_BYTES[manifestPath]) throw new Error('El tamaño del manifiesto publicado no coincide con la versión verificada');
         const manifest = await manifestResponse.clone().json();
         const expectedResources = [...RELEASE_RESOURCES.values()];
@@ -480,7 +495,7 @@ self.addEventListener('install', (event) => {{
               if (!response) {{
                 response = await fetch(new Request(path, {{ cache: 'reload' }}));
                 if (!response.ok) throw new Error(`No se pudo descargar ${{path}} (${{response.status}})`);
-                const bytes = await response.clone().arrayBuffer();
+                const bytes = canonicalResourceBytes(path, await response.clone().arrayBuffer());
                 const digest = await crypto.subtle.digest('SHA-256', bytes);
                 const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
                 if (bytes.byteLength !== entry.size || hex !== entry.sha256) throw new Error(`La verificación de integridad falló para ${{path}}`);
