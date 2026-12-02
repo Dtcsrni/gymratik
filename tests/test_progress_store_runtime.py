@@ -9,6 +9,59 @@ STORE = ROOT / "progress-store.js"
 
 
 class ProgressStoreRuntimeTests(unittest.TestCase):
+    def test_warmup_load_history_round_trips_in_v3_backup_and_accepts_older_v3_sessions(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const values = new Map();
+const localStorage = {
+  getItem(key) { return values.has(key) ? values.get(key) : null; },
+  setItem(key, value) { values.set(key, String(value)); },
+  removeItem(key) { values.delete(key); }
+};
+const window = {
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {}, localStorage
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  const startedAt = Date.now() - 60_000;
+  await window.TrainingProgressStore.capture({ routineId: 'day1', state: {
+    __timing: { sessionStartedAt: startedAt },
+    __warmupPerformance: {
+      '1': { load: 17.89, loadUnit: 'kg', completedAt: startedAt + 1 },
+      '2': { load: 35, loadUnit: 'lb', loadKg: 999, completedAt: startedAt + 2 },
+      '3': { load: 2501, loadUnit: 'kg', completedAt: startedAt + 3 },
+      '4': { load: null, loadUnit: 'kg', completedAt: startedAt + 4 }
+    }
+  } });
+  const captured = await window.TrainingProgressStore.getHistory(100);
+  assert.strictEqual(captured.length, 1);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(captured[0].warmupPerformance.map(record => [record.exerciseId, record.load, record.loadUnit]))), [
+    ['1', 17.89, 'kg'], ['2', 35, 'lb']
+  ], 'only valid selected approximation weights are kept');
+  assert.ok(Math.abs(captured[0].warmupPerformance[1].loadKg - 35 * 0.45359237) < 1e-10, 'lb values are converted from the selected amount');
+  const backup = await window.TrainingProgressStore.exportData();
+  assert.strictEqual(backup.schemaVersion, 3);
+  assert.strictEqual(backup.data.sessions[0].warmupPerformance.length, 2);
+  await window.TrainingProgressStore.importData(backup);
+  const restored = await window.TrainingProgressStore.getHistory(100);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(restored[0].warmupPerformance.map(record => [record.exerciseId, record.load, record.loadUnit]))), [
+    ['1', 17.89, 'kg'], ['2', 35, 'lb']
+  ], 'import restores approximation history without changing the selected values');
+  const olderV3 = JSON.parse(JSON.stringify(backup));
+  delete olderV3.data.sessions[0].warmupPerformance;
+  await window.TrainingProgressStore.importData(olderV3);
+  const olderRestored = await window.TrainingProgressStore.getHistory(100);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(olderRestored[0].warmupPerformance)), [], 'older schema-v3 sessions without approximation history remain importable');
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = subprocess.run(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
     def test_storage_health_probe_round_trips_and_removes_only_its_temporary_meta_record(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');

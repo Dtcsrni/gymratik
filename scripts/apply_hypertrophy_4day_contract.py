@@ -616,7 +616,7 @@ SECTION_LOAD_REDESIGN = r'''<style data-enhancement="section-ledger-load-v2">
 .card .routineSectionStamp[data-section="technique"]{color:#ffd277;background:rgba(111,77,22,.2)}
 .performanceEntry{border-left:3px solid #65f2dd!important}
 .performanceNormalLoad{border-color:rgba(101,242,221,.35)!important;background:linear-gradient(145deg,rgba(9,43,47,.72),rgba(5,22,34,.96))!important}
-.performanceNormalLast{margin:0;padding:.25rem .1rem;color:#aef5e7;font-size:.68rem;font-weight:800;line-height:1.4}
+.performanceNormalLast,.performanceWarmupLast{margin:0;padding:.25rem .1rem;color:#aef5e7;font-size:.68rem;font-weight:800;line-height:1.4}
 .performanceEntry .progressionCue{padding:.45rem .55rem;border-top:1px solid rgba(114,220,255,.17)}
 </style>
 <script data-enhancement="section-ledger-load-v2">
@@ -649,11 +649,16 @@ SECTION_LOAD_REDESIGN = r'''<style data-enhancement="section-ledger-load-v2">
     normalLast.className = 'performanceNormalLast';
     normalLast.setAttribute('aria-live','polite');
     normalLast.textContent = 'Última serie normal registrada: aún no hay carga.';
-    normalField?.append(normalLast);
-    const formatKg = (kg, unit) => {
+    const warmupLast = document.createElement('p');
+    warmupLast.className = 'performanceWarmupLast';
+    warmupLast.setAttribute('aria-live','polite');
+    warmupLast.textContent = 'Última aproximación registrada: aún no hay carga.';
+    warmupLast.hidden = true;
+    normalField?.append(normalLast, warmupLast);
+    const formatKg = (kg, unit, decimals = 1) => {
       const value = unit === 'lb' ? kg / 0.45359237 : kg;
-      const rounded = unit === 'lb' ? Math.round(value * 10) / 10 : Math.round(value * 10) / 10;
-      return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} ${unit}`;
+      const rounded = Math.round(value * 10 ** decimals) / 10 ** decimals;
+      return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(decimals)} ${unit}`;
     };
     const updateNormalLast = () => {
       const kg = Number(item.previousLoadKg);
@@ -662,8 +667,18 @@ SECTION_LOAD_REDESIGN = r'''<style data-enhancement="section-ledger-load-v2">
         : 'Última serie normal registrada: aún no hay carga.';
     };
     item.updateNormalLast = updateNormalLast;
-    item.performanceLoadUnitSelect?.addEventListener('change',updateNormalLast);
+    const updateWarmupLast = () => {
+      const kg = item.previousWarmupLoadKg;
+      const hasLoad = kg !== null && kg !== undefined && Number.isFinite(Number(kg));
+      warmupLast.hidden = !item.performanceWarmupMode;
+      warmupLast.textContent = hasLoad
+        ? `Última aproximación registrada: ${formatKg(Number(kg),item.performanceLoadUnit,2)}.`
+        : 'Última aproximación registrada: aún no hay carga.';
+    };
+    item.updateWarmupLast = updateWarmupLast;
+    item.performanceLoadUnitSelect?.addEventListener('change', () => { updateNormalLast(); updateWarmupLast(); });
     updateNormalLast();
+    updateWarmupLast();
     window.gymratikSyncOccupiedCard?.(card);
   });
 })();

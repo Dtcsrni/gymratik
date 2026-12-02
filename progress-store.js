@@ -298,6 +298,31 @@
     };
   }
 
+  function normalizeWarmupPerformance(records, fallbackUpdatedAt = Date.now(), strict = false) {
+    const entries = Array.isArray(records)
+      ? records
+      : (records && typeof records === 'object'
+        ? Object.entries(records).map(([exerciseId, value]) => ({ ...value, exerciseId }))
+        : []);
+    if (strict && entries.length > 100) throw new Error('El respaldo contiene demasiadas cargas de aproximación');
+    return entries.slice(0, 100).flatMap((record) => {
+      const exerciseId = String(record?.exerciseId || '');
+      const load = record?.load === '' || record?.load === null || record?.load === undefined ? NaN : Number(record.load);
+      const loadUnit = record?.loadUnit;
+      const valid = record && typeof record === 'object'
+        && /^([1-9]|[1-9]\d|100)$/.test(exerciseId)
+        && Number.isFinite(load) && load > 0 && load <= 2000
+        && (loadUnit === 'kg' || loadUnit === 'lb');
+      if (!valid) {
+        if (strict) throw new Error('El respaldo contiene una carga de aproximación inválida');
+        return [];
+      }
+      const updatedAt = Number(record.updatedAt) || fallbackUpdatedAt;
+      const loadKg = loadUnit === 'lb' ? load * 0.45359237 : load;
+      return [{ exerciseId, load, loadUnit, loadKg, updatedAt }];
+    });
+  }
+
   function normalizeSnapshot({ routineId, state, totalExercises, totalSeries }) {
     const base = ROUTINES[routineId];
     if (!base) throw new Error(`Rutina no reconocida: ${routineId}`);
@@ -330,6 +355,7 @@
             return { exerciseId: String(exerciseId).slice(0, 80), exerciseName: String(value.title || '').slice(0, 100), setKey, setNumber: Number(setKey.match(/s(\d+)$/)?.[1]) || 0, reps: Math.min(100, Math.round(Number(value.reps))), load, loadUnit, loadKg: load === null ? null : loadUnit === 'lb' ? load * 0.45359237 : load, ...(durationMs === null ? {} : { durationMs }), updatedAt: Number(value.updatedAt) || capturedAt };
           })
       ),
+      warmupPerformance: normalizeWarmupPerformance(state?.__warmupPerformance, capturedAt),
       capturedAt,
       ...temporal,
       activityKey: `${routineId}:${sessionId || 'unscheduled'}:${temporal.minuteKey}`,
@@ -354,6 +380,7 @@
       totalSeries: nonNegativeNumber(record.totalSeries),
       updatedAt: record.updatedAt,
       performance: Array.isArray(record.performance) ? record.performance : [],
+      warmupPerformance: normalizeWarmupPerformance(record.warmupPerformance, Number(record.updatedAt) || Date.now()),
     };
   }
 
@@ -494,6 +521,8 @@
     const sessions = data.sessions.filter((session) => session && typeof session.sessionId === 'string' && ROUTINES[session.routineId]).map((session) => {
       const performance = session.performance === undefined ? [] : session.performance;
       if (!Array.isArray(performance) || performance.length > 100) throw new Error('El respaldo contiene un registro de series inválido');
+      const warmupPerformance = session.warmupPerformance === undefined ? [] : session.warmupPerformance;
+      if (!Array.isArray(warmupPerformance)) throw new Error('El respaldo contiene un historial de aproximación inválido');
       const cleanPerformance = performance.filter(record => record && typeof record === 'object').map(record => {
         const reps = Number(record.reps);
         const load = record.load === null || record.load === '' || record.load === undefined ? null : Number(record.load);
@@ -502,7 +531,7 @@
         const loadUnit = record.loadUnit === 'lb' ? 'lb' : 'kg';
         return { exerciseId: String(record.exerciseId || '').slice(0, 80), exerciseName: String(record.exerciseName || '').slice(0, 100), setKey: String(record.setKey || '').slice(0, 16), setNumber: Math.max(0, Math.min(100, Math.round(Number(record.setNumber) || 0))), reps, load, loadUnit, loadKg: load === null ? null : loadUnit === 'lb' ? load * 0.45359237 : load, ...(durationMs === null ? {} : { durationMs: Math.round(durationMs) }), updatedAt: Number(record.updatedAt) || Number(session.updatedAt) || Date.now() };
       });
-      return { ...session, performance: cleanPerformance, profileId: DEFAULT_PROFILE_ID };
+      return { ...session, performance: cleanPerformance, warmupPerformance: normalizeWarmupPerformance(warmupPerformance, Number(session.updatedAt) || Date.now(), true), profileId: DEFAULT_PROFILE_ID };
     });
     const activity = data.activity.filter((item) => item && typeof item.activityKey === 'string' && ROUTINES[item.routineId]).map((item) => ({ ...item, profileId: DEFAULT_PROFILE_ID }));
     return { profile: normalizeProfile(payload.profile), data: { progress, sessions, activity } };

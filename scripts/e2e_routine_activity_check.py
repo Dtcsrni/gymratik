@@ -210,14 +210,32 @@ def assert_image_inventory(page, routine_name: str) -> dict:
         if not refreshed["connected"] or refreshed["hidden"] or not refreshed["visible"] or not image.is_visible():
             continue
         try:
-            page.wait_for_function(
-                "image => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0",
-                arg=image.element_handle(),
-                timeout=20_000,
-            )
-            image.evaluate("image => image.decode()")
+            image_handle = image.element_handle()
+            for _attempt in range(3):
+                page.wait_for_function(
+                    """image => {
+                      if (!image?.isConnected || !image.complete || image.naturalWidth <= 0 || image.naturalHeight <= 0) return false;
+                      const signature = `${image.currentSrc || image.src}:${image.naturalWidth}x${image.naturalHeight}`;
+                      if (image.__gymratikAuditSource === signature) image.__gymratikAuditStablePolls = (image.__gymratikAuditStablePolls || 0) + 1;
+                      else { image.__gymratikAuditSource = signature; image.__gymratikAuditStablePolls = 1; }
+                      return image.__gymratikAuditStablePolls >= 2;
+                    }""",
+                    arg=image_handle,
+                    timeout=20_000,
+                )
+                decoded = image.evaluate("""async image => {
+                  const before = image.currentSrc || image.src;
+                  try { await image.decode(); } catch (error) {}
+                  const after = image.currentSrc || image.src;
+                  return {before, after, complete:image.complete, width:image.naturalWidth, height:image.naturalHeight};
+                }""")
+                if decoded["before"] == decoded["after"] and decoded["complete"] and decoded["width"] > 0 and decoded["height"] > 0:
+                    break
+            else:
+                raise AssertionError(f"fuente inestable o sin dimensiones decodificadas: {decoded}")
         except Exception as error:
-            raise AssertionError(f"{routine_name}: recurso no decodifica al mostrarse: {source[:140]}") from error
+            details = image.evaluate("image => ({src:image.currentSrc||image.src, declared:image.getAttribute('src'), complete:image.complete, width:image.naturalWidth, height:image.naturalHeight})")
+            raise AssertionError(f"{routine_name}: recurso no decodifica al mostrarse: {source[:140]}; estado={details}") from error
     page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
     # Scrolling back can trigger the battery-aware GIF/poster swap one last
     # time. Require decoded dimensions and an unchanged source across two
@@ -1878,6 +1896,22 @@ def validate_every_effective_series(browser, name: str, sex: str) -> dict:
             awaitable_clear = page.evaluate("async () => { await window.TrainingProgressStore.clearAll(); Object.keys(localStorage).filter(key => /series-v1$/.test(key)).forEach(key => localStorage.removeItem(key)); }")
             if awaitable_clear is False:
                 raise AssertionError(f"{name}: no se pudo aislar el progreso antes del ejercicio {exercise_index + 1}")
+            page.evaluate("""({routineId, exerciseNumber}) => {
+              const key = 'entrenamiento-progress-fallback-v3';
+              const fallback = JSON.parse(localStorage.getItem(key) || '{}');
+              fallback.progress ||= {}; fallback.sessions ||= {}; fallback.activity ||= {}; fallback.profiles ||= {};
+              const startedAt = Date.now() - 24 * 60 * 60 * 1000;
+              const canonicalRoutineId = `day${routineId}`;
+              const sessionId = `synthetic-warmup:${canonicalRoutineId}:${exerciseNumber}`;
+              fallback.sessions[sessionId] = {
+                sessionId, routineId: canonicalRoutineId, startedAt, endedAt: startedAt + 30 * 60 * 1000,
+                status: 'completed', completionKind: 'complete', completedSeries: 0, totalSeries: 0,
+                updatedAt: startedAt + 30 * 60 * 1000,
+                performance: [],
+                warmupPerformance: [{ exerciseId: String(exerciseNumber), load: 17.89, loadUnit: 'kg', loadKg: 17.89, updatedAt: startedAt + 1000 }]
+              };
+              localStorage.setItem(key, JSON.stringify(fallback));
+            }""", {"routineId": routine_id, "exerciseNumber": exercise_index + 1})
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_selector("article.card[data-exercise-index] .completeSetButton")
             if sex:
@@ -1895,6 +1929,13 @@ def validate_every_effective_series(browser, name: str, sex: str) -> dict:
 
             card = page.locator("article.card[data-exercise-index]").nth(exercise_index)
             exercise_number = exercise_index + 1
+            if card.locator(".warmupSet").count():
+                prior_approximation = card.locator(".performanceWarmupLast")
+                prior_load = card.locator(".performanceLoadValue")
+                if not prior_approximation.is_visible() or "Última aproximación registrada: 17.89 kg." not in prior_approximation.inner_text():
+                    raise AssertionError(f"{name}: ejercicio {exercise_number} no mostró su última carga de aproximación histórica: {prior_approximation.inner_text()!r}")
+                if "aproximación" not in (prior_load.get_attribute("aria-label") or "") or prior_load.inner_text().strip() != "17.89 kg":
+                    raise AssertionError(f"{name}: ejercicio {exercise_number} no precargó el peso exacto de aproximación: {prior_load.inner_text()!r}, aria={prior_load.get_attribute('aria-label')!r}")
             button = card.locator(".completeSetButton")
             segments = card.locator(".seriesProgressSegment")
             # The canonical card format is shared across every exercise/day:
@@ -1995,6 +2036,24 @@ def validate_every_effective_series(browser, name: str, sex: str) -> dict:
                     rest = card.locator('.exerciseTimerChip[data-kind="active-rest"]')
                     if rest.count() != 1 or not rest.is_visible() or rest.evaluate("element => getComputedStyle(element, '::before').animationName") != "timerActivityPulse":
                         raise AssertionError(f"{name}: indicador de descanso no está visible y animado tras {key}")
+                    advance_test_clock(page, 3_000)
+                    elapsed_chip = rest.locator(".exerciseTimerValue").inner_text().strip()
+                    remaining_counter = card.locator(".exerciseRest").inner_text().strip()
+                    remaining_match = re.search(r"(\d+:\d{2})", remaining_counter)
+                    remaining_action = button.inner_text().strip()
+                    action_match = re.search(r"(\d+:\d{2})", remaining_action)
+                    elapsed_state = page.evaluate("exercise => { const state=JSON.parse(localStorage.getItem(`fitlovers-day%s-series-v1`)||'{}'); const timing=state.__timing?.exercises?.[String(exercise)]; return {now:Date.now(),restStartedAt:Number(timing?.restStartedAt)||0}; }" % routine_id, exercise_number)
+                    elapsed_seconds = max(0, (elapsed_state["now"] - elapsed_state["restStartedAt"]) // 1000)
+                    expected_elapsed = f"{elapsed_seconds // 60:02d}:{elapsed_seconds % 60:02d}"
+                    remaining_seconds = int(remaining_match.group(1).split(":")[0]) * 60 + int(remaining_match.group(1).split(":")[1]) if remaining_match else 0
+                    action_seconds = int(action_match.group(1).split(":")[0]) * 60 + int(action_match.group(1).split(":")[1]) if action_match else 0
+                    badge_match = re.search(r"(\d+):(\d{2})", elapsed_chip)
+                    badge_seconds = int(badge_match.group(1)) * 60 + int(badge_match.group(2)) if badge_match else -1
+                    # The DOM refreshes once per second; allow the sampled badge
+                    # to trail Date.now() by one tick, but never accept a countdown
+                    # there or a remaining-time value in the active-rest counter.
+                    if elapsed_seconds < 2 or badge_seconds < 0 or abs(badge_seconds - elapsed_seconds) > 1 or "restante" not in remaining_counter.lower() or remaining_seconds <= elapsed_seconds or "descanso" not in remaining_action.lower() or action_seconds <= elapsed_seconds:
+                        raise AssertionError(f"{name}: la pastilla debe reflejar el tiempo ya descansado y el contador/acción el restante; badge={elapsed_chip!r} esperado={expected_elapsed!r}, contador={remaining_counter!r}, acción={remaining_action!r}")
                 validated_sets += 1
             exercise_results.append({"exercise": exercise_number, "effectiveSeries": series_count, "seriesKeys": keys, "allCompleted": True, "uniformCardFormat": True, "manualLoadEnterAndUnits": True})
     finally:

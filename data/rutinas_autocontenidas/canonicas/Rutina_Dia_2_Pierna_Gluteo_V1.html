@@ -4255,15 +4255,16 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
           unit: item.performanceLoadUnit,
           unitTouched: item.performanceLoadUnitTouched
         };
-        const saved = state.__warmupDraft?.[exerciseId] || state.__warmupPerformance?.[exerciseId];
+        const saved = state.__warmupDraft?.[exerciseId] ?? state.__warmupPerformance?.[exerciseId] ?? item.previousWarmupPerformance;
         const savedUnit = saved?.loadUnit === 'lb' ? 'lb' : 'kg';
-        const savedKg = Number.isFinite(Number(saved?.loadKg))
+        const savedHasLoad = saved?.load !== null && saved?.load !== undefined && String(saved.load).trim() !== '' && Number.isFinite(Number(saved.load));
+        const savedKg = saved?.loadKg !== null && saved?.loadKg !== undefined && Number.isFinite(Number(saved.loadKg))
           ? Number(saved.loadKg)
-          : loadMath.toKg(Number(saved?.load), savedUnit);
-        const savedSelected = saved?.loadSelected === true || (saved?.loadSelected !== false && Number.isFinite(savedKg));
-        if (savedSelected && Number.isFinite(savedKg) && savedKg >= item.performanceLoadProfile.minKg && savedKg <= item.performanceLoadProfile.maxKg) {
+          : (savedHasLoad ? loadMath.toKg(Number(saved.load), savedUnit) : NaN);
+        const savedSelected = saved?.loadSelected === true || (saved?.loadSelected !== false && savedHasLoad);
+        if (savedSelected && Number.isFinite(savedKg) && savedKg > 0 && savedKg >= item.performanceLoadProfile.minKg && savedKg <= item.performanceLoadProfile.maxKg) {
           item.performanceLoadUnit = savedUnit;
-          item.performanceLoadExact = loadMath.toDisplay(loadMath.normalizeKg(savedKg, item.performanceLoadProfile), savedUnit);
+          item.performanceLoadExact = loadMath.toDisplay(loadMath.clampKg(savedKg, item.performanceLoadProfile), savedUnit);
           item.performanceLoadSelected = true;
         } else {
           item.performanceLoadExact = 0;
@@ -4291,9 +4292,24 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       item.performanceWarmupMode = nextMode;
       loadLabelText.textContent = nextMode ? 'Peso de aproximación' : 'Carga';
       loadLabelText.dataset.loadMode = nextMode ? 'approximation' : 'normal';
+      item.updateWarmupLast?.();
       const loadDescription = nextMode ? 'la carga de aproximación' : 'la carga de las series';
       loadUnitSelect.setAttribute('aria-label', `Unidad de ${loadDescription} para ${item.title}`);
       loadOutput.setAttribute('aria-label', `Tocar para editar ${loadDescription} de ${item.title}`);
+      updateLoadControl();
+    };
+    item.applyWarmupLoadReference = () => {
+      if (!item.performanceWarmupMode || Object.prototype.hasOwnProperty.call(state.__warmupDraft || {}, exerciseId) || state.__warmupPerformance?.[exerciseId]) return;
+      const saved = item.previousWarmupPerformance;
+      const unit = saved?.loadUnit === 'lb' ? 'lb' : 'kg';
+      const hasLoad = saved?.load !== null && saved?.load !== undefined && String(saved.load).trim() !== '' && Number.isFinite(Number(saved.load));
+      const kg = saved?.loadKg !== null && saved?.loadKg !== undefined && Number.isFinite(Number(saved.loadKg))
+        ? Number(saved.loadKg)
+        : (hasLoad ? loadMath.toKg(Number(saved.load), unit) : NaN);
+      if (!hasLoad || !Number.isFinite(kg) || kg <= 0 || kg < item.performanceLoadProfile.minKg || kg > item.performanceLoadProfile.maxKg) return;
+      item.performanceLoadUnit = unit;
+      item.performanceLoadExact = loadMath.toDisplay(loadMath.clampKg(kg, item.performanceLoadProfile), unit);
+      item.performanceLoadSelected = true;
       updateLoadControl();
     };
     item.setPerformanceLoadMode = setPerformanceLoadMode;
@@ -4419,7 +4435,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
         updateLoadControl();
       }
       const currentSessionId = state.__timing?.sessionStartedAt ? `${routineId}:${state.__timing.sessionStartedAt}` : '';
-      const historyExerciseId = String(item.index + 1); const historyLoadIsValid = record => { if (record.load === null || record.load === undefined || String(record.load).trim() === '') return true; const kg = Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load); return record.loadSelected !== false && Number.isFinite(kg) && kg >= item.performanceLoadProfile.minKg && kg <= item.performanceLoadProfile.maxKg; }; item.performanceHistory = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId && (session.performance || []).some(record => record.exerciseId === historyExerciseId && historyLoadIsValid(record))).sort((a, b) => Number(b.endedAt || b.updatedAt || 0) - Number(a.endedAt || a.updatedAt || 0)); item.renderExerciseHistory?.(); const previous = item.performanceHistory[0];
+      const historyExerciseId = String(item.index + 1); const historyLoadIsValid = record => { if (record.load === null || record.load === undefined || String(record.load).trim() === '') return true; const kg = Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load); return record.loadSelected !== false && Number.isFinite(kg) && kg >= item.performanceLoadProfile.minKg && kg <= item.performanceLoadProfile.maxKg; }; item.performanceHistory = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId && (session.performance || []).some(record => record.exerciseId === historyExerciseId && historyLoadIsValid(record))).sort((a, b) => Number(b.endedAt || b.updatedAt || 0) - Number(a.endedAt || a.updatedAt || 0)); item.renderExerciseHistory?.(); const latestWarmupRecord = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId).flatMap(session => (session.warmupPerformance || []).filter(record => String(record.exerciseId) === String(historyExerciseId) || String(record.exerciseId) === String(item.index + 1)).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || session.startedAt || 0) }))).map(record => ({ ...record, _loadKg: record.loadKg !== null && record.loadKg !== undefined && Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load) })).filter(record => record.load !== null && record.load !== undefined && String(record.load).trim() !== '' && Number.isFinite(Number(record.load)) && Number.isFinite(record._loadKg) && record._loadKg > 0 && record._loadKg >= item.performanceLoadProfile.minKg && record._loadKg <= item.performanceLoadProfile.maxKg).sort((a, b) => Number(b.updatedAt || b._sessionUpdatedAt) - Number(a.updatedAt || a._sessionUpdatedAt))[0]; if (latestWarmupRecord) { const { _sessionUpdatedAt, _loadKg, ...record } = latestWarmupRecord; item.previousWarmupPerformance = { ...record, loadKg: _loadKg }; item.previousWarmupLoadKg = _loadKg; } else { item.previousWarmupPerformance = null; item.previousWarmupLoadKg = null; } item.applyWarmupLoadReference?.(); item.updateWarmupLast?.(); const previous = item.performanceHistory[0];
       const latestLoadRecord = item.performanceHistory.flatMap(session => (session.performance || []).filter(record => record.exerciseId === String(item.index + 1)).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || 0) }))).filter(record => record.loadSelected !== false && record.load !== null && record.load !== undefined && String(record.load).trim() !== '' && Number.isFinite(Number(record.load))).sort((a, b) => Number(b.updatedAt || b._sessionUpdatedAt || 0) - Number(a.updatedAt || a._sessionUpdatedAt || 0))[0];
       if (latestLoadRecord) {
         const storedKg = Number.isFinite(Number(latestLoadRecord.loadKg)) ? Number(latestLoadRecord.loadKg) : latestLoadRecord.loadUnit === 'lb' ? Number(latestLoadRecord.load) * 0.45359237 : Number(latestLoadRecord.load);
@@ -4566,7 +4582,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
         entries.push({ key: 'preparation', label: 'Preparación', value: formatCountdown(remaining), kind: 'preparation', countdownFinal: remaining > 0 && remaining <= 3000 });
       } else if (restActive) {
         const elapsed = Math.max(0, recommendation.minMs - restRemaining);
-        entries.push({ key: 'active-rest', label: 'Descanso activo', value: `${formatCountdown(restRemaining)} restante`, kind: 'active-rest', progress: recommendation.minMs ? elapsed / recommendation.minMs : 0, countdownFinal: restRemaining > 0 && restRemaining <= 3000 });
+        entries.push({ key: 'active-rest', label: 'Descanso activo', value: formatElapsed(elapsed), kind: 'active-rest', progress: recommendation.minMs ? elapsed / recommendation.minMs : 0, countdownFinal: restRemaining > 0 && restRemaining <= 3000 });
       } else if (timing?.restStartedAt && !row.complete && !seriesActive) {
         entries.push({ key: 'rest-ready', label: 'Descanso listo', value: 'Continuar cuando quieras', kind: 'preparation' });
       } else if (seriesActive) {
@@ -8770,7 +8786,7 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
 .card .routineSectionStamp[data-section="technique"]{color:#ffd277;background:rgba(111,77,22,.2)}
 .performanceEntry{border-left:3px solid #65f2dd!important}
 .performanceNormalLoad{border-color:rgba(101,242,221,.35)!important;background:linear-gradient(145deg,rgba(9,43,47,.72),rgba(5,22,34,.96))!important}
-.performanceNormalLast{margin:0;padding:.25rem .1rem;color:#aef5e7;font-size:.68rem;font-weight:800;line-height:1.4}
+.performanceNormalLast,.performanceWarmupLast{margin:0;padding:.25rem .1rem;color:#aef5e7;font-size:.68rem;font-weight:800;line-height:1.4}
 .performanceEntry .progressionCue{padding:.45rem .55rem;border-top:1px solid rgba(114,220,255,.17)}
 </style>
 <script data-enhancement="section-ledger-load-v2">
@@ -8803,11 +8819,16 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
     normalLast.className = 'performanceNormalLast';
     normalLast.setAttribute('aria-live','polite');
     normalLast.textContent = 'Última serie normal registrada: aún no hay carga.';
-    normalField?.append(normalLast);
-    const formatKg = (kg, unit) => {
+    const warmupLast = document.createElement('p');
+    warmupLast.className = 'performanceWarmupLast';
+    warmupLast.setAttribute('aria-live','polite');
+    warmupLast.textContent = 'Última aproximación registrada: aún no hay carga.';
+    warmupLast.hidden = true;
+    normalField?.append(normalLast, warmupLast);
+    const formatKg = (kg, unit, decimals = 1) => {
       const value = unit === 'lb' ? kg / 0.45359237 : kg;
-      const rounded = unit === 'lb' ? Math.round(value * 10) / 10 : Math.round(value * 10) / 10;
-      return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} ${unit}`;
+      const rounded = Math.round(value * 10 ** decimals) / 10 ** decimals;
+      return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(decimals)} ${unit}`;
     };
     const updateNormalLast = () => {
       const kg = Number(item.previousLoadKg);
@@ -8816,8 +8837,18 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
         : 'Última serie normal registrada: aún no hay carga.';
     };
     item.updateNormalLast = updateNormalLast;
-    item.performanceLoadUnitSelect?.addEventListener('change',updateNormalLast);
+    const updateWarmupLast = () => {
+      const kg = item.previousWarmupLoadKg;
+      const hasLoad = kg !== null && kg !== undefined && Number.isFinite(Number(kg));
+      warmupLast.hidden = !item.performanceWarmupMode;
+      warmupLast.textContent = hasLoad
+        ? `Última aproximación registrada: ${formatKg(Number(kg),item.performanceLoadUnit,2)}.`
+        : 'Última aproximación registrada: aún no hay carga.';
+    };
+    item.updateWarmupLast = updateWarmupLast;
+    item.performanceLoadUnitSelect?.addEventListener('change', () => { updateNormalLast(); updateWarmupLast(); });
     updateNormalLast();
+    updateWarmupLast();
     window.gymratikSyncOccupiedCard?.(card);
   });
 })();

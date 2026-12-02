@@ -504,7 +504,7 @@ REST_TIMING_DISPLAY_CONTRACT = '''  const renderTimingDisplays = () => {
         entries.push({ key: 'preparation', label: 'Preparación', value: formatCountdown(remaining), kind: 'preparation', countdownFinal: remaining > 0 && remaining <= 3000 });
       } else if (restActive) {
         const elapsed = Math.max(0, recommendation.minMs - restRemaining);
-        entries.push({ key: 'active-rest', label: 'Descanso activo', value: `${formatCountdown(restRemaining)} restante`, kind: 'active-rest', progress: recommendation.minMs ? elapsed / recommendation.minMs : 0, countdownFinal: restRemaining > 0 && restRemaining <= 3000 });
+        entries.push({ key: 'active-rest', label: 'Descanso activo', value: formatElapsed(elapsed), kind: 'active-rest', progress: recommendation.minMs ? elapsed / recommendation.minMs : 0, countdownFinal: restRemaining > 0 && restRemaining <= 3000 });
       } else if (timing?.restStartedAt && !row.complete && !seriesActive) {
         entries.push({ key: 'rest-ready', label: 'Descanso listo', value: 'Continuar cuando quieras', kind: 'preparation' });
       } else if (seriesActive) {
@@ -1259,15 +1259,16 @@ def apply_warmup_load_selector_contract(source: str) -> str:
           unit: item.performanceLoadUnit,
           unitTouched: item.performanceLoadUnitTouched
         };
-        const saved = state.__warmupDraft?.[exerciseId] || state.__warmupPerformance?.[exerciseId];
+        const saved = state.__warmupDraft?.[exerciseId] ?? state.__warmupPerformance?.[exerciseId] ?? item.previousWarmupPerformance;
         const savedUnit = saved?.loadUnit === 'lb' ? 'lb' : 'kg';
-        const savedKg = Number.isFinite(Number(saved?.loadKg))
+        const savedHasLoad = saved?.load !== null && saved?.load !== undefined && String(saved.load).trim() !== '' && Number.isFinite(Number(saved.load));
+        const savedKg = saved?.loadKg !== null && saved?.loadKg !== undefined && Number.isFinite(Number(saved.loadKg))
           ? Number(saved.loadKg)
-          : loadMath.toKg(Number(saved?.load), savedUnit);
-        const savedSelected = saved?.loadSelected === true || (saved?.loadSelected !== false && Number.isFinite(savedKg));
-        if (savedSelected && Number.isFinite(savedKg) && savedKg >= item.performanceLoadProfile.minKg && savedKg <= item.performanceLoadProfile.maxKg) {
+          : (savedHasLoad ? loadMath.toKg(Number(saved.load), savedUnit) : NaN);
+        const savedSelected = saved?.loadSelected === true || (saved?.loadSelected !== false && savedHasLoad);
+        if (savedSelected && Number.isFinite(savedKg) && savedKg > 0 && savedKg >= item.performanceLoadProfile.minKg && savedKg <= item.performanceLoadProfile.maxKg) {
           item.performanceLoadUnit = savedUnit;
-          item.performanceLoadExact = loadMath.toDisplay(loadMath.normalizeKg(savedKg, item.performanceLoadProfile), savedUnit);
+          item.performanceLoadExact = loadMath.toDisplay(loadMath.clampKg(savedKg, item.performanceLoadProfile), savedUnit);
           item.performanceLoadSelected = true;
         } else {
           item.performanceLoadExact = 0;
@@ -1295,9 +1296,24 @@ def apply_warmup_load_selector_contract(source: str) -> str:
       item.performanceWarmupMode = nextMode;
       loadLabelText.textContent = nextMode ? 'Peso de aproximación' : 'Carga';
       loadLabelText.dataset.loadMode = nextMode ? 'approximation' : 'normal';
+      item.updateWarmupLast?.();
       const loadDescription = nextMode ? 'la carga de aproximación' : 'la carga de las series';
       loadUnitSelect.setAttribute('aria-label', `Unidad de ${loadDescription} para ${item.title}`);
       loadOutput.setAttribute('aria-label', `Tocar para editar ${loadDescription} de ${item.title}`);
+      updateLoadControl();
+    };
+    item.applyWarmupLoadReference = () => {
+      if (!item.performanceWarmupMode || Object.prototype.hasOwnProperty.call(state.__warmupDraft || {}, exerciseId) || state.__warmupPerformance?.[exerciseId]) return;
+      const saved = item.previousWarmupPerformance;
+      const unit = saved?.loadUnit === 'lb' ? 'lb' : 'kg';
+      const hasLoad = saved?.load !== null && saved?.load !== undefined && String(saved.load).trim() !== '' && Number.isFinite(Number(saved.load));
+      const kg = saved?.loadKg !== null && saved?.loadKg !== undefined && Number.isFinite(Number(saved.loadKg))
+        ? Number(saved.loadKg)
+        : (hasLoad ? loadMath.toKg(Number(saved.load), unit) : NaN);
+      if (!hasLoad || !Number.isFinite(kg) || kg <= 0 || kg < item.performanceLoadProfile.minKg || kg > item.performanceLoadProfile.maxKg) return;
+      item.performanceLoadUnit = unit;
+      item.performanceLoadExact = loadMath.toDisplay(loadMath.clampKg(kg, item.performanceLoadProfile), unit);
+      item.performanceLoadSelected = true;
       updateLoadControl();
     };
     item.setPerformanceLoadMode = setPerformanceLoadMode;
@@ -1478,6 +1494,10 @@ def standardize_exercise_history_visuals(source: str) -> str:
         r'\1Iniciar serie \2 de \3\4',
         source,
     )
+    warmup_history_anchor = "item.renderExerciseHistory?.(); const previous = item.performanceHistory[0];"
+    warmup_history_contract = """item.renderExerciseHistory?.(); const latestWarmupRecord = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId).flatMap(session => (session.warmupPerformance || []).filter(record => String(record.exerciseId) === String(historyExerciseId) || String(record.exerciseId) === String(item.index + 1)).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || session.startedAt || 0) }))).map(record => ({ ...record, _loadKg: record.loadKg !== null && record.loadKg !== undefined && Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load) })).filter(record => record.load !== null && record.load !== undefined && String(record.load).trim() !== '' && Number.isFinite(Number(record.load)) && Number.isFinite(record._loadKg) && record._loadKg > 0 && record._loadKg >= item.performanceLoadProfile.minKg && record._loadKg <= item.performanceLoadProfile.maxKg).sort((a, b) => Number(b.updatedAt || b._sessionUpdatedAt) - Number(a.updatedAt || a._sessionUpdatedAt))[0]; if (latestWarmupRecord) { const { _sessionUpdatedAt, _loadKg, ...record } = latestWarmupRecord; item.previousWarmupPerformance = { ...record, loadKg: _loadKg }; item.previousWarmupLoadKg = _loadKg; } else { item.previousWarmupPerformance = null; item.previousWarmupLoadKg = null; } item.applyWarmupLoadReference?.(); item.updateWarmupLast?.(); const previous = item.performanceHistory[0];"""
+    if warmup_history_anchor in source and "item.previousWarmupPerformance = { ...record, loadKg: _loadKg }" not in source:
+        source = source.replace(warmup_history_anchor, warmup_history_contract, 1)
     if "item.renderExerciseHistory?.();" not in source:
         raise ValueError("No se conectó el render del historial con la actualización del ejercicio")
     return source
@@ -3711,7 +3731,17 @@ def standardize_series_entry_zone(source: str) -> str:
         1,
     )
     history_anchor = "const previous = item.performanceHistory[0];"
-    history_hydration = """const previous = item.performanceHistory[0];
+    history_hydration = """const latestWarmupRecord = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId).flatMap(session => (session.warmupPerformance || []).filter(record => String(record.exerciseId) === String(historyExerciseId) || String(record.exerciseId) === String(item.index + 1)).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || session.startedAt || 0) }))).map(record => ({ ...record, _loadKg: record.loadKg !== null && record.loadKg !== undefined && Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load) })).filter(record => record.load !== null && record.load !== undefined && String(record.load).trim() !== '' && Number.isFinite(Number(record.load)) && Number.isFinite(record._loadKg) && record._loadKg > 0 && record._loadKg >= item.performanceLoadProfile.minKg && record._loadKg <= item.performanceLoadProfile.maxKg).sort((a, b) => Number(b.updatedAt || b._sessionUpdatedAt) - Number(a.updatedAt || a._sessionUpdatedAt))[0];
+      if (latestWarmupRecord) {
+        const { _sessionUpdatedAt, _loadKg, ...record } = latestWarmupRecord;
+        item.previousWarmupPerformance = { ...record, loadKg: _loadKg };
+        item.previousWarmupLoadKg = _loadKg;
+      } else {
+        item.previousWarmupPerformance = null;
+        item.previousWarmupLoadKg = null;
+      }
+      item.applyWarmupLoadReference?.(); item.updateWarmupLast?.();
+      const previous = item.performanceHistory[0];
       const latestLoadRecord = item.performanceHistory.flatMap(session => (session.performance || []).filter(historyRecordMatches).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || 0) }))).filter(record => {
         if (record.loadSelected === false || record.load === null || record.load === undefined || String(record.load).trim() === '' || !Number.isFinite(Number(record.load))) return false;
         const storedKg = Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load);
@@ -3727,6 +3757,18 @@ def standardize_series_entry_zone(source: str) -> str:
       }"""
     if history_anchor in source and "const latestLoadRecord = item.performanceHistory.flatMap" not in source:
         source = source.replace(history_anchor, history_hydration, 1)
+    warmup_history_hydration = """const latestWarmupRecord = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId).flatMap(session => (session.warmupPerformance || []).filter(record => String(record.exerciseId) === String(historyExerciseId) || String(record.exerciseId) === String(item.index + 1)).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || session.startedAt || 0) }))).map(record => ({ ...record, _loadKg: record.loadKg !== null && record.loadKg !== undefined && Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load) })).filter(record => record.load !== null && record.load !== undefined && String(record.load).trim() !== '' && Number.isFinite(Number(record.load)) && Number.isFinite(record._loadKg) && record._loadKg > 0 && record._loadKg >= item.performanceLoadProfile.minKg && record._loadKg <= item.performanceLoadProfile.maxKg).sort((a, b) => Number(b.updatedAt || b._sessionUpdatedAt) - Number(a.updatedAt || a._sessionUpdatedAt))[0];
+      if (latestWarmupRecord) {
+        const { _sessionUpdatedAt, _loadKg, ...record } = latestWarmupRecord;
+        item.previousWarmupPerformance = { ...record, loadKg: _loadKg };
+        item.previousWarmupLoadKg = _loadKg;
+      } else {
+        item.previousWarmupPerformance = null;
+        item.previousWarmupLoadKg = null;
+      }
+      item.applyWarmupLoadReference?.(); item.updateWarmupLast?.();"""
+    if history_anchor in source and "item.previousWarmupPerformance = { ...record, loadKg: _loadKg }" not in source:
+        source = source.replace(history_anchor, warmup_history_hydration + "\n      " + history_anchor, 1)
     source = source.replace(
         "const restored = Math.min(max, Math.max(min, Math.round(storedKg * factor / step) * step));",
         "const restored = loadMath.toDisplay(loadMath.normalizeKg(storedKg, item.performanceLoadProfile), item.performanceLoadUnit);",
@@ -3881,14 +3923,14 @@ def standardize_series_entry_zone(source: str) -> str:
       const { min: profileMin, max: profileMax, step: unitStep } = loadMath.bounds(item.performanceLoadProfile, unit);
       const selectedValue = Number(item.performanceLoadExact);
       const displayedValue = item.performanceLoadSelected && Number.isFinite(selectedValue)
-        ? loadMath.toDisplay(loadMath.normalizeKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile), unit)
+        ? loadMath.toDisplay(item.performanceWarmupMode ? loadMath.clampKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile) : loadMath.normalizeKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile), unit)
         : profileMin;
-      loadInput.min = String(profileMin); loadInput.max = String(profileMax); loadInput.step = String(unitStep); loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);
+      loadInput.min = String(profileMin); loadInput.max = String(profileMax); loadInput.step = item.performanceWarmupMode ? 'any' : String(unitStep); loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);
       if (item.performanceLoadSelected) item.performanceLoadExact = displayedValue;
       loadInput.value = String(displayedValue);
       loadUnitSelect.value = unit;
       const value = Number(item.performanceLoadExact) || 0;
-      const displayValue = unit === 'lb' ? String(Math.round(value)) : Number.isInteger(value) ? String(value) : value.toFixed(1);
+      const displayValue = item.performanceWarmupMode ? new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(value) : unit === 'lb' ? String(Math.round(value)) : Number.isInteger(value) ? String(value) : value.toFixed(1);
       loadOutput.textContent = item.performanceLoadSelected ? `${displayValue} ${unit}` : 'Sin registrar · toca para añadir'; loadOutput.dataset.selected = String(item.performanceLoadSelected); loadClear.hidden = !item.performanceLoadSelected; updateRangeFill(loadInput);
     };"""
     source, load_control_count = re.subn(
@@ -4070,6 +4112,8 @@ def standardize_series_entry_zone(source: str) -> str:
         "loadKg: loadSelected ? loadMath.normalizeKg(loadMath.toKg(load, item.performanceLoadUnit), item.performanceLoadProfile) : null",
         "loadKg: loadSelected ? (item.performanceLoadUnit === 'lb' ? load * 0.45359237 : load) : null",
     )
+    if history_anchor in source and "item.previousWarmupPerformance = { ...record, loadKg: _loadKg }" not in source:
+        source = source.replace(history_anchor, warmup_history_hydration + "\n      " + history_anchor, 1)
     return source
 
 
