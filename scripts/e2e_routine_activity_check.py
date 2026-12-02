@@ -1794,9 +1794,8 @@ def validate_primary_set_buttons(browser, name: str, sex: str, exercise_limit: i
         page.evaluate("async () => { await window.TrainingProgressStore.clearAll(); Object.keys(localStorage).filter(key => /series-v1$/.test(key)).forEach(key => localStorage.removeItem(key)); }")
     # Reutiliza la misma pestaña/contexto en Android: Chromium puede cerrar el
     # target remoto al descartar y recrear contextos repetidamente.
-    # Al completar un ejercicio termina su contador de serie/descanso; el
-    # descanso se inicia al preparar la siguiente serie, no queda corriendo
-    # como si el ejercicio terminado siguiera activo.
+    # Al terminar la primera tarjeta se verifica el descanso de transición
+    # mostrado en la barra global y su valor mínimo prescrito.
     install_test_clock(page)
     page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(name)}", wait_until="domcontentloaded")
     page.wait_for_selector("article.card[data-exercise-index] .completeSetButton")
@@ -1834,12 +1833,12 @@ def validate_primary_set_buttons(browser, name: str, sex: str, exercise_limit: i
             raise AssertionError(f"{name}: preparación incorrecta antes de serie {series_index + 1}: {diagnostic}")
         select_valid_performance(card)
         click_control(button)
-        expected = "rest" if series_index < card.locator(".seriesProgressSegment").count() - 1 else "ready"
+        expected = "rest"
         actual = page.locator("#summaryActivityStatus").get_attribute("data-activity")
         if actual != expected:
             context.close()
             raise AssertionError(f"{name}: resultado tras serie {series_index + 1}: esperado={expected}, actual={actual}")
-        if expected == "ready" and card.locator('.exerciseTimerChip[data-kind="active-set"],.exerciseTimerChip[data-kind="active-rest"]').count():
+        if series_index + 1 == card.locator(".seriesProgressSegment").count() and card.locator('.exerciseTimerChip[data-kind="active-set"],.exerciseTimerChip[data-kind="active-rest"]').count():
             context.close()
             raise AssertionError(f"{name}: el contador sigue activo después de completar el ejercicio")
         if series_index < card.locator(".seriesProgressSegment").count() - 1:
@@ -1864,9 +1863,64 @@ def validate_primary_set_buttons(browser, name: str, sex: str, exercise_limit: i
                 })""")
                 context.close()
                 raise AssertionError(f"{name}: completar preparación de 16 s tras omitir descanso falló después de serie {series_index + 1}: {diagnostic}")
-    if page.locator("#summaryActivityStatus").get_attribute("data-activity") == "rest" and not card.locator(".completeSetButton").get_attribute("aria-label").startswith("Descanso"):
+    if card.locator('.exerciseTimerChip[data-kind="active-set"],.exerciseTimerChip[data-kind="active-rest"]').count():
         context.close()
-        raise AssertionError(f"{name}: el botón no indica descanso al terminar la última serie del ejercicio")
+        raise AssertionError(f"{name}: la tarjeta completada conserva un temporizador activo de serie o descanso")
+    transition = page.evaluate("""routineId => {
+      const state = JSON.parse(localStorage.getItem(`fitlovers-day${routineId}-series-v1`) || '{}');
+      return state.__timing?.interExerciseRest || null;
+    }""", re.search(r"Rutina_Dia_(\d+)_", name).group(1))
+    if not transition or transition["minMs"] <= 0 or transition["fromExerciseIndex"] != 0:
+        context.close()
+        raise AssertionError(f"{name}: no guardó descanso global del mínimo prescrito al completar el ejercicio: {transition!r}")
+    prescribed = card.locator(".metric.rest .timeCue").inner_text().strip()
+    prescribed_match = re.search(r"(\d+(?:[.,]\d+)?)\s*(min|s)\b", prescribed, re.IGNORECASE)
+    if not prescribed_match:
+        context.close()
+        raise AssertionError(f"{name}: no se pudo interpretar el mínimo de descanso prescrito: {prescribed!r}")
+    prescribed_value = float(prescribed_match.group(1).replace(",", "."))
+    prescribed_ms = round(prescribed_value * (60_000 if prescribed_match.group(2).lower() == "min" else 1_000))
+    if transition["minMs"] != prescribed_ms:
+        context.close()
+        raise AssertionError(f"{name}: el descanso global no usó el mínimo prescrito del ejercicio que terminó: {transition['minMs']} ms != {prescribed_ms} ms ({prescribed!r})")
+    status = page.locator("#summaryActivityStatus")
+    if status.get_attribute("data-activity") != "rest" or "transcurridos" not in page.locator("#summaryActivityHeadline").inner_text().lower() or "restantes" not in (page.locator("#summaryActivityLabel").text_content() or "").lower():
+        context.close()
+        raise AssertionError(f"{name}: la barra global no muestra el descanso transcurrido: {status.get_attribute('data-activity')!r}, {page.locator('#summaryActivityHeadline').inner_text()!r}")
+    next_button = page.locator("article.card[data-exercise-index]").nth(1).locator(".completeSetButton")
+    if re.search(r"Rutina_Dia_(\d+)_", name).group(1) == "1":
+        dispatch_touch_hold(page, next_button, 5_150)
+        if status.get_attribute("data-activity") != "preparing":
+            context.close()
+            raise AssertionError(f"{name}: mantener 5 s no omitió el descanso entre ejercicios: {status.get_attribute('data-activity')!r}")
+    else:
+        advance_test_clock(page, max(0, transition["minMs"] - 1_000))
+        click_control(next_button)
+        if status.get_attribute("data-activity") != "rest":
+            context.close()
+            raise AssertionError(f"{name}: el siguiente ejercicio inició antes del mínimo de descanso")
+        # La barra se refresca cada segundo; deja pasar un tick completo tras
+        # el mínimo para no depender de la fase del intervalo.
+        advance_test_clock(page, 2_000)
+        if status.get_attribute("data-activity") != "ready":
+            diagnostic = page.evaluate("""routineId => {
+              const timing = JSON.parse(localStorage.getItem(`fitlovers-day${routineId}-series-v1`) || '{}').__timing;
+              const transition = timing?.interExerciseRest;
+              return {now:Date.now(), activity:document.querySelector('#summaryActivityStatus')?.dataset.activity,
+                label:document.querySelector('#summaryActivityLabel')?.textContent,
+                clock:document.querySelector('#summaryActivityClock')?.textContent,
+                transition, remaining:transition ? transition.minMs - (Date.now() - transition.startedAt) : null};
+            }""", re.search(r"Rutina_Dia_(\d+)_", name).group(1))
+            context.close()
+            raise AssertionError(f"{name}: el descanso global no pasó a listo tras superar el mínimo: {diagnostic}")
+        click_control(next_button)
+        if status.get_attribute("data-activity") != "preparing":
+            context.close()
+            raise AssertionError(f"{name}: el siguiente ejercicio no inició preparación después del descanso mínimo")
+    resumed_transition = page.evaluate("""routineId => JSON.parse(localStorage.getItem(`fitlovers-day${routineId}-series-v1`) || '{}').__timing?.interExerciseRest || null""", re.search(r"Rutina_Dia_(\d+)_", name).group(1))
+    if resumed_transition:
+        context.close()
+        raise AssertionError(f"{name}: iniciar el siguiente ejercicio no consumió el descanso de transición: {resumed_transition!r}")
     context.close()
     return {"primarySetButtonsTested": checked, "exerciseSkipButtonsTested": skipped, "exerciseCompletionRestTested": True, **confirmation}
 
@@ -2025,13 +2079,23 @@ def validate_every_effective_series(browser, name: str, sex: str) -> dict:
                 if not saved.get("done") or not record.get("reps") or record.get("load") is None or not record.get("durationMs"):
                     raise AssertionError(f"{name}: serie {key} no guardó estado, repeticiones, carga y duración: {saved}")
                 final_set = series_index + 1 == series_count
-                # This pass isolates and completes one exercise at a time; the session must remain ready.
-                expected_activity = "ready" if final_set else "rest"
+                # This pass isolates one exercise at a time; its transition rest
+                # remains active because the rest of the routine is incomplete.
+                expected_activity = "rest"
                 if page.locator("#summaryActivityStatus").get_attribute("data-activity") != expected_activity:
                     raise AssertionError(f"{name}: completar {key} dejó actividad inesperada; esperado={expected_activity}")
                 if final_set:
                     if card.locator('.exerciseTimerChip[data-kind="active-set"],.exerciseTimerChip[data-kind="active-rest"]').count():
                         raise AssertionError(f"{name}: el contador de la tarjeta {exercise_number} siguió activo al terminar su ejercicio")
+                    transition = page.evaluate("exercise => { const state=JSON.parse(localStorage.getItem(`fitlovers-day%s-series-v1`)||'{}'); return state.__timing?.interExerciseRest || null; }" % routine_id, exercise_number)
+                    rest_text = card.locator(".metric.rest .timeCue").inner_text().strip()
+                    prescribed_match = re.search(r"(\d+(?:[.,]\d+)?)\s*(min|s)\b", rest_text, re.IGNORECASE)
+                    if not transition or transition["fromExerciseIndex"] != exercise_number - 1 or not prescribed_match:
+                        raise AssertionError(f"{name}: ejercicio {exercise_number} no creó su descanso de transición según la prescripción: {transition!r}, {rest_text!r}")
+                    prescribed_value = float(prescribed_match.group(1).replace(",", "."))
+                    prescribed_ms = round(prescribed_value * (60_000 if prescribed_match.group(2).lower() == "min" else 1_000))
+                    if transition["minMs"] != prescribed_ms:
+                        raise AssertionError(f"{name}: ejercicio {exercise_number} usó {transition['minMs']} ms; la prescripción mínima es {prescribed_ms} ms ({rest_text!r})")
                 else:
                     rest = card.locator('.exerciseTimerChip[data-kind="active-rest"]')
                     if rest.count() != 1 or not rest.is_visible() or rest.evaluate("element => getComputedStyle(element, '::before').animationName") != "timerActivityPulse":
@@ -2091,6 +2155,39 @@ def validate_completed_session_celebration(browser, name: str, sex: str, variant
     if not match:
         context.close()
         raise AssertionError(f"{name}: no se pudo leer la clave aislada del progreso para validar la celebración")
+    final_key = page.evaluate("""key => {
+      const trackers = [...document.querySelectorAll('.exerciseTracker[data-series-keys]')];
+      const lastTracker = trackers.at(-1);
+      const keys = lastTracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean);
+      const allKeys = trackers.flatMap(tracker => tracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean));
+      const state = Object.fromEntries(allKeys.map(seriesKey => [seriesKey, true]));
+      const finalSeriesKey = keys.at(-1);
+      state[finalSeriesKey] = false;
+      for (let index = 1; index <= trackers.length; index += 1) state[`w${index}`] = true;
+      const now = Date.now();
+      state.__timing = {
+        sessionStartedAt: now - 60_000, sessionEndedAt: 0, sessionEndReason: '',
+        warmup: {phase:'done'}, exercises: {
+          [String(trackers.length)]: {startedAt:now - 30_000, seriesStartedAt:now - 5_000, seriesTimes:new Array(keys.length - 1).fill(5_000), restTimes:[]}
+        }
+      };
+      localStorage.setItem(key, JSON.stringify(state));
+      return finalSeriesKey;
+    }""", match.group(1))
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("article.card[data-exercise-index] .completeSetButton")
+    final_card = page.locator("article.card[data-exercise-index]").last
+    final_button = final_card.locator(".completeSetButton")
+    select_valid_performance(final_card)
+    click_control(final_button)
+    page.wait_for_function("document.querySelector('#summaryActivityStatus')?.dataset.activity === 'complete'")
+    final_state = page.evaluate("key => JSON.parse(localStorage.getItem(key) || '{}')", match.group(1))
+    if final_state.get(final_key) is not True or not (final_state.get("__timing", {}).get("sessionEndedAt") or 0) or final_state.get("__timing", {}).get("sessionEndReason") != "complete" or final_state.get("__timing", {}).get("interExerciseRest") is not None:
+        context.close()
+        raise AssertionError(f"{name}: la última serie no cerró la rutina sin descanso final: {final_state.get('__timing')}")
+    if final_card.locator('.exerciseTimerChip[data-kind="active-set"],.exerciseTimerChip[data-kind="active-rest"]').count():
+        context.close()
+        raise AssertionError(f"{name}: al cerrar la rutina quedó un temporizador activo en la última tarjeta")
     page.evaluate("""key => {
       const state = {};
       document.querySelectorAll('.exerciseTracker').forEach(tracker => {

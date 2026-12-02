@@ -3826,7 +3826,49 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     let longPressDetected = false;
     let longPressTimer = 0;
     let longPressResetTimer = 0;
-    const startRestHold = event => { if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return; if (event.type === 'keydown') event.preventDefault(); const timing = getExerciseTiming(item); if (!timing.restStartedAt || Date.now() - timing.restStartedAt >= getRestRecommendation(item).minMs || timing.seriesStartedAt) { longPressDetected = false; return; } if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; } longPressDetected = false; startSeriesButton.style.setProperty('--hold-progress', '0%'); startSeriesButton.classList.add('is-holding'); requestAnimationFrame(() => startSeriesButton.style.setProperty('--hold-progress', '100%')); longPressTimer = window.setTimeout(() => { const current = getExerciseTiming(item); longPressTimer = 0; if (!current.restStartedAt || Date.now() - current.restStartedAt >= getRestRecommendation(item).minMs || current.seriesStartedAt || snapshot(item).complete) return; longPressDetected = true; startSeriesButton.classList.remove('is-holding'); const continuedAt = Date.now(); const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true); const restDuration = Math.min(MAX_TIMING_MS, Math.max(0, continuedAt - current.restStartedAt)); if (current.restPhase === 'warmup' && state.__warmupPerformance?.[String(item.index + 1)]) state.__warmupPerformance[String(item.index + 1)].restDurationMs = restDuration; else if (nextIndex > 0) current.restTimes[nextIndex - 1] = restDuration; current.restPhase = 'skipped'; current.restSkippedAt = continuedAt; current.restStartedAt = 0; current.restNotifiedAt = 0; current.restReminderNotifiedAt = 0;startSeriesPreparation(item); updateTracker(item.tracker, false); }, 5000); };
+    const startRestHold = event => {
+      if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
+      if (event.type === 'keydown') event.preventDefault();
+      const timing = getExerciseTiming(item);
+      const root = getTimingState();
+      const transition = root.interExerciseRest;
+      const transitionRemaining = transition?.startedAt ? transition.minMs - (Date.now() - transition.startedAt) : 0;
+      const seriesRemaining = timing.restStartedAt ? getRestRecommendation(item).minMs - (Date.now() - timing.restStartedAt) : 0;
+      const restKind = transitionRemaining > 0 ? 'transition' : seriesRemaining > 0 ? 'series' : '';
+      if (!restKind || timing.seriesStartedAt || snapshot(item).complete) { longPressDetected = false; return; }
+      if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; }
+      longPressDetected = false;
+      startSeriesButton.style.setProperty('--hold-progress', '0%');
+      startSeriesButton.classList.add('is-holding');
+      requestAnimationFrame(() => startSeriesButton.style.setProperty('--hold-progress', '100%'));
+      longPressTimer = window.setTimeout(() => {
+        longPressTimer = 0;
+        const current = getExerciseTiming(item);
+        if (restKind === 'transition') {
+          const activeTransition = getTimingState().interExerciseRest;
+          if (!activeTransition?.startedAt || Date.now() - activeTransition.startedAt >= activeTransition.minMs || current.seriesStartedAt || snapshot(item).complete) return;
+          longPressDetected = true;
+          startSeriesButton.classList.remove('is-holding');
+          getTimingState().interExerciseRest = null;
+          save();
+          const warmup = item.tracker.querySelector('.warmupSet');
+          startSeriesPreparation(item, warmup && state[warmup.dataset.key] !== true ? 'approximation' : 'series');
+          updateTracker(item.tracker, false);
+          return;
+        }
+        if (!current.restStartedAt || Date.now() - current.restStartedAt >= getRestRecommendation(item).minMs || current.seriesStartedAt || snapshot(item).complete) return;
+        longPressDetected = true;
+        startSeriesButton.classList.remove('is-holding');
+        const continuedAt = Date.now();
+        const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true);
+        const restDuration = Math.min(MAX_TIMING_MS, Math.max(0, continuedAt - current.restStartedAt));
+        if (current.restPhase === 'warmup' && state.__warmupPerformance?.[String(item.index + 1)]) state.__warmupPerformance[String(item.index + 1)].restDurationMs = restDuration;
+        else if (nextIndex > 0) current.restTimes[nextIndex - 1] = restDuration;
+        current.restPhase = 'skipped'; current.restSkippedAt = continuedAt; current.restStartedAt = 0; current.restNotifiedAt = 0; current.restReminderNotifiedAt = 0;
+        startSeriesPreparation(item);
+        updateTracker(item.tracker, false);
+      }, 5000);
+    };
     startSeriesButton?.addEventListener('pointerdown', startRestHold); startSeriesButton?.addEventListener('keydown', startRestHold);
     ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, () => { if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } else if (longPressDetected) { window.clearTimeout(longPressResetTimer); longPressResetTimer = window.setTimeout(() => { longPressDetected = false; longPressResetTimer = 0; }, 350); } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));
     startSeriesButton?.addEventListener('click', event => { if (!longPressDetected) return; event.preventDefault(); event.stopImmediatePropagation(); longPressDetected = false; window.clearTimeout(longPressResetTimer); longPressResetTimer = 0; });
@@ -4225,7 +4267,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
         updateLoadControl();
       }
       const currentSessionId = state.__timing?.sessionStartedAt ? `${routineId}:${state.__timing.sessionStartedAt}` : '';
-      const historyExerciseId = String(item.index + 1); const historyLoadIsValid = record => { if (record.load === null || record.load === undefined || String(record.load).trim() === '') return true; const kg = Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load); return record.loadSelected !== false && Number.isFinite(kg) && kg >= item.performanceLoadProfile.minKg && kg <= item.performanceLoadProfile.maxKg; }; item.performanceHistory = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId && (session.performance || []).some(record => record.exerciseId === historyExerciseId && historyLoadIsValid(record))).sort((a, b) => Number(b.endedAt || b.updatedAt || 0) - Number(a.endedAt || a.updatedAt || 0)); item.renderExerciseHistory?.(); const latestWarmupRecord = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId).flatMap(session => (session.warmupPerformance || []).filter(record => String(record.exerciseId) === String(historyExerciseId) || String(record.exerciseId) === String(item.index + 1)).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || session.startedAt || 0) }))).map(record => ({ ...record, _loadKg: record.loadKg !== null && record.loadKg !== undefined && Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load) })).filter(record => record.load !== null && record.load !== undefined && String(record.load).trim() !== '' && Number.isFinite(Number(record.load)) && Number.isFinite(record._loadKg) && record._loadKg > 0 && record._loadKg >= item.performanceLoadProfile.minKg && record._loadKg <= item.performanceLoadProfile.maxKg).sort((a, b) => Number(b.updatedAt || b._sessionUpdatedAt) - Number(a.updatedAt || a._sessionUpdatedAt))[0]; if (latestWarmupRecord) { const { _sessionUpdatedAt, _loadKg, ...record } = latestWarmupRecord; item.previousWarmupPerformance = { ...record, loadKg: _loadKg }; item.previousWarmupLoadKg = _loadKg; } else { item.previousWarmupPerformance = null; item.previousWarmupLoadKg = null; } item.applyWarmupLoadReference?.(); item.updateWarmupLast?.(); const previous = item.performanceHistory[0];
+      const historyExerciseId = String(item.index + 1); const historyLoadIsValid = record => { if (record.load === null || record.load === undefined || String(record.load).trim() === '') return true; const kg = Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load); return record.loadSelected !== false && Number.isFinite(kg) && kg >= item.performanceLoadProfile.minKg && kg <= item.performanceLoadProfile.maxKg; }; item.performanceHistory = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId && (session.performance || []).some(record => record.exerciseId === historyExerciseId && historyLoadIsValid(record))).sort((a, b) => Number(b.endedAt || b.updatedAt || 0) - Number(a.endedAt || a.updatedAt || 0)); item.renderExerciseHistory?.(); const latestWarmupRecord = history.filter(session => session.routineId === routineId && session.sessionId !== currentSessionId).flatMap(session => (session.warmupPerformance || []).filter(record => String(record.exerciseId) === String(historyExerciseId) || String(record.exerciseId) === String(item.index + 1)).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || session.startedAt || 0) }))).map(record => ({ ...record, _loadKg: record.loadKg !== null && record.loadKg !== undefined && Number.isFinite(Number(record.loadKg)) ? Number(record.loadKg) : record.loadUnit === 'lb' ? Number(record.load) * 0.45359237 : Number(record.load) })).filter(record => record.load !== null && record.load !== undefined && String(record.load).trim() !== '' && Number.isFinite(Number(record.load)) && Number.isFinite(record._loadKg) && record._loadKg > 0 && record._loadKg >= item.performanceLoadProfile.minKg && record._loadKg <= item.performanceLoadProfile.maxKg).sort((a, b) => Number(b.updatedAt || b._sessionUpdatedAt) - Number(a.updatedAt || a._sessionUpdatedAt))[0]; if (latestWarmupRecord) { const { _sessionUpdatedAt, _loadKg, ...record } = latestWarmupRecord; item.previousWarmupPerformance = { ...record, loadKg: _loadKg }; item.previousWarmupLoadKg = _loadKg; } else { item.previousWarmupPerformance = null; item.previousWarmupLoadKg = null; } item.applyWarmupLoadReference?.(); item.updateWarmupLast?.(); item.renderExerciseHistory?.(); const previous = item.performanceHistory[0];
       const latestLoadRecord = item.performanceHistory.flatMap(session => (session.performance || []).filter(record => record.exerciseId === String(item.index + 1)).map(record => ({ ...record, _sessionUpdatedAt: Number(session.endedAt || session.updatedAt || 0) }))).filter(record => record.loadSelected !== false && record.load !== null && record.load !== undefined && String(record.load).trim() !== '' && Number.isFinite(Number(record.load))).sort((a, b) => Number(b.updatedAt || b._sessionUpdatedAt || 0) - Number(a.updatedAt || a._sessionUpdatedAt || 0))[0];
       if (latestLoadRecord) {
         const storedKg = Number.isFinite(Number(latestLoadRecord.loadKg)) ? Number(latestLoadRecord.loadKg) : latestLoadRecord.loadUnit === 'lb' ? Number(latestLoadRecord.load) * 0.45359237 : Number(latestLoadRecord.load);
@@ -4302,11 +4344,11 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     playFeedback('rest');
     save();
   };
-  const getTimingState = () => { if (!state.__timing || typeof state.__timing !== 'object') state.__timing = { sessionStartedAt: 0, sessionEndedAt: 0, sessionAbandonedAt: 0, exercises: {} }; if (!state.__timing.exercises || typeof state.__timing.exercises !== 'object') state.__timing.exercises = {}; return state.__timing; };
+  const getTimingState = () => { if (!state.__timing || typeof state.__timing !== 'object') state.__timing = { sessionStartedAt: 0, sessionEndedAt: 0, sessionAbandonedAt: 0, interExerciseRest: null, exercises: {} }; if (!state.__timing.exercises || typeof state.__timing.exercises !== 'object') state.__timing.exercises = {}; if (!('interExerciseRest' in state.__timing)) state.__timing.interExerciseRest = null; return state.__timing; };
   const getExerciseTiming = item => { const root = getTimingState(); const key = String(item.index + 1); if (!root.exercises[key]) root.exercises[key] = { startedAt: 0, seriesStartedAt: 0, preparationEndsAt: 0, preparationKind: '', seriesTimes: [], restStartedAt: 0, restTimes: [], restNotifiedAt: 0, restReminderNotifiedAt: 0, endedAt: 0 }; const timing = root.exercises[key]; ['startedAt','seriesStartedAt','preparationEndsAt','restStartedAt','restNotifiedAt','restReminderNotifiedAt','endedAt','warmupStartedAt','warmupDurationMs'].forEach(keyName => { if (!Number.isFinite(timing[keyName]) || timing[keyName] < 0) timing[keyName] = 0; }); if (!Array.isArray(timing.seriesTimes)) timing.seriesTimes = []; if (!Array.isArray(timing.restTimes)) timing.restTimes = []; return timing; };
   const startTiming = (item, timestamp = Date.now(), startSeries = false) => { const root = getTimingState(); const timing = getExerciseTiming(item); if (!timing.startedAt) { timing.startedAt = timestamp; if (startSeries) timing.seriesStartedAt = timestamp; if (!root.sessionStartedAt) root.sessionStartedAt = timestamp; save(); } else if (startSeries && !timing.seriesStartedAt && !timing.restStartedAt && !timing.endedAt) { timing.seriesStartedAt = timestamp; save(); } return timing; };
   const beginSeries = (item, timestamp = Date.now()) => { const timing = startTiming(item, timestamp, true); const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true); if (nextIndex < 0) return timing; if (nextIndex === 0 && timing.restStartedAt && state.__warmupPerformance?.[String(item.index + 1)]) state.__warmupPerformance[String(item.index + 1)].restDurationMs = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); if (nextIndex > 0 && timing.restStartedAt) timing.restTimes[nextIndex - 1] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); timing.restStartedAt = 0; timing.restNotifiedAt = 0; timing.restReminderNotifiedAt = 0;timing.seriesStartedAt = timestamp; timing.endedAt = 0; save(); return timing; };
-  const recordSeriesTime = (item, seriesIndex, timestamp = Date.now()) => { const root = getTimingState(); const timing = getExerciseTiming(item); if (!timing.startedAt) startTiming(item, timestamp); if (seriesIndex > 0 && timing.restStartedAt) timing.restTimes[seriesIndex - 1] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); timing.restStartedAt = 0; timing.restNotifiedAt = 0; timing.restReminderNotifiedAt = 0;if (timing.seriesTimes[seriesIndex] == null) timing.seriesTimes[seriesIndex] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - (timing.seriesStartedAt || timestamp))); timing.seriesStartedAt = 0; if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; } if (exerciseItems.every(entry => snapshot(entry).complete) && !root.sessionEndedAt) { root.sessionEndedAt = timestamp; root.sessionEndReason = Object.values(state.__skippedExercises || {}).some(Boolean) ? 'partial' : 'complete'; } save(); };
+  const recordSeriesTime = (item, seriesIndex, timestamp = Date.now()) => { const root = getTimingState(); const timing = getExerciseTiming(item); if (!timing.startedAt) startTiming(item, timestamp); if (seriesIndex > 0 && timing.restStartedAt) timing.restTimes[seriesIndex - 1] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); timing.restStartedAt = 0; timing.restNotifiedAt = 0; timing.restReminderNotifiedAt = 0;if (timing.seriesTimes[seriesIndex] == null) timing.seriesTimes[seriesIndex] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - (timing.seriesStartedAt || timestamp))); timing.seriesStartedAt = 0; if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; const nextExercise = exerciseItems.find(entry => !snapshot(entry).complete); root.interExerciseRest = nextExercise ? { startedAt: timestamp, minMs: getRestRecommendation(item).minMs, fromExerciseIndex: item.index } : null; } if (exerciseItems.every(entry => snapshot(entry).complete) && !root.sessionEndedAt) { root.sessionEndedAt = timestamp; root.sessionEndReason = Object.values(state.__skippedExercises || {}).some(Boolean) ? 'partial' : 'complete'; } save(); };
   exerciseItems.forEach(item => { const display = document.createElement('div'); display.className = 'exerciseTiming'; display.setAttribute('role', 'group'); display.setAttribute('aria-live', 'off'); display.textContent = '⏱ Serie — · Ejercicio —'; item.timingDisplay = display; const restDisplay = document.createElement('div'); restDisplay.className = 'exerciseRest'; restDisplay.setAttribute('role', 'status'); restDisplay.setAttribute('aria-live', 'polite'); restDisplay.hidden = true; restDisplay.textContent = '⏳ Descanso en curso: 00:00'; item.restDisplay = restDisplay; item.tracker.querySelector('.exerciseTrackerHead')?.after(display); display.after(restDisplay); });
   const activityPageStartedAt = Date.now();
   const playedCountdownCues = new Set();
@@ -4472,6 +4514,16 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       const activity = { kind: warmup.phase, label: `Calentamiento · ${warmup.phase === 'cardio' ? 'Cardio' : 'Movilidad'}`, clock: formatElapsed(now - startedAt), startedAt };
       if (!currentActivity || activity.startedAt >= currentActivity.startedAt) currentActivity = activity;
     }
+    const transitionRest = root?.interExerciseRest;
+    if (transitionRest?.startedAt && !root?.sessionEndedAt) {
+      const elapsed = Math.max(0, now - transitionRest.startedAt);
+      const remainingMs = Math.max(0, transitionRest.minMs - elapsed);
+      const completedExercise = exerciseItems[transitionRest.fromExerciseIndex];
+      const nextExercise = exerciseItems.find(item => !snapshot(item).complete);
+      currentActivity = remainingMs > 0
+        ? { kind: 'rest', label: `Descanso entre ejercicios · ${completedExercise?.title || 'Ejercicio completado'} · ${formatCountdown(remainingMs)} restantes`, clock: `${formatElapsed(elapsed)} transcurridos`, startedAt: transitionRest.startedAt, remainingMs, transitionRest: true }
+        : { kind: 'ready', label: `Descanso listo · ${nextExercise?.title || 'Siguiente ejercicio'}`, clock: 'Lista', startedAt: transitionRest.startedAt, remainingMs: 0 };
+    }
     const activityButton = document.getElementById('summaryToggle');
     const activityIcon = document.getElementById('summaryActivityIcon');
     const activityHeadline = document.getElementById('summaryHeadline');
@@ -4576,7 +4628,6 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       if (activityIcon) activityIcon.textContent = displayActivity.kind === 'complete' ? '🎉' : displayActivity.kind === 'start' ? '🚀' : displayActivity.kind === 'ready' ? '✨' : displayActivity.kind === 'rest' ? '⏳' : displayActivity.kind === 'cardio' ? '🏃' : displayActivity.kind === 'strength' ? '🏋️' : displayActivity.kind === 'approximation' ? '⚖️' : displayActivity.kind === 'mobility' ? '↔' : displayActivity.kind === 'preparing' ? '◷' : '📋';
     }
   };
-  // El cronómetro empieza después de la preparación de cada actividad.
   const PREPARATION_MS = 16000;
   let warmupPreparationTimer = 0;
   let warmupPreparationEndsAt = 0;
@@ -4627,7 +4678,6 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     if (warmupPhaseEl) warmupPhaseEl.textContent = phaseText;
     if (warmupActionButton) {
       warmupActionButton.dataset.phase = warmup.phase;
-      warmupActionButton.classList.toggle('is-countdown-final', preparing && warmupPreparationRemaining() > 0 && warmupPreparationRemaining() <= 3000);
       warmupActionButton.disabled = preparing || warmup.phase === 'done';
       warmupActionButton.textContent = preparing ? `⏳ Preparación · ${formatCountdown(warmupPreparationRemaining())}`
         : warmup.phase === 'idle' ? '▶ Iniciar calentamiento'
@@ -4690,6 +4740,14 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   };
   const startSeriesPreparation = (item, kind = 'series') => {
     if (seriesPreparation.has(item.index)) return;
+    const root = getTimingState();
+    const transitionRest = root.interExerciseRest;
+    if (transitionRest?.startedAt) {
+      const remaining = Math.max(0, transitionRest.minMs - (Date.now() - transitionRest.startedAt));
+      if (remaining > 0) return;
+      root.interExerciseRest = null;
+      save();
+    }
     const endsAt = Date.now() + PREPARATION_MS;
     playFeedback('preparation');
     const timing = getExerciseTiming(item);
@@ -4708,8 +4766,8 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     const timing = getExerciseTiming(item);
     const endsAt = Number(timing.preparationEndsAt) || 0;
     if (endsAt <= 0) return;
+    if (endsAt <= Date.now()) { finishExercisePreparation(item, timing.preparationKind === 'approximation' ? 'approximation' : 'series'); return; }
     const kind = timing.preparationKind === 'approximation' ? 'approximation' : 'series';
-    if (endsAt <= Date.now()) { finishExercisePreparation(item, kind); return; }
     const timer = window.setTimeout(() => {
       seriesPreparation.delete(item.index);
       finishExercisePreparation(item, kind);
@@ -4720,9 +4778,8 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   const renderPreparationDisplay = item => {
     const preparation = seriesPreparation.get(item.index);
     if (!preparation) return false;
-    const remaining = Math.max(0, preparation.endsAt - Date.now());
     const label = preparation.kind === 'approximation' ? 'Preparación de aproximación' : 'Preparación';
-    if (item.timingDisplay) item.timingDisplay.textContent = `⏳ ${label} · ${formatElapsed(remaining)}`;
+    if (item.timingDisplay) item.timingDisplay.textContent = `⏳ ${label} · ${formatElapsed(Math.max(0, preparation.endsAt - Date.now()))}`;
     return true;
   };
   warmupActionButton?.addEventListener('click', () => {
@@ -4780,6 +4837,12 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   };
   document.addEventListener('visibilitychange', syncTimingInterval, { passive: true });
   timingInterval = window.setInterval(refreshTimingDisplays, 1000);
+
+
+
+
+
+
 
 
 
@@ -4910,6 +4973,12 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       if ((!hasCompletedSeries && !current.seriesTimes.length && !exerciseActive) || (!timing.warmup || timing.warmup.phase !== 'done') && !exerciseComplete && !exerciseActive) delete timing.exercises[key];
       else if (current.startedAt || exerciseActive) hasStartedExercise = true;
     });
+    const transitionRest = timing.interExerciseRest;
+    const transitionStartedAt = validTimestamp(transitionRest?.startedAt);
+    const transitionMinMs = validDuration(transitionRest?.minMs);
+    const hasNextExercise = exerciseItems.some(item => !item.seriesKeys.every(key => state[key] === true));
+    if (transitionRest && !timing.sessionEndedAt && hasNextExercise && transitionStartedAt > 0 && now - transitionStartedAt <= MAX_TIMING_MS && transitionMinMs > 0 && Number.isInteger(transitionRest.fromExerciseIndex) && transitionRest.fromExerciseIndex >= 0 && transitionRest.fromExerciseIndex < exerciseItems.length) timing.interExerciseRest = { startedAt: transitionStartedAt, minMs: transitionMinMs, fromExerciseIndex: transitionRest.fromExerciseIndex };
+    else timing.interExerciseRest = null;
     if (timing.warmup?.phase === 'preparing') {
       timing.warmup.preparationEndsAt = validTimestamp(timing.warmup.preparationEndsAt);
       if (timing.warmup.preparationEndsAt) hasStartedExercise = true;
@@ -4918,7 +4987,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     if (!hasStartedExercise && timing.sessionEndReason !== 'partial') { timing.sessionStartedAt = 0; timing.sessionEndedAt = 0; }
     if (!['partial', 'complete'].includes(timing.sessionEndReason)) timing.sessionEndReason = '';
     if (timing.sessionStartedAt && timing.sessionEndedAt && timing.sessionEndedAt < timing.sessionStartedAt) timing.sessionEndedAt = 0;
-    timing.timingVersion = 5; timing.sessionAbandonedAt = Number.isFinite(timing.sessionAbandonedAt) && timing.sessionAbandonedAt >= 0 ? timing.sessionAbandonedAt : 0;
+    timing.timingVersion = 6; timing.sessionAbandonedAt = Number.isFinite(timing.sessionAbandonedAt) && timing.sessionAbandonedAt >= 0 ? timing.sessionAbandonedAt : 0;
     save();
   };
   if (resetPreviousWeekProgress()) save();
@@ -4960,11 +5029,15 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     const preparing = isSeriesPreparing(item);
     const resting = Boolean(!state.__timing?.sessionEndedAt && timing?.restStartedAt && Date.now() - timing.restStartedAt < getRestRecommendation(item).minMs);
     const restRemaining = resting ? Math.max(0, getRestRecommendation(item).minMs - (Date.now() - timing.restStartedAt)) : 0;
+    const transitionRest = state.__timing?.interExerciseRest;
+    const transitionRemaining = transitionRest?.startedAt ? Math.max(0, transitionRest.minMs - (Date.now() - transitionRest.startedAt)) : 0;
+    const transitionResting = transitionRemaining > 0;
     const seriesActive = Boolean(!complete && timing?.seriesStartedAt && !timing?.restStartedAt);
     const preparation = seriesPreparation.get(item.index);
     const label = resting && restRemaining > 0 ? `Descanso · ${formatElapsed(restRemaining)}`
       : complete ? state.__skippedExercises?.[String(item.index + 1)] === true ? '↷ Ejercicio omitido' : '✓ Ejercicio completado'
       : !globalWarmupComplete ? 'Completa calentamiento'
+      : transitionResting ? `Descanso entre ejercicios · ${formatCountdown(transitionRemaining)} restantes · mantén 5 s para continuar`
       : preparing && preparation?.kind === 'approximation' ? `⏳ Preparación de aproximación · ${formatElapsed(preparation ? Math.max(0, preparation.endsAt - Date.now()) : 0)}`
       : warmupDue ? warmupStartedAt ? `Aproximación activa · ${formatElapsed(Date.now() - warmupStartedAt)} · completar` : 'Iniciar serie de aproximación'
       : preparing ? `⏳ Preparación · ${formatElapsed(preparation ? Math.max(0, preparation.endsAt - Date.now()) : 0)}`
@@ -5034,7 +5107,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     state[item.seriesKeys[lastIndex]] = false;
     if (state.__skippedExercises) delete state.__skippedExercises[String(item.index + 1)];
     const timingRoot = getTimingState();
-    timingRoot.sessionEndedAt = 0; timingRoot.sessionEndReason = ''; timingRoot.sessionEndReason = ''; timingRoot.sessionEndReason = '';
+    timingRoot.sessionEndedAt = 0; timingRoot.sessionEndReason = ''; if (timingRoot.interExerciseRest?.fromExerciseIndex === item.index) timingRoot.interExerciseRest = null;
     const timing = timingRoot.exercises?.[String(item.index + 1)];
     if (timing) {
       timing.seriesTimes = (timing.seriesTimes || []).slice(0, lastIndex);
@@ -5054,7 +5127,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     item.seriesKeys.forEach(key => { state[key] = false; });
     if (state.__skippedExercises) delete state.__skippedExercises[String(item.index + 1)];
     const timingRoot = getTimingState();
-    timingRoot.sessionEndedAt = 0; timingRoot.sessionEndReason = ''; timingRoot.sessionEndReason = ''; timingRoot.sessionEndReason = '';
+    timingRoot.sessionEndedAt = 0; timingRoot.sessionEndReason = ''; if (timingRoot.interExerciseRest?.fromExerciseIndex === item.index) timingRoot.interExerciseRest = null;
     delete timingRoot.exercises[String(item.index + 1)];
     save();
     updateTracker(item.tracker, false);
@@ -7179,6 +7252,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     if (!timingRoot.sessionStartedAt) timingRoot.sessionStartedAt = endedAt;
     timingRoot.sessionEndedAt = endedAt;
     timingRoot.sessionEndReason = 'partial';
+    timingRoot.interExerciseRest = null;
     Object.values(timingRoot.exercises || {}).forEach(timing => {
       timing.preparationEndsAt = 0;
       timing.preparationKind = '';

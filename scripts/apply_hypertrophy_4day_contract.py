@@ -1053,6 +1053,7 @@ def apply_interaction_redesign(source: str) -> str:
     if (!timingRoot.sessionStartedAt) timingRoot.sessionStartedAt = endedAt;
     timingRoot.sessionEndedAt = endedAt;
     timingRoot.sessionEndReason = 'partial';
+    timingRoot.interExerciseRest = null;
     Object.values(timingRoot.exercises || {}).forEach(timing => {
       timing.preparationEndsAt = 0;
       timing.preparationKind = '';
@@ -1094,7 +1095,7 @@ def apply_interaction_redesign(source: str) -> str:
     )
     source = source.replace(
         "if (exerciseItems.every(entry => snapshot(entry).complete || entry === item)) getTimingState().sessionEndedAt = timestamp;\n      save(); updateTracker(item.tracker, false);",
-        "if (exerciseItems.every(entry => snapshot(entry).complete || entry === item)) { const root = getTimingState(); root.sessionEndedAt = timestamp; root.sessionEndReason = 'partial'; }\n      save(); updateTracker(item.tracker, exerciseItems.every(entry => snapshot(entry).complete || entry === item));",
+        "if (exerciseItems.every(entry => snapshot(entry).complete || entry === item)) { const root = getTimingState(); root.sessionEndedAt = timestamp; root.sessionEndReason = 'partial'; root.interExerciseRest = null; }\n      save(); updateTracker(item.tracker, exerciseItems.every(entry => snapshot(entry).complete || entry === item));",
     )
     source, footers = re.subn(
         r'<div class="sessionResetCopy"><strong>.*?</strong><span>.*?</span></div><button type="button" id="finishDay">.*?</button>',

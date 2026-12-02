@@ -34,6 +34,7 @@ Demostrar los comportamientos del [SRS activo](../01-requirements/SRS.md), vincu
 - **TST-PRO-022:** en las cuatro rutinas, agregar varias piezas lb/kg, verificar la conversión mixta, quitar piezas, limpiar, aplicar y reabrir/cerrar el panel; comprobar límites y que la carga confirmada se guarda mediante el borrador existente sin añadir peso de barra/máquina.
 - **TST-TRN-023:** recorrer los temporizadores de calentamiento, preparación y descanso en las cuatro rutinas; verificar una única señal en los últimos tres segundos cuando la página está visible y el sonido está habilitado, sin señal al cargar/reanudar automáticamente, y con movimiento reducido.
 - **TST-TRN-024:** en las cuatro rutinas, comprobar que la pastilla de descanso cuenta el tiempo transcurrido y que el contador y la acción siguen mostrando el restante; al completar el ejercicio desaparece el contador activo.
+- **TST-TRN-025:** en las cuatro rutinas, completar la última serie de un ejercicio y verificar que su tarjeta no conserva pills activas; el estado global mide tiempo transcurrido y restante según el mínimo de ese ejercicio, bloquea el siguiente inicio hasta el umbral y permite omitir solo con gesto de 5 s; comprobar persistencia tras recarga y que la última serie de la rutina completa cierra la sesión sin descanso final.
 
 Los casos específicos de actualización, privacidad, rutinas y medios están en [TDD-005](TDD-005-pwa-perfil-e2e.md), [TDD-002](TDD-002-integridad-rutinas-canonicas.md) y [TDD-004](TDD-004-medios-formato-y-correspondencia.md).
 

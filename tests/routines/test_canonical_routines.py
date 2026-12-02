@@ -27,6 +27,7 @@ from standardize_muscle_visuals import (  # noqa: E402
     standardize_series_entry_zone,
     standardize_summary_navigation,
     standardize_weekly_progress_reset,
+    standardize_shared_session_contract,
     standardize_technique_accordion,
     standardize_technique_guidance,
     TECHNIQUE_CUES,
@@ -39,6 +40,12 @@ CANONICAL = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
 
 
 class CanonicalRoutineValidationTests(unittest.TestCase):
+    def test_shared_session_contract_is_idempotent_for_all_canonical_days(self) -> None:
+        for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
+            with self.subTest(routine=path.name):
+                source = path.read_text(encoding="utf-8")
+                self.assertEqual(standardize_shared_session_contract(source), source)
+
     def test_rest_intervals_match_all_routine_cards_and_minimum_timer_contract(self) -> None:
         previous_minima_seconds = {
             1: (120, 120, 120, 90, 90, 90, 120),
@@ -716,7 +723,7 @@ item.performanceRepsOutput.dataset.selected = String(selected); repsClear.hidden
             self.assertIn("sessionAbandonedAt", source)
             self.assertIn("sendBrowserNotification", source)
             self.assertIn("navigator.vibrate", source)
-            self.assertIn("timing.timingVersion = 5", source)
+            self.assertIn("timing.timingVersion = 6", source)
 
     def test_series_flow_uses_one_button_and_enforces_minimum_rest(self) -> None:
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
@@ -769,7 +776,7 @@ item.performanceRepsOutput.dataset.selected = String(selected); repsClear.hidden
                 self.assertIn("item.restDisplay.hidden = !restActive", timing_display)
                 self.assertIn("if (!row.complete && !root?.sessionEndedAt && timing?.restStartedAt) notifyRestReady(item, timing, restElapsed);", timing_display)
                 self.assertIn("Boolean(!row.complete && !root?.sessionEndedAt && timing?.restStartedAt && restRemaining > 0)", timing_display)
-                self.assertIn("else { timing.restStartedAt = 0; timing.endedAt = timestamp; }", source)
+                self.assertIn("else { timing.restStartedAt = 0; timing.endedAt = timestamp; const nextExercise = exerciseItems.find(entry => !snapshot(entry).complete); root.interExerciseRest = nextExercise ?", source)
                 self.assertIn("row.complete && timing?.startedAt ? timing.startedAt + recordedElapsed : now", timing_display)
                 self.assertIn("button.classList.toggle('is-resting', resting && restRemaining > 0)", complete_button)
                 self.assertIn("button.classList.toggle('is-series-active', seriesActive && !preparing)", complete_button)
@@ -807,6 +814,18 @@ item.performanceRepsOutput.dataset.selected = String(selected); repsClear.hidden
                 self.assertNotIn('id="summaryActivity"', floating_summary)
                 self.assertIn("let currentActivity = null", timing_display)
                 self.assertIn("Descanso listo · ${item.title}", timing_display)
+                self.assertIn("const transitionRest = root?.interExerciseRest;", timing_display)
+                self.assertIn("Descanso entre ejercicios · ${completedExercise?.title", timing_display)
+                self.assertIn("${formatElapsed(elapsed)} transcurridos", timing_display)
+                self.assertIn("${formatCountdown(remainingMs)} restantes", timing_display)
+                self.assertIn("root.interExerciseRest = nextExercise ?", source)
+                self.assertIn("if (remaining > 0) return;", source)
+                self.assertIn("root.interExerciseRest = null;", source)
+                self.assertIn("timing.interExerciseRest = null", source)
+                self.assertIn("timing.timingVersion = 6", source)
+                self.assertEqual(source.count("const transitionRest = timing.interExerciseRest;"), 1)
+                self.assertEqual(source.count("if (timingRoot.interExerciseRest?.fromExerciseIndex === item.index) timingRoot.interExerciseRest = null;"), 2)
+                self.assertIn("mantén 5 s para continuar", source)
                 self.assertIn("activityButton.classList.toggle('isActive'", timing_display)
                 self.assertIn("activityHeadline.textContent = progressText", timing_display)
                 self.assertIn("if (compactActivityHeadline) compactActivityHeadline.textContent = activityText", timing_display)
@@ -843,7 +862,8 @@ item.performanceRepsOutput.dataset.selected = String(selected); repsClear.hidden
                 self.assertNotIn("25fps.gif", timing_display)
                 self.assertIn('data-enhancement="compact-routine-metrics-v1"', source)
                 self.assertIn('data-enhancement="approval-toast-mascot-v1"', source)
-                self.assertIn("if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; } longPressDetected = false;", source)
+                self.assertIn("if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; }", source)
+                self.assertIn("longPressDetected = false;\n      startSeriesButton.style.setProperty('--hold-progress', '0%');", source)
                 self.assertNotIn("timing.seriesStartedAt || longPressTimer) return;", source)
                 self.assertIn("window.TrainingProgressStore?.getProfile?.().then(updateActivityMascotProfile)", source)
                 self.assertIn("activityStatus.classList.toggle('isIdle', ['start', 'ready', 'complete'].includes(displayActivity.kind))", timing_display)
@@ -1029,7 +1049,8 @@ item.performanceRepsOutput.dataset.selected = String(selected); repsClear.hidden
             self.assertIn("Number.isFinite(kg) && kg >= item.performanceLoadProfile.minKg && kg <= item.performanceLoadProfile.maxKg", html)
             self.assertIn("item.performanceLoadSelected = Number.isFinite(entered); updateLoadControl(); savePerformanceDraft();", html)
             self.assertIn("loadInput.step = 'any'", html)
-            self.assertIn("if (!timing.restStartedAt || Date.now() - timing.restStartedAt >= getRestRecommendation(item).minMs || timing.seriesStartedAt) { longPressDetected = false; return; }", html)
+            self.assertIn("const restKind = transitionRemaining > 0 ? 'transition' : seriesRemaining > 0 ? 'series' : '';", html)
+            self.assertIn("if (restKind === 'transition') {", html)
             self.assertNotIn("const unitStep = pounds ? 5", html)
             self.assertNotIn("Number(record.load)}${record.loadUnit", html)
 
@@ -1500,7 +1521,8 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertNotIn("performanceWarmupLoad", source)
                 self.assertIn("if (item) updatePendingButton(item);\n      exerciseItems.forEach(updateCompleteButton);\n      updateSummary();", source)
                 self.assertNotIn("warmup.click(); return;", source)
-                self.assertIn("longPressDetected = false; startSeriesButton.style.setProperty('--hold-progress', '0%');", source)
+                self.assertIn("const restKind = transitionRemaining > 0 ? 'transition' : seriesRemaining > 0 ? 'series' : '';", source)
+                self.assertIn("longPressDetected = false;\n      startSeriesButton.style.setProperty('--hold-progress', '0%');", source)
                 self.assertIn("button.classList.toggle('is-preparing', preparing)", source)
 
     def test_routine_audio_and_haptic_feedback_match_session_events(self) -> None:

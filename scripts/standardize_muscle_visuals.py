@@ -604,6 +604,16 @@ REST_TIMING_DISPLAY_CONTRACT = '''  const renderTimingDisplays = () => {
       const activity = { kind: warmup.phase, label: `Calentamiento · ${warmup.phase === 'cardio' ? 'Cardio' : 'Movilidad'}`, clock: formatElapsed(now - startedAt), startedAt };
       if (!currentActivity || activity.startedAt >= currentActivity.startedAt) currentActivity = activity;
     }
+    const transitionRest = root?.interExerciseRest;
+    if (transitionRest?.startedAt && !root?.sessionEndedAt) {
+      const elapsed = Math.max(0, now - transitionRest.startedAt);
+      const remainingMs = Math.max(0, transitionRest.minMs - elapsed);
+      const completedExercise = exerciseItems[transitionRest.fromExerciseIndex];
+      const nextExercise = exerciseItems.find(item => !snapshot(item).complete);
+      currentActivity = remainingMs > 0
+        ? { kind: 'rest', label: `Descanso entre ejercicios · ${completedExercise?.title || 'Ejercicio completado'} · ${formatCountdown(remainingMs)} restantes`, clock: `${formatElapsed(elapsed)} transcurridos`, startedAt: transitionRest.startedAt, remainingMs, transitionRest: true }
+        : { kind: 'ready', label: `Descanso listo · ${nextExercise?.title || 'Siguiente ejercicio'}`, clock: 'Lista', startedAt: transitionRest.startedAt, remainingMs: 0 };
+    }
     const activityButton = document.getElementById('summaryToggle');
     const activityIcon = document.getElementById('summaryActivityIcon');
     const activityHeadline = document.getElementById('summaryHeadline');
@@ -986,6 +996,7 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     if (warmup.phase !== 'preparing') return;
     const timestamp = Date.now();
     warmup.phase = 'cardio';
+    playFeedback('cardio');
     warmup.preparationEndsAt = 0;
     warmup.startedAt = timestamp;
     warmup.cardioStartedAt = timestamp;
@@ -1000,6 +1011,7 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     const warmup = getWarmupTiming();
     if (warmup.phase !== 'idle') return;
     warmup.phase = 'preparing';
+    playFeedback('warmup');
     warmupPreparationEndsAt = Date.now() + PREPARATION_MS;
     warmup.preparationEndsAt = warmupPreparationEndsAt;
     save();
@@ -1021,6 +1033,7 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
       startTiming(item, timestamp);
     } else {
       beginSeries(item, timestamp);
+      playFeedback('activity');
     }
     save();
     updateTracker(item.tracker, false);
@@ -1028,7 +1041,16 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
   };
   const startSeriesPreparation = (item, kind = 'series') => {
     if (seriesPreparation.has(item.index)) return;
+    const root = getTimingState();
+    const transitionRest = root.interExerciseRest;
+    if (transitionRest?.startedAt) {
+      const remaining = Math.max(0, transitionRest.minMs - (Date.now() - transitionRest.startedAt));
+      if (remaining > 0) return;
+      root.interExerciseRest = null;
+      save();
+    }
     const endsAt = Date.now() + PREPARATION_MS;
+    playFeedback('preparation');
     const timing = getExerciseTiming(item);
     timing.preparationEndsAt = endsAt;
     timing.preparationKind = kind;
@@ -1067,6 +1089,7 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     if (warmup.phase === 'cardio') {
       const timestamp = Date.now();
       warmup.phase = 'mobility';
+      playFeedback('mobility');
       warmup.cardioEndedAt = timestamp;
       warmup.mobilityStartedAt = timestamp;
       save();
@@ -1078,6 +1101,7 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     if (warmup.phase === 'mobility') {
       const timestamp = Date.now();
       warmup.phase = 'done';
+      playFeedback('exercise');
       warmup.mobilityEndedAt = timestamp;
       warmup.endedAt = timestamp;
       save();
@@ -1506,6 +1530,13 @@ def standardize_exercise_history_visuals(source: str) -> str:
 def standardize_shared_session_contract(source: str) -> str:
     """Alinea los campos de temporización y lectura compartidos de las salidas."""
     source = source.replace(
+        "if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; }",
+        "if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; const nextExercise = exerciseItems.find(entry => !snapshot(entry).complete); root.interExerciseRest = nextExercise ? { startedAt: timestamp, minMs: getRestRecommendation(item).minMs, fromExerciseIndex: item.index } : null; }",
+        1,
+    )
+    source = source.replace("timing.timingVersion = 5;", "timing.timingVersion = 6;")
+    source = source.replace("timing.timingVersion = 4;", "timing.timingVersion = 6;")
+    source = source.replace(
         "approximationProgress.hidden = !warmupDue && !completed;",
         "approximationProgress.hidden = !warmupDue;",
     )
@@ -1731,7 +1762,8 @@ def standardize_shared_session_contract(source: str) -> str:
             "<!-- canonical media contract references: 1350-7I6LNUG.jpg · 1350-7I6LNUG-final.png -->\n</body>",
             1,
         )
-    source = source.replace("timing.timingVersion = 4;", "timing.timingVersion = 5;")
+    source = source.replace("timing.timingVersion = 4;", "timing.timingVersion = 6;")
+    source = source.replace("timing.timingVersion = 5;", "timing.timingVersion = 6;")
     if "sendBrowserNotification" not in source:
         source = source.replace(
             "const notifyRestReady = (item, timing, elapsed) => {",
@@ -1799,8 +1831,8 @@ def standardize_shared_session_contract(source: str) -> str:
         source,
     )
     source = re.sub(
-        r"(?m)^  (?://[^\r\n]*\r?\n)?const PREPARATION_MS = \d+;.*?^  const timingInterval = window\.setInterval\(\(\) => \{.*?\}, 1000\);\r?\n",
-        PREPARATION_TIMING_CONTRACT + "\n",
+        r"(?m)^(?:  //[^\r\n]*\r?\n)*  const PREPARATION_MS = \d+;.*?^  (?:const )?timingInterval = window\.setInterval[^\r\n]*;\r?\n",
+        PREPARATION_TIMING_CONTRACT,
         source,
         count=1,
         flags=re.S,
@@ -1946,11 +1978,15 @@ def standardize_shared_session_contract(source: str) -> str:
     const preparing = isSeriesPreparing(item);
     const resting = Boolean(!state.__timing?.sessionEndedAt && timing?.restStartedAt && Date.now() - timing.restStartedAt < getRestRecommendation(item).minMs);
     const restRemaining = resting ? Math.max(0, getRestRecommendation(item).minMs - (Date.now() - timing.restStartedAt)) : 0;
+    const transitionRest = state.__timing?.interExerciseRest;
+    const transitionRemaining = transitionRest?.startedAt ? Math.max(0, transitionRest.minMs - (Date.now() - transitionRest.startedAt)) : 0;
+    const transitionResting = transitionRemaining > 0;
     const seriesActive = Boolean(!complete && timing?.seriesStartedAt && !timing?.restStartedAt);
     const preparation = seriesPreparation.get(item.index);
     const label = resting && restRemaining > 0 ? `Descanso · ${formatElapsed(restRemaining)}`
       : complete ? state.__skippedExercises?.[String(item.index + 1)] === true ? '↷ Ejercicio omitido' : '✓ Ejercicio completado'
       : !globalWarmupComplete ? 'Completa calentamiento'
+      : transitionResting ? `Descanso entre ejercicios · ${formatCountdown(transitionRemaining)} restantes · mantén 5 s para continuar`
       : preparing && preparation?.kind === 'approximation' ? `⏳ Preparación de aproximación · ${formatElapsed(preparation ? Math.max(0, preparation.endsAt - Date.now()) : 0)}`
       : warmupDue ? warmupStartedAt ? `Aproximación activa · ${formatElapsed(Date.now() - warmupStartedAt)} · completar` : 'Iniciar serie de aproximación'
       : preparing ? `⏳ Preparación · ${formatElapsed(preparation ? Math.max(0, preparation.endsAt - Date.now()) : 0)}`
@@ -2247,6 +2283,95 @@ def standardize_shared_session_contract(source: str) -> str:
         source,
         count=1,
     )
+    source = source.replace(
+        "sessionAbandonedAt: 0, exercises: {}",
+        "sessionAbandonedAt: 0, interExerciseRest: null, exercises: {}",
+        1,
+    )
+    source = source.replace(
+        "if (!state.__timing.exercises || typeof state.__timing.exercises !== 'object') state.__timing.exercises = {}; return state.__timing;",
+        "if (!state.__timing.exercises || typeof state.__timing.exercises !== 'object') state.__timing.exercises = {}; if (!('interExerciseRest' in state.__timing)) state.__timing.interExerciseRest = null; return state.__timing;",
+        1,
+    )
+    source = re.sub(
+        r"(?ms)^    const transitionRest = timing\.interExerciseRest;.*?^    else timing\.interExerciseRest = null;\r?\n",
+        "",
+        source,
+    )
+    source = source.replace(
+        " if (timingRoot.interExerciseRest?.fromExerciseIndex === item.index) timingRoot.interExerciseRest = null;",
+        "",
+    )
+    source = re.sub(
+        r"timingRoot\.sessionEndedAt = 0;(?:\s*timingRoot\.sessionEndReason = '';)*",
+        "timingRoot.sessionEndedAt = 0; timingRoot.sessionEndReason = ''; if (timingRoot.interExerciseRest?.fromExerciseIndex === item.index) timingRoot.interExerciseRest = null;",
+        source,
+    )
+    transition_rest_sanitizer = """    const transitionRest = timing.interExerciseRest;
+    const transitionStartedAt = validTimestamp(transitionRest?.startedAt);
+    const transitionMinMs = validDuration(transitionRest?.minMs);
+    const hasNextExercise = exerciseItems.some(item => !item.seriesKeys.every(key => state[key] === true));
+    if (transitionRest && !timing.sessionEndedAt && hasNextExercise && transitionStartedAt > 0 && now - transitionStartedAt <= MAX_TIMING_MS && transitionMinMs > 0 && Number.isInteger(transitionRest.fromExerciseIndex) && transitionRest.fromExerciseIndex >= 0 && transitionRest.fromExerciseIndex < exerciseItems.length) timing.interExerciseRest = { startedAt: transitionStartedAt, minMs: transitionMinMs, fromExerciseIndex: transitionRest.fromExerciseIndex };
+    else timing.interExerciseRest = null;
+    if (timing.warmup?.phase === 'preparing') {"""
+    source = source.replace(
+        "    if (timing.warmup?.phase === 'preparing') {",
+        transition_rest_sanitizer,
+        1,
+    )
+    transition_hold = r"""    const startRestHold = event => {
+      if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
+      if (event.type === 'keydown') event.preventDefault();
+      const timing = getExerciseTiming(item);
+      const root = getTimingState();
+      const transition = root.interExerciseRest;
+      const transitionRemaining = transition?.startedAt ? transition.minMs - (Date.now() - transition.startedAt) : 0;
+      const seriesRemaining = timing.restStartedAt ? getRestRecommendation(item).minMs - (Date.now() - timing.restStartedAt) : 0;
+      const restKind = transitionRemaining > 0 ? 'transition' : seriesRemaining > 0 ? 'series' : '';
+      if (!restKind || timing.seriesStartedAt || snapshot(item).complete) { longPressDetected = false; return; }
+      if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; }
+      longPressDetected = false;
+      startSeriesButton.style.setProperty('--hold-progress', '0%');
+      startSeriesButton.classList.add('is-holding');
+      requestAnimationFrame(() => startSeriesButton.style.setProperty('--hold-progress', '100%'));
+      longPressTimer = window.setTimeout(() => {
+        longPressTimer = 0;
+        const current = getExerciseTiming(item);
+        if (restKind === 'transition') {
+          const activeTransition = getTimingState().interExerciseRest;
+          if (!activeTransition?.startedAt || Date.now() - activeTransition.startedAt >= activeTransition.minMs || current.seriesStartedAt || snapshot(item).complete) return;
+          longPressDetected = true;
+          startSeriesButton.classList.remove('is-holding');
+          getTimingState().interExerciseRest = null;
+          save();
+          const warmup = item.tracker.querySelector('.warmupSet');
+          startSeriesPreparation(item, warmup && state[warmup.dataset.key] !== true ? 'approximation' : 'series');
+          updateTracker(item.tracker, false);
+          return;
+        }
+        if (!current.restStartedAt || Date.now() - current.restStartedAt >= getRestRecommendation(item).minMs || current.seriesStartedAt || snapshot(item).complete) return;
+        longPressDetected = true;
+        startSeriesButton.classList.remove('is-holding');
+        const continuedAt = Date.now();
+        const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true);
+        const restDuration = Math.min(MAX_TIMING_MS, Math.max(0, continuedAt - current.restStartedAt));
+        if (current.restPhase === 'warmup' && state.__warmupPerformance?.[String(item.index + 1)]) state.__warmupPerformance[String(item.index + 1)].restDurationMs = restDuration;
+        else if (nextIndex > 0) current.restTimes[nextIndex - 1] = restDuration;
+        current.restPhase = 'skipped'; current.restSkippedAt = continuedAt; current.restStartedAt = 0; current.restNotifiedAt = 0; current.restReminderNotifiedAt = 0;
+        startSeriesPreparation(item);
+        updateTracker(item.tracker, false);
+      }, 5000);
+    };
+    startSeriesButton?.addEventListener('pointerdown', startRestHold); startSeriesButton?.addEventListener('keydown', startRestHold);"""
+    source, hold_count = re.subn(
+        r"    const startRestHold = event => \{.*?\};\s*startSeriesButton\?\.addEventListener\('pointerdown', startRestHold\);\s*startSeriesButton\?\.addEventListener\('keydown', startRestHold\);",
+        transition_hold,
+        source,
+        count=1,
+        flags=re.S,
+    )
+    if hold_count != 1:
+        raise ValueError("No se encontró el gesto de 5 s del descanso para habilitar el descanso entre ejercicios")
     return apply_warmup_load_selector_contract(source)
 
 
@@ -2700,6 +2825,7 @@ def standardize_weekly_progress_reset(source: str) -> str:
     if (!timingRoot.sessionStartedAt) timingRoot.sessionStartedAt = endedAt;
     timingRoot.sessionEndedAt = endedAt;
     timingRoot.sessionEndReason = 'partial';
+    timingRoot.interExerciseRest = null;
     Object.values(timingRoot.exercises || {}).forEach(timing => {
       timing.preparationEndsAt = 0;
       timing.preparationKind = '';
@@ -2857,8 +2983,8 @@ def standardize_muscle_visuals(source: str) -> str:
     source = standardize_technique_accordion(source)
     source = standardize_quote_portrait_loading(source)
     source = source.replace(
-        "if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else timing.endedAt = timestamp;",
         "if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; }",
+        "if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; const nextExercise = exerciseItems.find(entry => !snapshot(entry).complete); root.interExerciseRest = nextExercise ? { startedAt: timestamp, minMs: getRestRecommendation(item).minMs, fromExerciseIndex: item.index } : null; }",
         1,
     )
     source = re.sub(
