@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from e2e_gt6_physical import ReusablePhysicalContext, bring_android_page_to_foreground, physical_tap_succeeded, require_installed_webapk_foreground, resolve_cdp_websocket_url, resolve_device_metrics, snapshot_installed_user_data, summarize_day  # noqa: E402
-from e2e_routine_activity_check import click_control, dispatch_browser_hold, dispatch_touch_hold, select_valid_performance  # noqa: E402
+from e2e_routine_activity_check import click_control, dispatch_touch_hold, select_valid_performance  # noqa: E402
 
 
 class PhysicalE2EReportTests(unittest.TestCase):
@@ -46,28 +46,18 @@ class PhysicalE2EReportTests(unittest.TestCase):
         events = []
 
         class FakeButton:
-            def bounding_box(self):
-                events.append("bounds")
-                return {"x": 10, "y": 20, "width": 100, "height": 40}
-
             def evaluate(self, script):
-                events.append("clear-target")
+                events.append("prepare-target" if "setAttribute" in script else "clear-target")
+                return True
 
-        class FakeMouse:
-            def move(self, x, y):
-                events.append(("move", x, y))
+            def dispatch_event(self, event_type, _payload):
+                events.append(event_type)
 
-            def down(self):
-                events.append("down")
+        page = SimpleNamespace(clock=SimpleNamespace(run_for=lambda duration: events.append(("advance", duration))))
+        dispatch_touch_hold(page, FakeButton(), 5_150)
 
-            def up(self):
-                events.append("up")
-
-        page = SimpleNamespace(mouse=FakeMouse(), clock=SimpleNamespace(run_for=lambda duration: events.append(("advance", duration))))
-        dispatch_browser_hold(page, FakeButton(), 5_150)
-
-        self.assertLess(events.index("down"), events.index(("advance", 5_150)))
-        self.assertLess(events.index(("advance", 5_150)), events.index("up"))
+        self.assertLess(events.index("pointerdown"), events.index(("advance", 5_150)))
+        self.assertLess(events.index(("advance", 5_150)), events.index("pointerup"))
         self.assertNotIn("wait_for_timeout", events)
 
     def test_performance_sliders_delegate_to_real_physical_touch_adapter(self):

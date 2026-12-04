@@ -182,7 +182,8 @@ class ServiceWorkerContractTests(unittest.TestCase):
     def test_exercise_gifs_and_session_mascots_are_precached(self):
         resources = build_precache()
         exercise_gifs = [resource for resource in resources if "/videos/" in resource and resource.lower().endswith(".gif")]
-        self.assertGreaterEqual(len(exercise_gifs), 32)
+        # El peso muerto en Smith usa actualmente fotogramas SVG estáticos, no un GIF.
+        self.assertGreaterEqual(len(exercise_gifs), 31)
         self.assertTrue(all((ROOT / resource.removeprefix("./")).is_file() for resource in exercise_gifs))
         for resource in exercise_gifs:
             self.assertIn(resource, self.service_worker)

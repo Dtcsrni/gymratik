@@ -30,7 +30,7 @@ Se revisaron visualmente imágenes de equipo, anatomía y fases, además de cuad
 | 3 | JALÓN DE TRÍCEPS EN POLEA | `0200-dU605di` | Coincide con extensión de codo en polea |
 | 3 | EXTENSIÓN DE TRÍCEPS SOBRE CABEZA CON CUERDA | `0194-2IxROQ1` | Coincide con extensión de codo sobre cabeza |
 | 4 | PRENSA UNILATERAL ALTERNA | `1425-WWD6FzI` | La referencia `2287-V07qpXy` mostraba apoyo bilateral; se reemplazó por `1425-WWD6FzI`, cuyo GIF muestra la prensa a una pierna. |
-| 4 | PESO MUERTO RUMANO EN SMITH | `smith-rdl-v2.gif` | Coincide con bisagra de cadera con barra guiada |
+| 4 | PESO MUERTO RUMANO EN SMITH | `workout-guide/smith-machine-romanian-deadlift/frame-1..3.svg` + `smith-rdl-v2.svg` | Revisión visual de fuente: las poses muestran máquina Smith, bisagra y regreso de pie; el SVG animado local compone la secuencia. Render de la rutina local pendiente. Licencia y atribución: `docs/08-operations/third-party-notices-exercise-artwork.md`. |
 | 4 | CURL FEMORAL TUMBADO | `0586-17lJ1kr` | Coincide con flexión de rodilla tumbado |
 | 4 | ABDUCCIÓN DE CADERA SENTADA | `0597-CHpahtl` | Coincide con abducción de cadera |
 | 4 | ADUCCIÓN DE CADERA SENTADA | `0598-oHsrypV` | Coincide con aducción de cadera |
@@ -41,4 +41,4 @@ El GIF del hip thrust muestra una variante con apoyo elevado, no la máquina de 
 
 ## Límites de esta evidencia
 
-La inspección visual es una revisión de correspondencia del patrón, no una certificación biomecánica ni una validación de seguridad individual. Las imágenes de la librería pueden representar equipos equivalentes de otra marca. La validación automática de archivos y el E2E de interacción quedan registrados por separado en el TDD de medios.
+La inspección visual es una revisión de correspondencia del patrón, no una certificación biomecánica ni una validación de seguridad individual. Las imágenes de la librería pueden representar equipos equivalentes de otra marca. Para el peso muerto Smith se inspeccionaron visualmente las tres poses publicadas; no se pudo revisar la página local en @Browser, por lo que el render de la animación compuesta y su E2E siguen pendientes. La validación automática de archivos y el E2E de interacción quedan registrados por separado en el TDD de medios.

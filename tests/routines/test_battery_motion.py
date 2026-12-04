@@ -1,4 +1,4 @@
-"""Regresiones para pausar animaciones que no son visibles en la PWA."""
+"""Regresiones de batería y animación para las rutinas PWA."""
 
 import sys
 import re
@@ -9,11 +9,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from repair_day1_canonical import apply_battery_motion  # noqa: E402
+from repair_day1_canonical import apply_battery_motion, normalize_day1_gif_injector  # noqa: E402
 from standardize_muscle_visuals import standardize_muscle_visuals  # noqa: E402
 
 
 class BatteryAwareMotionTests(unittest.TestCase):
+    def test_day_one_gif_injector_is_idempotent_and_marks_only_after_insert(self) -> None:
+        source = ('    card.dataset.mediaMode = "GIF";\n' * 17) + (
+            '    visual.insertBefore(box, visual.querySelector(".videoProof"));\n'
+        )
+
+        once = normalize_day1_gif_injector(source, "\n")
+        twice = normalize_day1_gif_injector(once, "\n")
+
+        self.assertEqual(once, twice)
+        self.assertEqual(once.count('card.dataset.mediaMode = "GIF";'), 1)
+        self.assertLess(once.index("visual.insertBefore(box, proof)"), once.index('card.dataset.mediaMode = "GIF";'))
+        self.assertIn("else visual.append(box);", once)
+
     def test_enhancement_is_idempotent_and_pauses_hidden_or_offscreen_motion(self) -> None:
         source = "<html><head></head><body></body></html>"
         once = apply_battery_motion(source, "\n")
@@ -77,7 +90,13 @@ class BatteryAwareMotionTests(unittest.TestCase):
                 self.assertIn("const syncTimingInterval = () =>", source)
                 self.assertIn("window.clearInterval(timingInterval)", source)
                 self.assertIn("if (document.hidden) return;", source)
-                self.assertIn("timingInterval = window.setInterval(refreshTimingDisplays, 1000)", source)
+                self.assertIn("const hasActiveTimingWork = () =>", source)
+                self.assertIn("if (document.hidden || !hasActiveTimingWork())", source)
+                self.assertIn("['preparing', 'cardio', 'mobility'].includes(timing.warmup?.phase)", source)
+                self.assertIn("Number(timing.sessionStartedAt) > 0", source)
+                self.assertEqual(source.count("window.setInterval(refreshTimingDisplays, 1000)"), 1)
+                self.assertIn("document.addEventListener('click', () => window.setTimeout(syncTimingInterval, 0)", source)
+                self.assertIn("syncTimingInterval();", source)
 
     def test_shared_routine_generator_recreates_battery_contract(self) -> None:
         path = ROOT / "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"
@@ -88,6 +107,17 @@ class BatteryAwareMotionTests(unittest.TestCase):
         self.assertEqual(rebuilt.count('data-enhancement="battery-aware-motion-v1"'), 2)
         self.assertIn("mediaMutationObserver.observe(document.documentElement", rebuilt)
         self.assertIn("window.clearInterval(timingInterval)", rebuilt)
+        self.assertIn("if (document.hidden || !hasActiveTimingWork())", rebuilt)
+
+    def test_approximation_marker_scan_is_cached_until_target_changes(self) -> None:
+        path = ROOT / "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"
+        source = standardize_muscle_visuals(path.read_text(encoding="utf-8"))
+        match = re.search(r"(?ms)^  const updateCompleteButton = item => \{.*?^  \};", source)
+        self.assertIsNotNone(match)
+        button_update = match.group(0)
+        self.assertIn("syncApproximationTargetMarkers()", button_update)
+        self.assertNotIn("exerciseItems.forEach(entry =>", button_update)
+        self.assertIn("if (targetIndex === lastApproximationTargetIndex) return approximationTarget;", source)
 
     def test_shared_standardizer_is_idempotent_for_all_canonical_days(self) -> None:
         routines = sorted((ROOT / "data/rutinas_autocontenidas/canonicas").glob("Rutina_Dia_*_V1.html"))

@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL_ROUTINES_DIR = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
+IGNORED_VALIDATION_DIRS = frozenset({".git", "tmp"})
 ID_PATTERN = re.compile(
     r"\b(?:NEED|SYS|FUN-[A-Z]+|NFR-[A-Z]+|TST-[A-Z]+|ADR|RISK|SPIKE)-\d{3}\b"
 )
@@ -37,13 +38,13 @@ def markdown_files() -> list[Path]:
     return sorted(
         path
         for path in ROOT.rglob("*.md")
-        if ".git" not in path.parts
+        if not (set(path.relative_to(ROOT).parts[:-1]) & IGNORED_VALIDATION_DIRS)
     )
 
 
 def validate_json(errors: list[str]) -> None:
     for path in sorted(ROOT.rglob("*.json")):
-        if ".git" in path.parts:
+        if set(path.relative_to(ROOT).parts[:-1]) & IGNORED_VALIDATION_DIRS:
             continue
         try:
             json.loads(path.read_text(encoding="utf-8"))
@@ -147,7 +148,7 @@ def validate_identifiers(errors: list[str]) -> None:
 def validate_sensitive_names(errors: list[str]) -> None:
     forbidden_parts = {"personal-data", "captures", "photos", "private", "backups", "models"}
     for path in ROOT.rglob("*"):
-        if ".git" in path.parts or not path.is_file():
+        if not path.is_file() or set(path.relative_to(ROOT).parts[:-1]) & IGNORED_VALIDATION_DIRS:
             continue
         relative_parts = set(path.relative_to(ROOT).parts)
         if relative_parts & forbidden_parts:

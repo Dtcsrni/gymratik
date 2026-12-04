@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -14,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MEDIA = ROOT / "data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated"
 GIFS = ROOT / "data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos"
 MANIFEST = ROOT / "data/rutinas_autocontenidas/evidencia/dia4_media_manifest.json"
+SMITH_SOURCE = ROOT / "data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift"
 SIZE = (540, 360)
 BG = (246, 250, 251)
 INK = (24, 43, 53)
@@ -158,51 +160,67 @@ def build() -> dict[str, object]:
 
 
 def build_smith() -> dict[str, object]:
-    """Genera una referencia propia que identifica explícitamente el Smith."""
-    MEDIA.mkdir(parents=True, exist_ok=True)
+    """Compone una animación local desde poses verificadas de la Smith."""
     GIFS.mkdir(parents=True, exist_ok=True)
-    start = MEDIA / "smith-rdl-v2-start.jpg"
-    final = MEDIA / "smith-rdl-v2-final.jpg"
-    reference = MEDIA / "smith-rdl-v2-machine-reference.png"
-    motion = GIFS / "smith-rdl-v2.gif"
-    render_phase(0, "INICIO · DE PIE · BARRA GUIADA FRENTE A LOS MUSLOS", smith=True).save(start, format="JPEG", quality=92, optimize=True)
-    render_phase(1, "BISAGRA · RODILLAS SUAVES · ESPALDA NEUTRA", smith=True).save(final, format="JPEG", quality=92, optimize=True)
-    plate = Image.new("RGB", SIZE, BG)
-    draw = ImageDraw.Draw(plate)
-    draw.rounded_rectangle((20, 16, 520, 344), radius=20, fill=(250, 252, 253), outline=(211, 226, 231), width=2)
-    draw.text((38, 34), "MÁQUINA SMITH · BARRA GUIADA", font=_font(21), fill=INK)
-    draw.line((175, 104, 175, 270), fill=(120, 139, 149), width=12)
-    draw.line((365, 104, 365, 270), fill=(120, 139, 149), width=12)
-    draw.line((150, 110, 390, 110), fill=(75, 92, 103), width=14)
-    draw.line((175, 205, 365, 205), fill=BAR, width=13)
-    for x in (175, 365):
-        draw.rounded_rectangle((x - 13, 164, x + 13, 246), radius=7, fill=PLATE, outline=TEAL, width=3)
-    draw.rounded_rectangle((76, 284, 464, 322), radius=12, fill=(230, 244, 246), outline=(181, 219, 224), width=2)
-    draw.text((94, 295), "RIELES + SEGUROS · CARGA EXTERNA", font=_font(15), fill=INK)
-    plate.save(reference, format="PNG", optimize=True)
-    frames = []
-    for frame in range(72):
-        phase = frame / 72
-        down_up = (1 - math.cos(phase * math.tau)) / 2
-        frames.append(render_phase(down_up, "BISAGRA CONTROLADA · BARRA EN RIELES", smith=True))
-    frames[0].save(motion, format="GIF", save_all=True, append_images=frames[1:], duration=33, loop=0, optimize=True, disposal=2)
-    encoded_frames = Image.open(motion).n_frames
+    frame_paths = {index: SMITH_SOURCE / f"frame-{index}.svg" for index in (1, 2, 3)}
+    parsed = {}
+    for index, path in frame_paths.items():
+        root = ET.parse(path).getroot()
+        paths = [child for child in root if child.tag == "{http://www.w3.org/2000/svg}path"]
+        if root.attrib.get("viewBox") != "0 0 512 512" or len(paths) != 1:
+            raise ValueError(f"La pose fuente {path.name} cambió de formato; revisión manual requerida")
+        parsed[index] = paths[0]
+
+    # La secuencia empieza de pie, recorre dos profundidades de bisagra y vuelve.
+    pose_groups = []
+    for index, class_name in ((3, "upright"), (1, "middle"), (2, "bottom")):
+        path = parsed[index]
+        fill_rule = path.attrib.get("fill-rule", "nonzero")
+        pose_groups.append(
+            f'<g class="pose {class_name}" opacity="0" fill="#f4fbff" fill-rule="{fill_rule}">'
+            f'<path d="{path.attrib["d"]}"/></g>'
+        )
+    motion = GIFS / "smith-rdl-v2.svg"
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+<title id="title">Peso muerto rumano en máquina Smith</title>
+<desc id="description">Secuencia de tres posiciones: de pie, bisagra intermedia y descenso controlado con barra guiada.</desc>
+<style>
+.pose{{animation-duration:2.4s;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}}
+.upright{{opacity:1;animation-name:upright}}
+.middle{{animation-name:middle}}
+.bottom{{animation-name:bottom}}
+@keyframes upright{{0%,15.99%,84%,100%{{opacity:1}}16%,83.99%{{opacity:0}}}}
+@keyframes middle{{0%,16%,34%,66%,84%,100%{{opacity:0}}16.01%,33.99%,66.01%,83.99%{{opacity:1}}}}
+@keyframes bottom{{0%,33.99%,66%,100%{{opacity:0}}34%,65.99%{{opacity:1}}}}
+@media(prefers-reduced-motion:reduce){{.pose{{animation:none!important}}.upright{{opacity:1!important}}.middle,.bottom{{opacity:0!important}}}}
+</style>
+<rect width="512" height="512" rx="18" fill="#071923"/>
+{"".join(pose_groups)}
+</svg>
+'''
+    motion.write_text(svg, encoding="utf-8", newline="\n")
+    start = frame_paths[3]
+    final = frame_paths[2]
+    reference = frame_paths[3]
+    frame_hashes = {f"source_frame_{index}": sha256(path) for index, path in frame_paths.items()}
     return {
         "repo_id": "smith-rdl-v2", "title_es": "Peso muerto rumano en Smith",
         "target": "glúteos e isquiosurales", "body_part": "upper legs",
         "secondary": ["cadena posterior", "bisagra de cadera"],
-        "source_repo": "Gymratik · guía esquemática propia", "source_commit": "",
-        "published": {"gif": str(motion.relative_to(ROOT)).replace("\\", "/"),
+        "source_repo": "Bryl Lim · Workout Guide", "source_commit": "",
+        "source_url": "https://bryllim.github.io/workout-guide/exercises/smith-machine-romanian-deadlift/",
+        "license": "CC BY-SA 4.0", "attribution": "Ilustración de Bryl Lim; animación compuesta por Gymratik a partir de sus tres poses.",
+        "published": {"animation": str(motion.relative_to(ROOT)).replace("\\", "/"),
                       "thumbnail": str(reference.relative_to(ROOT)).replace("\\", "/"),
                       "start": str(start.relative_to(ROOT)).replace("\\", "/"),
                       "final": str(final.relative_to(ROOT)).replace("\\", "/"),
                       "machine_reference": str(reference.relative_to(ROOT)).replace("\\", "/")},
-        "sha256": {"source_gif": sha256(motion), "published_gif": sha256(motion),
-                   "thumbnail": sha256(reference), "start": sha256(start), "final": sha256(final),
-                   "machine_reference": sha256(reference)},
-        "gif": {"width": SIZE[0], "height": SIZE[1], "frames": encoded_frames, "frame_duration_ms": 33},
-        "visual_review": "SCHEMATIC_RENDERED_AND_FRAME_CHECK_REQUIRED",
-        "rights_status": "ORIGINAL_LOCAL_ASSET", "equipment_identity_status": "GENERIC_SMITH_SCHEMATIC"}
+        "sha256": {"published_animation": sha256(motion), "thumbnail": sha256(reference),
+                   "start": sha256(start), "final": sha256(final), "machine_reference": sha256(reference),
+                   **frame_hashes},
+        "animation": {"format": "svg", "width": 512, "height": 512, "poses": 3, "cycle_duration_ms": 2400},
+        "visual_review": "SOURCE_POSES_VISUALLY_REVIEWED; LOCAL_APP_RENDER_PENDING",
+        "rights_status": "CC_BY_SA_4.0_DERIVATIVE", "equipment_identity_status": "GENERIC_SMITH_MACHINE_PATTERN"}
 
 
 def main() -> None:
@@ -216,7 +234,7 @@ def main() -> None:
     manifest["entries"].extend([entry, smith_entry])
     manifest["equipment_note"] = "La rutina v2 prioriza máquinas; la bisagra de cadera se hace en Smith. La carga efectiva depende del contrapeso del modelo instalado y no se infiere de esta guía genérica."
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"RDL_MEDIA_OK free_bar_frames={entry['gif']['frames']} smith_frames={smith_entry['gif']['frames']} output={smith_entry['published']['gif']}")
+    print(f"RDL_MEDIA_OK free_bar_frames={entry['gif']['frames']} smith_poses={smith_entry['animation']['poses']} output={smith_entry['published']['animation']}")
 
 
 if __name__ == "__main__":

@@ -2827,6 +2827,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
 #summaryToggle{position:relative!important;grid-template-columns:auto minmax(0,1fr) 96px auto!important;min-height:68px!important;overflow:visible!important}
 .summaryMascotWrap{position:absolute!important;z-index:3;top:-14px;right:24px;width:96px!important;height:96px!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}.summaryMascotWrap #summaryActivityMascot{width:94px!important;height:94px!important;object-fit:contain!important}
 @media(max-width:380px){#summaryToggle{grid-template-columns:auto minmax(0,1fr) 72px auto!important}.summaryMascotWrap{top:-12px;right:18px;width:86px!important;height:86px!important}.summaryMascotWrap #summaryActivityMascot{width:84px!important;height:84px!important}}
+ @media(max-width:380px) and (max-height:600px){#floatingSessionSummary{max-height:min(38dvh,216px)!important}#floatingSessionSummary .sessionSummaryList{max-height:min(17dvh,96px)!important}}
 @media(max-height:420px) and (max-width:900px){#floatingSessionSummary .sessionSummaryList{max-height:78px!important;gap:.12rem!important}}
 </style>
 <style data-enhancement="routine-context-disclosure-v1">
@@ -3135,6 +3136,11 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
 
 
 
+
+
+
+
+
 <div class="exerciseTracker" data-exercise="4" data-series-keys="e4s1 e4s2 e4s3"><div class="exerciseTrackerHead"><span>Contador de series</span><span class="exerciseTrackerMeta"><strong class="exerciseProgress">0/3</strong><span class="exerciseStatus" hidden>Completado</span></span></div><div class="exerciseSetButtons" role="group" aria-label="Contador de series de apertura inversa"><button type="button" class="completeSetButton" aria-label="Iniciar serie 1 de 3">Iniciar serie 1 de 3</button><button type="button" class="machinePendingToggle" data-pending-key="p4" aria-pressed="false">⚠ Máquina ocupada</button><div class="nextExerciseRow"><button type="button" class="nextExerciseCue" data-next="5" hidden><span class="nextArrow" aria-hidden="true">↓</span> Siguiente: 05 · Curl de bíceps en máquina</button></div></div></div><details class="techAccordion" data-enhancement="technique-accordion-v1"><summary>Técnica esencial</summary><div class="techSteps"><div class="techStep setup"><div class="techStepTitle"><svg class="lucide lucide-settings-2 gymratikIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gymratik-icon-settings-2"></use></svg><span>Posición</span></div><div class="techStepText">Pecho apoyado y codos alineados.</div></div><div class="techStep move"><div class="techStepTitle"><svg class="lucide lucide-move-up-right gymratikIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gymratik-icon-move-up-right"></use></svg><span>Movimiento</span></div><div class="techStepText">Abre los brazos y vuelve lentamente.</div></div><div class="techStep warning"><div class="techStepTitle"><svg class="lucide lucide-triangle-alert gymratikIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gymratik-icon-triangle-alert"></use></svg><span>Evita</span></div><div class="techStepText">No gires el movimiento en un remo.</div></div></div></details></div>
 
 
@@ -3228,6 +3234,11 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
 <div class="phaseCol"><div class="phaseLabel">Final</div><div class="photo techZoom"><img alt="Curl de bíceps en máquina, posición final" class="realphoto" loading="lazy" src="../medios_publicados/ejercicios-compartido/images/0592-b6hQYMb-final.png"/></div></div>
 </div></div>
 <div class="coach"><div class="coachHeader">Técnica clave</div><div class="exerciseQuickSummary" data-exercise-quick-summary aria-label="Resumen del ejercicio"></div><div class="metrics"><div class="metric series"><div class="metricText"><div class="metricLabel">Series</div><div class="metricVal">3 series</div></div></div><div class="metric reps"><div class="metricText"><div class="metricLabel">Repeticiones</div><div class="metricVal">8–12 repeticiones</div></div></div><div class="metric rest"><div class="metricText"><div class="metricLabel">Descanso</div><div class="metricVal"><strong class="timeCue">1.75–2.25 min</strong></div></div></div><div class="metric duration"><div class="metricText"><div class="metricLabel">Duración aprox.</div><div class="metricVal"><strong class="timeCue">5–7 min</strong></div></div></div></div>
+
+
+
+
+
 
 
 
@@ -3536,21 +3547,10 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       fallback.hidden = false;
       box.dataset.mediaState = "FALLBACK_STATIC";
     });
+    const proof = visual.querySelector(".videoProof");
+    if (proof && proof.parentElement === visual) visual.insertBefore(box, proof);
+    else visual.append(box);
     card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    card.dataset.mediaMode = "GIF";
-    visual.insertBefore(box, visual.querySelector(".videoProof"));
   });
 })();
 </script><script data-enhancement="day1-reading-order">
@@ -3813,7 +3813,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     const enteredKg = unit === 'lb' ? entered * 0.45359237 : entered;
     if (!item.performanceLoadSelected || !Number.isFinite(enteredKg) || enteredKg <= 0) return true;
     if (Number.isFinite(item.confirmedWeightKg) && Math.abs(item.confirmedWeightKg - enteredKg) < 0.01) return true;
-    const exerciseId = String(item.index + 1);
+    const exerciseId = item.historyExerciseId || String(item.index + 1);
     const profile = item.performanceLoadProfile;
     const history = (item.performanceHistory || []).slice(0, 10);
     const sessionMaxima = history.map(session => (session.performance || [])
@@ -3997,10 +3997,10 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   } catch (_) {}
   const showMotivation = () => {
     if (!quoteEl || !sourceEl) return;
-    if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '' }));
+    if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '' , quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder')}));
     const quoteCount = motivationalQuotes.length;
-    const featuredQuoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteLink && quote.author !== 'Gymratik' ? [index] : []);
-    const originalQuoteIndexes = motivationalQuotes.flatMap((quote, index) => !quote.quoteLink || quote.author === 'Gymratik' ? [index] : []);
+    const featuredQuoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteLink && quote.quoteType === 'bodybuilder' ? [index] : []);
+    const originalQuoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteType !== 'bodybuilder' ? [index] : []);
     const motivationCategoryKey = 'gymratik-motivation-category-v1';
     let lastMotivationCategory = 'original';
     try { lastMotivationCategory = localStorage.getItem(motivationCategoryKey) || 'original'; } catch (_) {}
@@ -4009,13 +4009,16 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     const eligiblePool = sourcePool.filter(index => quoteCount <= 1 || index !== lastMotivationIndex);
     const selectionPool = eligiblePool.length ? eligiblePool : sourcePool;
     const motivationIndex = selectionPool[Math.floor(Math.random() * selectionPool.length)] ?? 0;
-    if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '' }));
+    if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '' , quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder')}));
     const phrase = motivationalQuotes[motivationIndex % motivationalQuotes.length];
     lastMotivationIndex = motivationIndex;
     lastMotivationCategory = featuredPool ? 'featured' : 'original';
     try { localStorage.setItem(motivationKey, String(lastMotivationIndex)); localStorage.setItem(motivationCategoryKey, lastMotivationCategory); } catch (_) {}
     quoteEl.textContent = `“${phrase.content}”`;
-    sourceEl.textContent = `— ${phrase.author}${phrase.context ? ` · ${phrase.context}` : ""}`;
+    const quoteType = phrase.quoteType === 'bodybuilder' ? 'bodybuilder' : 'original';
+    sourceEl.dataset.quoteType = quoteType;
+    const quoteLabel = quoteType === 'bodybuilder' ? 'CITA DE CULTURISTA' : 'FRASE ORIGINAL · GYMRATIK';
+    sourceEl.textContent = `${quoteLabel} · ${phrase.author}${phrase.context ? ` · ${phrase.context}` : ""}${phrase.quoteLink ? ' · Ver fuente ↗' : ""}`;
     sourceEl.hidden = !phrase.author;
     if (phrase.quoteLink) { sourceEl.href = phrase.quoteLink; sourceEl.target = '_blank'; sourceEl.rel = 'noopener noreferrer'; } else sourceEl.removeAttribute('href');
     if (photoCreditEl && phrase.photoLine && phrase.photoLink) { photoCreditEl.textContent = phrase.photoLine; photoCreditEl.href = phrase.photoLink; photoCreditEl.hidden = false; } else if (photoCreditEl) photoCreditEl.hidden = true;
@@ -4063,7 +4066,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
         portraitEl.loading = 'eager';
         portraitEl.src = phrase.portrait;
       } else {
-        useMascotFallback();
+        showInitialFallback();
       }
     }
   };  const exerciseItems = trackers.map((tracker, index) => {
@@ -4079,9 +4082,11 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     let longPressDetected = false;
     let longPressTimer = 0;
     let longPressResetTimer = 0;
+    let longPressPointerType = '';
     const startRestHold = event => {
       if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
       if (event.type === 'keydown') event.preventDefault();
+      if (event.type === 'pointerdown') longPressPointerType = event.pointerType || '';
       const timing = getExerciseTiming(item);
       const root = getTimingState();
       const transition = root.interExerciseRest;
@@ -4093,6 +4098,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       longPressDetected = false;
       startSeriesButton.style.setProperty('--hold-progress', '0%');
       startSeriesButton.classList.add('is-holding');
+      void startSeriesButton.offsetWidth;
       requestAnimationFrame(() => startSeriesButton.style.setProperty('--hold-progress', '100%'));
       longPressTimer = window.setTimeout(() => {
         longPressTimer = 0;
@@ -4123,7 +4129,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       }, 5000);
     };
     startSeriesButton?.addEventListener('pointerdown', startRestHold); startSeriesButton?.addEventListener('keydown', startRestHold);
-    ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, () => { if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } else if (longPressDetected) { window.clearTimeout(longPressResetTimer); longPressResetTimer = window.setTimeout(() => { longPressDetected = false; longPressResetTimer = 0; }, 350); } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));
+    ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, event => { if (event.type === 'pointerleave' && longPressPointerType === 'touch' && longPressTimer) return; if (event.type === 'pointerup' || event.type === 'pointercancel' || event.type === 'keyup' || event.type === 'blur') longPressPointerType = ''; if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } else if (longPressDetected) { window.clearTimeout(longPressResetTimer); longPressResetTimer = window.setTimeout(() => { longPressDetected = false; longPressResetTimer = 0; }, 350); } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));
     startSeriesButton?.addEventListener('click', event => { if (!longPressDetected) return; event.preventDefault(); event.stopImmediatePropagation(); longPressDetected = false; window.clearTimeout(longPressResetTimer); longPressResetTimer = 0; });
     item.startSeriesButton = startSeriesButton;
     const undoActions = document.createElement('div');
@@ -4212,7 +4218,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     };
     const performancePanel = document.createElement('div');
     performancePanel.className = 'performanceEntry';
-    const exerciseId = String(item.index + 1);
+    const exerciseId = item.historyExerciseId || String(item.index + 1);
     const repsLabel = document.createElement('div');
     repsLabel.className = 'performanceField';
     const repsLabelText = document.createElement('span'); repsLabelText.textContent = 'Repeticiones'; const repsIcon = createPerformanceIcon('repeat-2'); const repsRequired = document.createElement('span'); repsRequired.className = 'performanceRequired'; repsRequired.textContent = 'Requerido'; const repsFieldLabel = document.createElement('span'); repsFieldLabel.className = 'performanceFieldLabel'; if (repsIcon) repsFieldLabel.append(repsIcon); repsFieldLabel.append(repsLabelText); const repsTitle = document.createElement('span'); repsTitle.className = 'performanceFieldLabel'; repsTitle.append(repsFieldLabel, repsRequired); const repsClear = document.createElement('button'); repsClear.type = 'button'; repsClear.className = 'performanceClear'; repsClear.textContent = 'Quitar'; repsClear.setAttribute('aria-label', `No registrar repeticiones de ${item.title}`); repsClear.hidden = true; const repsHeading = document.createElement('div'); repsHeading.className = 'performanceFieldTitleRow'; repsHeading.append(repsTitle, repsClear);
@@ -4316,16 +4322,18 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       const { min: profileMin, max: profileMax, step: unitStep } = loadMath.bounds(item.performanceLoadProfile, unit);
       const selectedValue = Number(item.performanceLoadExact);
       const exactPlateKg = Number(item.platePickerExactLoadKg);
-      const hasExactPlateLoad = item.platePickerExactLoadKg != null && Number.isFinite(exactPlateKg) && exactPlateKg >= item.performanceLoadProfile.minKg && exactPlateKg <= item.performanceLoadProfile.maxKg;
+      const selectedKg = item.platePickerExactLoadKg != null && Number.isFinite(exactPlateKg)
+        ? loadMath.clampKg(exactPlateKg, item.performanceLoadProfile)
+        : item.performanceWarmupMode ? loadMath.clampKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile) : loadMath.normalizeKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile);
       const displayedValue = item.performanceLoadSelected && Number.isFinite(selectedValue)
-        ? hasExactPlateLoad ? loadMath.toDisplay(exactPlateKg, unit) : Math.min(profileMax, Math.max(profileMin, selectedValue))
+        ? loadMath.toDisplay(selectedKg, unit)
         : profileMin;
       loadInput.min = String(profileMin); loadInput.max = String(profileMax); loadInput.step = 'any'; loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);
       if (item.performanceLoadSelected) item.performanceLoadExact = displayedValue;
       loadInput.value = String(displayedValue);
       loadUnitSelect.value = unit;
       const value = Number(item.performanceLoadExact) || 0;
-      const displayValue = String(Number(value.toFixed(2)));
+       const displayValue = String(Number(value.toFixed(2)));
       loadOutput.textContent = item.performanceLoadSelected ? `${displayValue} ${unit}` : 'Sin registrar · toca para añadir'; loadOutput.dataset.selected = String(item.performanceLoadSelected); loadClear.hidden = !item.performanceLoadSelected; updateRangeFill(loadInput);
     };
     const setPerformanceLoadMode = isWarmup => {
@@ -4558,8 +4566,8 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     setButtons?.append(skipExerciseButton, skipExerciseStatus);
     item.skipExerciseButton = skipExerciseButton;
     item.skipExerciseStatus = skipExerciseStatus;
-    let skipHoldTimer = 0;
-    const cancelSkipHold = () => { if (skipHoldTimer) window.clearTimeout(skipHoldTimer); skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding'); skipExerciseButton.style.setProperty('--hold-progress', '0%'); if (!snapshot(item).complete) skipExerciseStatus.textContent = 'Mantén 10 segundos para omitir'; };
+    let skipHoldTimer = 0; let skipHoldPointerType = '';
+    const cancelSkipHold = event => { if (event?.type === 'pointerleave' && skipHoldPointerType === 'touch' && skipHoldTimer) return; if (event?.type === 'pointerup' || event?.type === 'pointercancel' || event?.type === 'keyup' || event?.type === 'blur') skipHoldPointerType = ''; if (skipHoldTimer) window.clearTimeout(skipHoldTimer); skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding'); skipExerciseButton.style.setProperty('--hold-progress', '0%'); if (!snapshot(item).complete) skipExerciseStatus.textContent = 'Mantén 10 segundos para omitir'; };
     const skipExercise = () => {
       if (getWarmupTiming().phase !== 'done' || snapshot(item).complete) return;
       const timestamp = Date.now(); const key = String(item.index + 1);
@@ -4570,7 +4578,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       if (exerciseItems.every(entry => snapshot(entry).complete || entry === item)) { const root = getTimingState(); root.sessionEndedAt = timestamp; root.sessionEndReason = 'partial'; }
       save(); updateTracker(item.tracker, exerciseItems.every(entry => snapshot(entry).complete || entry === item));
     };
-    const startSkipHold = event => { if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return; if (event.type === 'keydown') event.preventDefault(); if (skipHoldTimer || snapshot(item).complete) return; skipExerciseButton.style.setProperty('--hold-progress', '0%'); skipExerciseButton.classList.add('is-holding'); requestAnimationFrame(() => skipExerciseButton.style.setProperty('--hold-progress', '100%')); skipExerciseStatus.textContent = 'Mantén…'; skipHoldTimer = window.setTimeout(() => { skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding'); skipExerciseStatus.textContent = 'Ejercicio omitido'; skipExercise(); }, 10000); };
+    const startSkipHold = event => { if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return; if (event.type === 'keydown') event.preventDefault(); if (event.type === 'pointerdown') skipHoldPointerType = event.pointerType || ''; if (skipHoldTimer || snapshot(item).complete) return; skipExerciseButton.style.setProperty('--hold-progress', '0%'); skipExerciseButton.classList.add('is-holding'); void skipExerciseButton.offsetWidth; requestAnimationFrame(() => skipExerciseButton.style.setProperty('--hold-progress', '100%')); skipExerciseStatus.textContent = 'Mantén…'; skipHoldTimer = window.setTimeout(() => { skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding'); skipExerciseStatus.textContent = 'Ejercicio omitido'; skipExercise(); }, 10000); };
     skipExerciseButton.addEventListener('pointerdown', startSkipHold); skipExerciseButton.addEventListener('keydown', startSkipHold);
     ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => skipExerciseButton.addEventListener(type, cancelSkipHold));
     skipExerciseButton.addEventListener('click', event => { event.preventDefault(); });
@@ -4600,19 +4608,27 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   const getTimingState = () => { if (!state.__timing || typeof state.__timing !== 'object') state.__timing = { sessionStartedAt: 0, sessionEndedAt: 0, sessionAbandonedAt: 0, interExerciseRest: null, exercises: {} }; if (!state.__timing.exercises || typeof state.__timing.exercises !== 'object') state.__timing.exercises = {}; if (!('interExerciseRest' in state.__timing)) state.__timing.interExerciseRest = null; return state.__timing; };
   const getExerciseTiming = item => { const root = getTimingState(); const key = String(item.index + 1); if (!root.exercises[key]) root.exercises[key] = { startedAt: 0, seriesStartedAt: 0, preparationEndsAt: 0, preparationKind: '', seriesTimes: [], restStartedAt: 0, restTimes: [], restNotifiedAt: 0, restReminderNotifiedAt: 0, endedAt: 0 }; const timing = root.exercises[key]; ['startedAt','seriesStartedAt','preparationEndsAt','restStartedAt','restNotifiedAt','restReminderNotifiedAt','endedAt','warmupStartedAt','warmupDurationMs'].forEach(keyName => { if (!Number.isFinite(timing[keyName]) || timing[keyName] < 0) timing[keyName] = 0; }); if (!Array.isArray(timing.seriesTimes)) timing.seriesTimes = []; if (!Array.isArray(timing.restTimes)) timing.restTimes = []; return timing; };
   const startTiming = (item, timestamp = Date.now(), startSeries = false) => { const root = getTimingState(); const timing = getExerciseTiming(item); if (!timing.startedAt) { timing.startedAt = timestamp; if (startSeries) timing.seriesStartedAt = timestamp; if (!root.sessionStartedAt) root.sessionStartedAt = timestamp; save(); } else if (startSeries && !timing.seriesStartedAt && !timing.restStartedAt && !timing.endedAt) { timing.seriesStartedAt = timestamp; save(); } return timing; };
-  const beginSeries = (item, timestamp = Date.now()) => { const timing = startTiming(item, timestamp, true); const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true); if (nextIndex < 0) return timing; if (nextIndex === 0 && timing.restStartedAt && state.__warmupPerformance?.[String(item.index + 1)]) state.__warmupPerformance[String(item.index + 1)].restDurationMs = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); if (nextIndex > 0 && timing.restStartedAt) timing.restTimes[nextIndex - 1] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); timing.restStartedAt = 0; timing.restNotifiedAt = 0; timing.restReminderNotifiedAt = 0;timing.seriesStartedAt = timestamp; timing.endedAt = 0; save(); return timing; };
-  const recordSeriesTime = (item, seriesIndex, timestamp = Date.now()) => { const root = getTimingState(); const timing = getExerciseTiming(item); if (!timing.startedAt) startTiming(item, timestamp); if (seriesIndex > 0 && timing.restStartedAt) timing.restTimes[seriesIndex - 1] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); timing.restStartedAt = 0; timing.restNotifiedAt = 0; timing.restReminderNotifiedAt = 0;if (timing.seriesTimes[seriesIndex] == null) timing.seriesTimes[seriesIndex] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - (timing.seriesStartedAt || timestamp))); timing.seriesStartedAt = 0; if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; const nextExercise = exerciseItems.find(entry => !snapshot(entry).complete); root.interExerciseRest = nextExercise ? { startedAt: timestamp, minMs: getRestRecommendation(item).minMs, fromExerciseIndex: item.index } : null; } if (exerciseItems.every(entry => snapshot(entry).complete) && !root.sessionEndedAt) { root.sessionEndedAt = timestamp; root.sessionEndReason = Object.values(state.__skippedExercises || {}).some(Boolean) ? 'partial' : 'complete'; } save(); };
+  const beginSeries = (item, timestamp = Date.now()) => { const timing = startTiming(item, timestamp, true); const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true); if (nextIndex < 0) return timing; if (nextIndex === 0 && timing.restStartedAt && state.__warmupPerformance?.[String(item.index + 1)]) state.__warmupPerformance[String(item.index + 1)].restDurationMs = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); if (nextIndex > 0 && timing.restStartedAt) timing.restTimes[nextIndex - 1] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); timing.restStartedAt = 0; timing.restNotifiedAt = 0;
+    timing.restReminderNotifiedAt = 0;
+    timing.seriesStartedAt = timestamp; timing.endedAt = 0; save(); return timing; };
+  const recordSeriesTime = (item, seriesIndex, timestamp = Date.now()) => { const root = getTimingState(); const timing = getExerciseTiming(item); if (!timing.startedAt) startTiming(item, timestamp); if (seriesIndex > 0 && timing.restStartedAt) timing.restTimes[seriesIndex - 1] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - timing.restStartedAt)); timing.restStartedAt = 0; timing.restNotifiedAt = 0;
+    timing.restReminderNotifiedAt = 0;
+    if (timing.seriesTimes[seriesIndex] == null) timing.seriesTimes[seriesIndex] = Math.min(MAX_TIMING_MS, Math.max(0, timestamp - (timing.seriesStartedAt || timestamp))); timing.seriesStartedAt = 0; if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; const nextExercise = exerciseItems.find(entry => !snapshot(entry).complete); root.interExerciseRest = nextExercise ? { startedAt: timestamp, minMs: getRestRecommendation(item).minMs, fromExerciseIndex: item.index } : null; } if (exerciseItems.every(entry => snapshot(entry).complete) && !root.sessionEndedAt) { root.sessionEndedAt = timestamp; root.sessionEndReason = Object.values(state.__skippedExercises || {}).some(Boolean) ? 'partial' : 'complete'; } save(); };
   exerciseItems.forEach(item => { const display = document.createElement('div'); display.className = 'exerciseTiming'; display.setAttribute('role', 'group'); display.setAttribute('aria-live', 'off'); display.textContent = '⏱ Serie — · Ejercicio —'; item.timingDisplay = display; const restDisplay = document.createElement('div'); restDisplay.className = 'exerciseRest'; restDisplay.setAttribute('role', 'status'); restDisplay.setAttribute('aria-live', 'polite'); restDisplay.hidden = true; restDisplay.textContent = '⏳ Descanso en curso: 00:00'; item.restDisplay = restDisplay; item.tracker.querySelector('.exerciseTrackerHead')?.after(display); display.after(restDisplay); });
   const activityPageStartedAt = Date.now();
   const playedCountdownCues = new Set();
   const renderTimingDisplays = () => {
-    const renderExerciseTimer = (item, entries, label) => {
+    const renderExerciseTimer = (item, entries, label, preparing) => {
       const display = item.timingDisplay;
       if (!display) return;
       if (!item.timerChips) {
         item.timerChips = new Map();
         display.setAttribute('role', 'group');
         display.setAttribute('aria-live', 'off');
+      }
+      if (!preparing) item.preparationIndicator?.remove();
+      for (const node of [...display.childNodes]) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) node.remove();
       }
       const visibleKeys = new Set();
       entries.forEach(entry => {
@@ -4625,9 +4641,11 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
           const value = document.createElement('strong'); value.className = 'exerciseTimerValue';
           chip.append(name, value);
           item.timerChips.set(entry.key, chip);
-          display.append(chip);
         }
+        if (chip.parentElement !== display) display.append(chip);
         chip.dataset.kind = entry.kind;
+        if (entry.setStatus) chip.dataset.setStatus = entry.setStatus;
+        else delete chip.dataset.setStatus;
         chip.classList.toggle('is-countdown-final', entry.countdownFinal === true);
         if (entry.seriesIndex) chip.dataset.seriesIndex = String(entry.seriesIndex);
         else delete chip.dataset.seriesIndex;
@@ -4646,17 +4664,40 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     };
     const renderTimerEntries = (item, timing, row, now, restActive, restRemaining, recommendation, seriesActive, preparing) => {
       const entries = [];
-      (timing?.seriesTimes || []).forEach((duration, index) => {
-        if (Number.isFinite(duration)) {
-          const record = state.__performance?.[String(item.index + 1)]?.[item.seriesKeys[index]];
-          const repsValue = Number(record?.reps);
-          const reps = Number.isInteger(repsValue) && repsValue >= 1 && repsValue <= 100 ? `${repsValue}r` : null;
-          const loadValue = Number(record?.load);
-          const loadUnit = record?.loadUnit || 'kg';
-          const load = record?.load !== null && record?.load !== undefined && Number.isFinite(loadValue) ? `${String(Number(loadValue.toFixed(2)))} ${loadUnit}` : null;
-          const details = [reps, load].filter(Boolean).join(' · ') || 'sin datos';
-          entries.push({ key: `set-${index + 1}`, label: `S${index + 1} · ${details}`, value: formatElapsed(duration), kind: 'set', seriesIndex: index + 1 });
-        }
+      const exerciseId = String(item.index + 1);
+      const records = state.__performance?.[exerciseId] || {};
+      item.seriesKeys.forEach((seriesKey, index) => {
+        const completed = state[seriesKey] === true;
+        const active = seriesActive && index === row.done;
+        const nextPending = !completed && !row.skipped && index === row.done;
+        const record = records[seriesKey] || null;
+        const recordReps = Number(record?.reps);
+        const draftReps = Number(item.performanceReps?.value ?? state.__performanceDraft?.[exerciseId]?.reps);
+        const repsValue = Number.isInteger(recordReps) && recordReps >= 1 && recordReps <= 100
+          ? recordReps
+          : nextPending && item.performanceReps?.dataset.selected === 'true' && Number.isInteger(draftReps) && draftReps >= 1 && draftReps <= 100
+            ? draftReps
+            : null;
+        const reps = repsValue === null ? null : `${repsValue}r`;
+        const recordLoad = Number(record?.load);
+        const draftLoad = Number(item.performanceLoadExact ?? state.__performanceDraft?.[exerciseId]?.load);
+        const recordHasLoad = record?.load !== null && record?.load !== undefined && Number.isFinite(recordLoad);
+        const draftHasLoad = nextPending && item.performanceLoadSelected === true && Number.isFinite(draftLoad);
+        const loadUnit = record?.loadUnit === 'lb' ? 'lb' : record?.loadUnit === 'kg' ? 'kg' : item.performanceLoadUnit === 'lb' ? 'lb' : 'kg';
+        const loadValue = recordHasLoad ? recordLoad : draftHasLoad ? draftLoad : null;
+        const load = loadValue === null ? null : `${String(Number(loadValue.toFixed(2)))} ${loadUnit}`;
+        const details = record
+          ? [reps || 'sin reps', load || 'sin carga'].join(' · ')
+          : [reps, load].filter(Boolean).join(' · ') || 'sin registrar';
+        const storedDuration = timing?.seriesTimes?.[index];
+        const duration = Number.isFinite(storedDuration)
+          ? storedDuration
+          : active ? Math.max(0, now - Number(timing?.seriesStartedAt || now)) : NaN;
+        const value = Number.isFinite(duration)
+          ? formatElapsed(duration)
+          : completed ? 'Sin tiempo' : row.skipped ? 'Omitida' : 'Pendiente';
+        const setStatus = completed ? 'complete' : active ? 'active' : row.skipped ? 'skipped' : 'pending';
+        entries.push({ key: `set-${index + 1}`, label: `S${index + 1} · ${details}`, value, kind: active ? 'active-set' : 'set', seriesIndex: index + 1, setStatus });
       });
       (timing?.restTimes || []).forEach((duration, index) => {
         if (Number.isFinite(duration)) entries.push({ key: `rest-${index + 1}`, label: `Descanso ${index + 1}`, value: formatElapsed(duration), kind: 'rest' });
@@ -4670,15 +4711,13 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
         entries.push({ key: 'active-rest', label: 'Descanso activo', value: formatElapsed(elapsed), kind: 'active-rest', progress: recommendation.minMs ? elapsed / recommendation.minMs : 0, countdownFinal: restRemaining > 0 && restRemaining <= 3000 });
       } else if (timing?.restStartedAt && !row.complete && !seriesActive) {
         entries.push({ key: 'rest-ready', label: 'Descanso listo', value: 'Continuar cuando quieras', kind: 'preparation' });
-      } else if (seriesActive) {
-        entries.push({ key: `active-set-${row.done + 1}`, label: `Serie ${row.done + 1} · en curso`, value: formatElapsed(now - timing.seriesStartedAt), kind: 'active-set' });
       }
       const recordedElapsed = [...(timing?.seriesTimes || []), ...(timing?.restTimes || [])].reduce((sum, value) => sum + (Number.isFinite(value) ? Math.max(0, value) : 0), 0);
       const endedAt = Number(timing?.endedAt) || (row.complete && timing?.startedAt ? timing.startedAt + recordedElapsed : now);
       const elapsed = timing?.startedAt ? Math.max(0, endedAt - timing.startedAt) : NaN;
       if (Number.isFinite(elapsed)) entries.push({ key: 'exercise-total', label: 'Ejercicio', value: formatElapsed(elapsed), kind: 'exercise' });
       if (!entries.length) entries.push({ key: 'empty', label: row.complete ? 'Ejercicio' : 'Cronómetro', value: row.complete ? 'Completado' : 'Listo para iniciar', kind: 'empty' });
-      renderExerciseTimer(item, entries, entries.map(entry => `${entry.label}, ${entry.value}`).join('. '));
+      renderExerciseTimer(item, entries, entries.map(entry => `${entry.label}, ${entry.value}`).join('. '), preparing);
     };
 
     const root = state.__timing;
@@ -4881,6 +4920,24 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       if (activityIcon) activityIcon.textContent = displayActivity.kind === 'complete' ? '🎉' : displayActivity.kind === 'start' ? '🚀' : displayActivity.kind === 'ready' ? '✨' : displayActivity.kind === 'rest' ? '⏳' : displayActivity.kind === 'cardio' ? '🏃' : displayActivity.kind === 'strength' ? '🏋️' : displayActivity.kind === 'approximation' ? '⚖️' : displayActivity.kind === 'mobility' ? '↔' : displayActivity.kind === 'preparing' ? '◷' : '📋';
     }
   };
+  // El cronómetro empieza después de la preparación de cada actividad.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
+  // Cada aproximación y serie efectiva inicia tras 16 segundos de preparación.
   const PREPARATION_MS = 16000;
   let warmupPreparationTimer = 0;
   let warmupPreparationEndsAt = 0;
@@ -5015,6 +5072,41 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     updateTracker(item.tracker, false);
     renderTimingDisplays();
   };
+  const resolveActiveExerciseBeforeStart = nextItem => {
+    const active = exerciseItems
+      .filter(candidate => candidate.index !== nextItem.index && !snapshot(candidate).complete)
+      .map(candidate => ({ item: candidate, timing: getExerciseTiming(candidate) }))
+      .filter(({ item, timing }) => Boolean(timing.seriesStartedAt && !timing.restStartedAt)
+        || Boolean(timing.warmupStartedAt && state[`w${item.index + 1}`] !== true))
+      .sort((left, right) => Math.max(Number(right.timing.seriesStartedAt) || 0, Number(right.timing.warmupStartedAt) || 0)
+        - Math.max(Number(left.timing.seriesStartedAt) || 0, Number(left.timing.warmupStartedAt) || 0));
+    if (!active.length) return;
+    const { item: previous, timing } = active[0];
+    const markBusy = window.confirm(
+      `Hay una serie en curso en «${previous.title}». ¿Quieres marcar esa máquina como ocupada y continuar con «${nextItem.title}»?
+
+Aceptar: marcar máquina ocupada. Cancelar: descartar solo la serie en curso. Las series completadas se conservan.`
+    );
+    const preparation = seriesPreparation.get(previous.index);
+    if (preparation) {
+      window.clearTimeout(preparation.timer);
+      seriesPreparation.delete(previous.index);
+    }
+    timing.preparationEndsAt = 0;
+    timing.preparationKind = '';
+    timing.seriesStartedAt = 0;
+    timing.warmupStartedAt = 0;
+    timing.restStartedAt = 0;
+    timing.restPhase = 'cancelled';
+    timing.restNotifiedAt = 0;
+    timing.restReminderNotifiedAt = 0;
+    timing.endedAt = 0;
+    if (markBusy) state[previous.pendingKey] = true;
+    save();
+    updateTracker(previous.tracker, false);
+    if (markBusy) window.gymratikSyncOccupiedCard?.(previous.tracker.closest('article.card'));
+    renderTimingDisplays();
+  };
   exerciseItems.forEach(item => {
     const timing = getExerciseTiming(item);
     const endsAt = Number(timing.preparationEndsAt) || 0;
@@ -5032,7 +5124,14 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     const preparation = seriesPreparation.get(item.index);
     if (!preparation) return false;
     const label = preparation.kind === 'approximation' ? 'Preparación de aproximación' : 'Preparación';
-    if (item.timingDisplay) item.timingDisplay.textContent = `⏳ ${label} · ${formatElapsed(Math.max(0, preparation.endsAt - Date.now()))}`;
+    if (item.timingDisplay) {
+      if (!item.preparationIndicator?.isConnected || item.preparationIndicator.parentElement !== item.timingDisplay) {
+        item.preparationIndicator = document.createElement('span');
+        item.preparationIndicator.className = 'exerciseTimerLead';
+        item.timingDisplay.prepend(item.preparationIndicator);
+      }
+      item.preparationIndicator.textContent = `⏳ ${label} · ${formatElapsed(Math.max(0, preparation.endsAt - Date.now()))}`;
+    }
     return true;
   };
   warmupActionButton?.addEventListener('click', () => {
@@ -5078,18 +5177,38 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     renderWarmupTiming();
     exerciseItems.forEach(updateCompleteButton);
   };
+  const hasActiveTimingWork = () => {
+    const timing = state.__timing;
+    if (!timing || timing.sessionEndedAt || timing.sessionAbandonedAt) return false;
+    if (['preparing', 'cardio', 'mobility'].includes(timing.warmup?.phase)) return true;
+    if (Number(timing.sessionStartedAt) > 0) return true;
+    const now = Date.now();
+    return exerciseItems.some(item => {
+      const exerciseId = item.historyExerciseId || String(item.index + 1);
+      const exerciseTiming = timing.exercises?.[exerciseId];
+      if (!exerciseTiming) return false;
+      const complete = state.__skippedExercises?.[exerciseId] === true || item.seriesKeys.every(key => state[key] === true);
+      if (complete) return false;
+      return Number(exerciseTiming.preparationEndsAt) > now
+        || (Number(exerciseTiming.warmupStartedAt) > 0 && state[`w${exerciseId}`] !== true)
+        || Number(exerciseTiming.seriesStartedAt) > 0
+        || Number(exerciseTiming.restStartedAt) > 0;
+    });
+  };
   let timingInterval = 0;
   const syncTimingInterval = () => {
-    if (document.hidden) {
+    if (document.hidden || !hasActiveTimingWork()) {
       window.clearInterval(timingInterval);
       timingInterval = 0;
       return;
     }
-    refreshTimingDisplays();
-    if (!timingInterval) timingInterval = window.setInterval(refreshTimingDisplays, 1000);
+    if (timingInterval) return;
+    timingInterval = window.setInterval(refreshTimingDisplays, 1000);
+    window.setTimeout(refreshTimingDisplays, 0);
   };
   document.addEventListener('visibilitychange', syncTimingInterval, { passive: true });
-  timingInterval = window.setInterval(refreshTimingDisplays, 1000);
+  document.addEventListener('click', () => window.setTimeout(syncTimingInterval, 0), { passive: true });
+  syncTimingInterval();
 
 
 
@@ -5162,7 +5281,6 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
 
 
 
-  document.addEventListener('visibilitychange', renderTimingDisplays);
   const updatePendingButton = item => {
     const button = item.tracker.querySelector('.machinePendingToggle');
     if (!button) return;
@@ -5246,12 +5364,13 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   if (resetPreviousWeekProgress()) save();
   migrateTimingState();
   publishProgress();
-  const updateCompleteButton = item => {
-    const button = item.tracker.querySelector('.completeSetButton');
-    if (!button) return;
+  let lastApproximationTargetIndex = null;
+  const syncApproximationTargetMarkers = () => {
     const warmupRecorded = Object.keys(state.__warmupPerformance || {}).length > 0 || Object.keys(state).some(key => /^w\d+$/.test(key) && state[key] === true);
     const activeApproximation = exerciseItems.find(entry => Number(state.__timing?.exercises?.[String(entry.index + 1)]?.warmupStartedAt) > 0);
     const approximationTarget = activeApproximation || (!warmupRecorded ? exerciseItems.find(entry => !snapshot(entry).complete && !snapshot(entry).machinePending) : null);
+    const targetIndex = approximationTarget?.index ?? -1;
+    if (targetIndex === lastApproximationTargetIndex) return approximationTarget;
     exerciseItems.forEach(entry => {
       const entryTracker = entry.tracker;
       let marker = entryTracker.querySelector('.warmupSet');
@@ -5264,6 +5383,13 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       hint.id = `exerciseWarmupHint-${entry.index + 1}`;
       entryTracker.querySelector('.completeSetButton')?.setAttribute('aria-describedby', hint.id);
     });
+    lastApproximationTargetIndex = targetIndex;
+    return approximationTarget;
+  };
+  const updateCompleteButton = item => {
+    const button = item.tracker.querySelector('.completeSetButton');
+    if (!button) return;
+    const approximationTarget = syncApproximationTargetMarkers();
     const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true);
     const complete = snapshot(item).complete;
     const timing = state.__timing?.exercises?.[String(item.index + 1)];
@@ -5640,8 +5766,10 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     const item = exerciseItems.find(entry => entry.tracker === tracker);
     item.startSeriesButton?.addEventListener('click', async event => {
       const timing = getExerciseTiming(item);
-      const warmup = tracker.querySelector('.warmupSet');
+      let warmup = tracker.querySelector('.warmupSet');
       if (!item || snapshot(item).complete || getWarmupTiming().phase !== 'done') return;
+      resolveActiveExerciseBeforeStart(item);
+      warmup = tracker.querySelector('.warmupSet');
       if (warmup && state[warmup.dataset.key] !== true) {
         event.stopImmediatePropagation();
         const warmupKey = String(item.index + 1);
@@ -7511,7 +7639,9 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
       timing.preparationKind = '';
       timing.seriesStartedAt = 0;
       timing.restStartedAt = 0;
-      timing.restNotifiedAt = 0; timing.restReminderNotifiedAt = 0;});
+      timing.restNotifiedAt = 0;
+    timing.restReminderNotifiedAt = 0;
+    });
     if (timingRoot.warmup?.phase === 'preparing') timingRoot.warmup.phase = 'paused';
     let saved;
     try { saved = await save(); }
@@ -8352,7 +8482,10 @@ body{height:auto!important;min-height:100%!important;overflow-x:hidden!important
 .motivationPhotoCredit:hover,.motivationPhotoCredit:focus-visible{color:#fff;text-decoration:underline}
 .sessionCompletionCopy{grid-column:3;min-width:0}
 .sessionCompletionCopy p{display:block!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.42!important}
-.motivationNote{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.motivationNote{display:inline-flex;align-items:center;max-width:100%;padding:.3rem .5rem;border:1px solid rgba(157,204,218,.22);border-radius:.55rem;background:rgba(3,16,25,.48);color:#c9e6ed;font-size:.68rem;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
+.motivationNote[data-quote-type="bodybuilder"]{border-color:rgba(101,242,221,.55);background:linear-gradient(105deg,rgba(18,91,83,.38),rgba(8,27,39,.68));color:#8af6df;box-shadow:inset 3px 0 #65f2dd}
+.motivationNote[data-quote-type="original"]{border-color:rgba(114,220,255,.35);background:rgba(16,55,78,.46);color:#a9e7ff}
+.motivationNote[href]:hover,.motivationNote[href]:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:2px}
 .sessionCompletionActions{grid-column:2/4!important;min-width:0}
 @media(max-width:640px){.sessionCompletionPanel:not([hidden]){width:calc(100vw - 1.25rem)!important;max-width:calc(100vw - 1.25rem)!important;min-width:0!important;box-sizing:border-box!important;grid-template-columns:minmax(0,6.5rem) minmax(0,1fr)!important;align-items:start!important;gap:.7rem!important;padding:.8rem!important;overflow-x:clip!important}.sessionCompletionPanel:not([hidden])>*{min-width:0!important;max-width:100%!important}.sessionCompletionPanel .completionOrb{display:none!important}.motivationPhotoWrap{grid-column:1;align-items:flex-start}.motivationPortrait{width:min(100%,6.5rem)!important;height:clamp(7.25rem,34vw,8.5rem)!important}.motivationPhotoCredit{text-align:left;font-size:.52rem}.sessionCompletionCopy{grid-column:2;align-self:center}.sessionCompletionCopy p{font-size:clamp(.98rem,4.3vw,1.12rem)!important}.sessionCompletionActions{grid-column:1/-1!important;flex-wrap:wrap!important;min-width:0!important}.newMotivation,.soundToggle{min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:360px){.sessionCompletionPanel:not([hidden]){grid-template-columns:5.5rem minmax(0,1fr)!important;gap:.55rem!important;padding:.68rem!important}.motivationPortrait{width:5.5rem!important;height:6.7rem!important}.sessionCompletionCopy p{font-size:.96rem!important}}
@@ -8497,6 +8630,16 @@ body{height:auto!important;min-height:100%!important;overflow-x:hidden!important
 
 
 
+
+
+
+
+
+
+
+
+
+
 <style data-enhancement="compact-routine-metrics-v1">
 .metrics{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))!important;align-items:stretch!important;gap:7px!important;margin:0 0 8px!important}
 .metric{min-width:0!important;min-height:54px!important;padding:7px 9px!important;gap:7px!important;border-radius:13px!important}
@@ -8513,9 +8656,12 @@ body{height:auto!important;min-height:100%!important;overflow-x:hidden!important
 .exerciseTracker{position:relative;z-index:2;pointer-events:auto}
 .exerciseTracker .completeSetButton{position:relative;z-index:4;pointer-events:auto}
 .exerciseTracker .skipExerciseButton{flex:0 0 auto;min-height:34px;margin-top:.1rem;padding:.35rem .55rem;border-color:rgba(255,179,132,.24);background:rgba(74,34,38,.22);color:rgba(255,213,197,.6);font-size:.64rem;opacity:.55;transition:opacity .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
-.exerciseTracker .skipExerciseButton:hover,.exerciseTracker .skipExerciseButton:focus-visible,.exerciseTracker .skipExerciseButton.is-holding{border-color:rgba(255,179,132,.78);background:rgba(74,34,38,.82);color:#ffe0d3;opacity:1}
+.exerciseTracker .skipExerciseButton:hover,.exerciseTracker .skipExerciseButton:focus-visible,.exerciseTracker .skipExerciseButton.is-holding{border-color:rgba(255,179,132,.78);background-color:rgba(74,34,38,.82);color:#ffe0d3;opacity:1}
 .exerciseTracker .skipExerciseButton:disabled{opacity:.3}
 .exerciseTracker .holdFeedback{opacity:.5}
+.exerciseTracker .machinePendingToggle[aria-pressed="true"]{position:relative;z-index:5;pointer-events:auto!important;opacity:1!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2);animation:machineWaitingPulse 2.4s ease-in-out infinite}
+@keyframes machineWaitingPulse{0%,100%{box-shadow:0 0 0 1px rgba(255,209,102,.14),0 0 8px rgba(255,209,102,.12)}50%{box-shadow:0 0 0 4px rgba(255,209,102,.3),0 0 16px rgba(255,209,102,.28)}}
+@media(prefers-reduced-motion:reduce){.exerciseTracker .machinePendingToggle[aria-pressed="true"]{animation:none}}
 .summaryExercise.isResting .summaryExerciseState{color:#ffd277}
 .summaryExercise.isResting .summaryExerciseState{animation:restSlowPulse 2.4s ease-in-out infinite}
 .summaryExercise.isSeriesActive .summaryExerciseState{color:#65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
@@ -8554,6 +8700,14 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .summaryActivityStatus.isActive .summaryActivityIndicator{background:#65f2dd;box-shadow:0 0 .55rem #65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
 .summaryActivityStatus.isPreparing .summaryActivityIndicator{background:#72dcff;box-shadow:0 0 .55rem #72dcff;animation:preparationPulse 1.3s ease-in-out infinite}
 .exerciseTimerChip.is-countdown-final,.summaryActivityStatus.is-countdown-final{animation:preparationPulse .65s ease-in-out infinite}
+.exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding{--hold-progress:0%;--hold-base-start:#159d83;--hold-base-end:#146d5e;position:relative;background-image:linear-gradient(90deg,rgba(124,255,227,.62),rgba(236,255,248,.7)),linear-gradient(135deg,var(--hold-base-start),var(--hold-base-end));background-position:left top,left top;background-repeat:no-repeat;background-size:var(--hold-progress,0%) 100%,100% 100%;filter:brightness(1.08);animation:holdPressPulse .65s ease-in-out infinite}
+.exerciseTracker button.completeSetButton.is-holding{transition:background-size 5s linear,border-color .18s ease,filter .18s ease}
+.exerciseTracker button.completeSetButton.is-resting.is-holding{--hold-base-start:#9a6b17;--hold-base-end:#725019}
+.exerciseTracker button.completeSetButton.is-approximation.is-holding{--hold-base-start:#9a6b17;--hold-base-end:#725019}
+.exerciseTracker button.skipExerciseButton.is-holding{--hold-base-start:#743e35;--hold-base-end:#4a2226;transition:background-size 10s linear,border-color .18s ease,filter .18s ease}
+@keyframes holdPressPulse{0%,100%{box-shadow:0 0 0 0 rgba(124,255,227,.08)}50%{box-shadow:0 0 0 3px rgba(124,255,227,.2)}}
+@media(prefers-reduced-motion:reduce){.exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding{animation:none}}
+.exerciseArtworkCredit{display:inline-block;margin:.35rem .35rem 0;color:#a8d1df;font-size:.62rem;font-weight:750;text-underline-offset:2px}.exerciseArtworkCredit:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.exerciseTimerChip.is-countdown-final,.summaryActivityStatus.is-countdown-final{animation:none!important}}
 .summaryMascotWrap{position:relative;grid-column:3;grid-row:1/3;display:grid;width:68px;height:68px;place-items:center;align-self:center;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
 #summaryActivityMascot{display:block;width:70px;height:70px;object-fit:contain;transform-origin:50% 82%;transition:filter .2s ease;image-rendering:auto}
@@ -8579,6 +8733,8 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .exerciseTimerChip[data-kind="set"]{border-color:#45d8c4;background:linear-gradient(125deg,rgba(10,83,78,.98),rgba(11,57,66,.98));box-shadow:inset 0 1px 0 rgba(227,255,250,.14),0 0 12px rgba(69,216,196,.12)}
 .exerciseTimerChip[data-kind="set"] .exerciseTimerLabel{color:#baf7ea}
 .exerciseTimerChip[data-kind="set"] .exerciseTimerValue{color:#a8ffe8}
+.exerciseTimerChip[data-kind="set"][data-set-status="pending"]{border-style:dashed;opacity:.72;box-shadow:none}
+.exerciseTimerChip[data-kind="set"][data-set-status="skipped"]{border-style:dashed;opacity:.62;box-shadow:none}
 .exerciseTimerChip[data-kind="set"][data-series-index="1"]{border-color:#70d8ff;background:linear-gradient(125deg,#153b59,#102f49);box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 11px rgba(112,216,255,.12)}
 .exerciseTimerChip[data-kind="set"][data-series-index="1"] .exerciseTimerLabel,.exerciseTimerChip[data-kind="set"][data-series-index="1"] .exerciseTimerValue{color:#d9f7ff}
 .exerciseTimerChip[data-kind="set"][data-series-index="2"]{border-color:#6ce7c7;background:linear-gradient(125deg,#124d47,#103c3c);box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 11px rgba(108,231,199,.12)}

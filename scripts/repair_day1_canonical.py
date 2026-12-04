@@ -71,6 +71,29 @@ def apply_battery_motion(source: str, newline: str) -> str:
     return _apply_shared_battery_motion(source, newline)
 
 
+def normalize_day1_gif_injector(source: str, newline: str) -> str:
+    """Repara el inyector GIF sin duplicar estado ni depender de un hijo directo."""
+    replacement = newline.join(
+        (
+            '    const proof = visual.querySelector(".videoProof");',
+            '    if (proof && proof.parentElement === visual) visual.insertBefore(box, proof);',
+            '    else visual.append(box);',
+            '    card.dataset.mediaMode = "GIF";',
+        )
+    )
+    injector_pattern = re.compile(
+        r'(?m)(?:^    card\.dataset\.mediaMode = "GIF";\r?\n)*'
+        r'^    visual\.insertBefore\(box, visual\.querySelector\("\.videoProof"\)\);'
+        r'(?:\r?\n    card\.dataset\.mediaMode = "GIF";)?'
+    )
+    source, replacements = injector_pattern.subn(replacement, source, count=1)
+    if replacements == 1:
+        return source
+    if replacement in source:
+        return source
+    raise RuntimeError("No se encontró el punto de inserción del inyector GIF del Día 1")
+
+
 def main() -> None:
     with HTML.open("r", encoding="utf-8", newline="") as handle:
         source = handle.read()
@@ -359,11 +382,7 @@ def main() -> None:
         "const item = media.find(candidate => title.includes(candidate.key));",
         1,
     )
-    source = source.replace(
-        'visual.insertBefore(box, visual.querySelector(".videoProof"));',
-        'card.dataset.mediaMode = "GIF";\n    visual.insertBefore(box, visual.querySelector(".videoProof"));',
-        1,
-    )
+    source = normalize_day1_gif_injector(source, newline)
     # Keep the template-only note block for downstream routine builders; the
     # shared visual stylesheet hides it from users because its guidance is
     # already covered by the quick guide and per-exercise technique.

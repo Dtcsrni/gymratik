@@ -109,18 +109,38 @@ BATTERY_TIMING_INTERVAL = '''  const refreshTimingDisplays = () => {
     renderWarmupTiming();
     exerciseItems.forEach(updateCompleteButton);
   };
+  const hasActiveTimingWork = () => {
+    const timing = state.__timing;
+    if (!timing || timing.sessionEndedAt || timing.sessionAbandonedAt) return false;
+    if (['preparing', 'cardio', 'mobility'].includes(timing.warmup?.phase)) return true;
+    if (Number(timing.sessionStartedAt) > 0) return true;
+    const now = Date.now();
+    return exerciseItems.some(item => {
+      const exerciseId = String(item.index + 1);
+      const exerciseTiming = timing.exercises?.[exerciseId];
+      if (!exerciseTiming) return false;
+      const complete = state.__skippedExercises?.[exerciseId] === true || item.seriesKeys.every(key => state[key] === true);
+      if (complete) return false;
+      return Number(exerciseTiming.preparationEndsAt) > now
+        || (Number(exerciseTiming.warmupStartedAt) > 0 && state[`w${exerciseId}`] !== true)
+        || Number(exerciseTiming.seriesStartedAt) > 0
+        || Number(exerciseTiming.restStartedAt) > 0;
+    });
+  };
   let timingInterval = 0;
   const syncTimingInterval = () => {
-    if (document.hidden) {
+    if (document.hidden || !hasActiveTimingWork()) {
       window.clearInterval(timingInterval);
       timingInterval = 0;
       return;
     }
-    refreshTimingDisplays();
-    if (!timingInterval) timingInterval = window.setInterval(refreshTimingDisplays, 1000);
+    if (timingInterval) return;
+    timingInterval = window.setInterval(refreshTimingDisplays, 1000);
+    window.setTimeout(refreshTimingDisplays, 0);
   };
   document.addEventListener('visibilitychange', syncTimingInterval, { passive: true });
-  timingInterval = window.setInterval(refreshTimingDisplays, 1000);'''
+  document.addEventListener('click', () => window.setTimeout(syncTimingInterval, 0), { passive: true });
+  syncTimingInterval();'''
 
 
 def apply_battery_motion(source: str, newline: str = "\n") -> str:
@@ -159,11 +179,18 @@ def apply_battery_motion(source: str, newline: str = "\n") -> str:
         "      if (window.GymratikBatteryMotion) window.GymratikBatteryMotion.setSource(image, gifSrc);\n      else image.src = gifSrc;",
         1,
     )
-    source = re.sub(
-        r"(?m)^  const timingInterval = window\.setInterval\(\(\) => \{.*?\}, 1000\);$",
+    source, replaced = re.subn(
+        r"(?ms)^  const refreshTimingDisplays = \(\) => \{.*?^  timingInterval = window\.setInterval\(refreshTimingDisplays, 1000\);$",
         BATTERY_TIMING_INTERVAL,
         source,
         count=1,
     )
-    source = source.replace("  document.addEventListener('visibilitychange', () => renderTimingDisplays());\n", "")
+    if not replaced:
+        source = re.sub(
+            r"(?m)^  const timingInterval = window\.setInterval\(\(\) => \{.*?\}, 1000\);$",
+            BATTERY_TIMING_INTERVAL,
+            source,
+            count=1,
+        )
+    source = re.sub(r"(?m)^  document\.addEventListener\('visibilitychange', renderTimingDisplays\);\r?\n", "", source)
     return source.replace("\n", newline) if newline == "\r\n" else source

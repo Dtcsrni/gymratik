@@ -55,6 +55,19 @@ class RoutineMediaValidationTests(unittest.TestCase):
             errors = validate_path(html)
         self.assertTrue(any("medio faltante" in error and "missing.jpg" in error for error in errors))
 
+    def test_svg_motion_media_rejects_scripts_and_external_references(self) -> None:
+        for payload, expected in (
+            ('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', "elemento script"),
+            ('<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.invalid/a.png"/></svg>', "referencia externa"),
+        ):
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory(dir=ROOT / "tmp") as directory:
+                root = Path(directory)
+                (root / "motion.svg").write_text(payload, encoding="utf-8")
+                html = root / "routine.html"
+                html.write_text('<img src="motion.svg" alt="Movimiento local">', encoding="utf-8")
+                errors = validate_path(html)
+            self.assertTrue(any(expected in error for error in errors), errors)
+
     def test_ignored_artifacts_reference_is_reported(self) -> None:
         with tempfile.TemporaryDirectory(dir=ROOT / "tmp") as directory:
             root = Path(directory)
@@ -91,7 +104,7 @@ class RoutineMediaValidationTests(unittest.TestCase):
             errors = validate_path(path)
         self.assertTrue(any("mapa de GIFs esperado" in error for error in errors))
 
-    def test_all_four_routines_require_seven_real_exercise_gifs(self) -> None:
+    def test_all_four_routines_require_seven_exercise_motion_media(self) -> None:
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             with self.subTest(routine=path.name):
                 source = path.read_text(encoding="utf-8")

@@ -6,14 +6,15 @@ import sys
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
 CANONICAL_DIR = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
 LOCAL_REFERENCE = re.compile(r"(?:\.\./|\.\\|/|[A-Za-z]:[\\/])")
-MEDIA_SUFFIXES = {".gif", ".jpg", ".jpeg", ".png", ".webp"}
+MEDIA_SUFFIXES = {".gif", ".jpg", ".jpeg", ".png", ".svg", ".webp"}
 SCRIPT_MEDIA = re.compile(
-    r"(?:src|staticSrc|static-src|fallback|gif|thumbnail|path|portrait)\s*:\s*[\"']([^\"']+\.(?:gif|jpg|jpeg|png|webp)(?:\?[^\"']*)?)[\"']",
+    r"(?:src|staticSrc|static-src|fallback|gif|thumbnail|path|portrait)\s*:\s*[\"']([^\"']+\.(?:gif|jpg|jpeg|png|svg|webp)(?:\?[^\"']*)?)[\"']",
     flags=re.I,
 )
 DAY1_MEDIA_KEYS = (
@@ -32,7 +33,7 @@ DAY2_MEDIA_KEYS = (
     "EXTENSIÓN DE PIERNAS",
     "PANTORRILLAS DE PIE",
 )
-EXPECTED_STATIC_GIFS = {
+EXPECTED_STATIC_MOTION_MEDIA = {
     "Rutina_Dia_1_Espalda_Biceps_V1.html": 1,
     "Rutina_Dia_2_Pierna_Gluteo_V1.html": 1,
     "Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": 7,
@@ -137,6 +138,23 @@ def validate_path(path: Path) -> list[str]:
             continue
         if resolved.suffix.casefold() not in MEDIA_SUFFIXES:
             errors.append(f"{path}: extensión de medio no reconocida {reference!r}")
+        elif resolved.suffix.casefold() == ".svg":
+            try:
+                root = ET.parse(resolved).getroot()
+            except (ET.ParseError, OSError) as exc:
+                errors.append(f"{path}: SVG inválido {reference!r}: {exc}")
+                continue
+            for element in root.iter():
+                tag = element.tag.rsplit("}", 1)[-1].casefold()
+                if tag in {"script", "foreignobject", "iframe", "object", "embed"}:
+                    errors.append(f"{path}: SVG no permitido {reference!r}: elemento {tag}")
+                    break
+                if any(name.casefold().startswith("on") for name in element.attrib):
+                    errors.append(f"{path}: SVG no permitido {reference!r}: manejador de evento")
+                    break
+                if any(name.rsplit("}", 1)[-1].casefold() == "href" for name in element.attrib):
+                    errors.append(f"{path}: SVG no permitido {reference!r}: referencia externa o dinámica")
+                    break
 
     for image in parser.images:
         if image.alt.strip() == "" and image.aria_hidden.casefold() != "true":
@@ -144,16 +162,16 @@ def validate_path(path: Path) -> list[str]:
                 f"{path}:{image.line}: imagen de contenido sin alt ni aria-hidden: {image.path!r}"
             )
 
-    if path.name in EXPECTED_STATIC_GIFS:
-        static_gifs = re.findall(
+    if path.name in EXPECTED_STATIC_MOTION_MEDIA:
+        static_media = re.findall(
             r'<img\b(?=[^>]*\bclass=["\'][^"\']*\broutineExerciseGif\b)[^>]*>',
             text,
             flags=re.I | re.S,
         )
-        expected_static = EXPECTED_STATIC_GIFS[path.name]
-        if len(static_gifs) != expected_static:
+        expected_static = EXPECTED_STATIC_MOTION_MEDIA[path.name]
+        if len(static_media) != expected_static:
             errors.append(
-                f"{path}: GIF estáticos esperados={expected_static}; observados={len(static_gifs)}"
+                f"{path}: medios de movimiento estáticos esperados={expected_static}; observados={len(static_media)}"
             )
 
         day = 1 if "Dia_1_" in path.name else 2 if "Dia_2_" in path.name else 0
@@ -183,15 +201,15 @@ def validate_path(path: Path) -> list[str]:
                     f"{path}: GIF dinámicos esperados={expected_dynamic}; observados={len(entries)}"
                 )
 
-        total_gifs = len(static_gifs) + expected_dynamic
-        if total_gifs != 7:
-            errors.append(f"{path}: cada rutina debe cubrir 7 GIFs reales; observados={total_gifs}")
+        total_media = len(static_media) + expected_dynamic
+        if total_media != 7:
+            errors.append(f"{path}: cada rutina debe cubrir 7 medios animados locales; observados={total_media}")
 
         cards = re.findall(r'<article\b[^>]*>.*?</article>', text, flags=re.I | re.S)
         svg_motion = re.compile(r'<(?:animate|animateTransform|animateMotion|set)\b', re.I)
         for index, card in enumerate(cards, start=1):
             if svg_motion.search(card):
-                errors.append(f"{path}: ejercicio {index} contiene animación SVG; el movimiento requiere un GIF real")
+                errors.append(f"{path}: ejercicio {index} contiene animación SVG insertada en el DOM; usa un recurso de imagen independiente")
 
     return errors
 

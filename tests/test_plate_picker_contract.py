@@ -109,6 +109,8 @@ class PlatePickerContractTests(unittest.TestCase):
                 self.assertNotIn("platePickerHeaderTotal.textContent = item.performanceLoadSelected ? loadOutput.textContent", source)
                 self.assertIn("platePickerExactLoadKg: item.platePickerExactLoadKg", source)
                 self.assertIn("const rounded = loadMath.toDisplay(kilograms, nextUnit)", source)
+                self.assertIn("const exactPlateKg = Number(item.platePickerExactLoadKg)", source)
+                self.assertIn("loadMath.clampKg(exactPlateKg, item.performanceLoadProfile)", source)
 
 
 if __name__ == "__main__":

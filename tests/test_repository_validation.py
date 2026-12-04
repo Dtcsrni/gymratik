@@ -1,9 +1,31 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
+from scripts import validate_repository
 from scripts.validate_repository import validate_requirement_traceability
 
 
 class RequirementTraceabilityTests(unittest.TestCase):
+    def test_repository_validation_ignores_generated_tmp_checkouts(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "docs").mkdir()
+            (root / "tmp" / "vendor").mkdir(parents=True)
+            (root / "docs" / "guide.md").write_text("# Repository guide\n", encoding="utf-8")
+            (root / "tmp" / "vendor" / "README.md").write_text("[broken](missing.md)\n", encoding="utf-8")
+            (root / "tmp" / "vendor" / "broken.json").write_text("{", encoding="utf-8")
+
+            with patch.object(validate_repository, "ROOT", root):
+                link_errors = []
+                json_errors = []
+                validate_repository.validate_markdown_links(link_errors)
+                validate_repository.validate_json(json_errors)
+
+            self.assertEqual(link_errors, [])
+            self.assertEqual(json_errors, [])
+
     def test_valid_requirement_matrix_has_no_errors(self):
         srs = "- **FUN-PRO-001 · P0:** requirement\n- **NFR-REL-001 · P0:** requirement"
         matrix = """| Requisito | Riesgo | Diseño/ADR | Prueba prevista | Estado |

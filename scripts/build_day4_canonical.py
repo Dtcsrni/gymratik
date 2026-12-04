@@ -165,18 +165,45 @@ def build_header(template: str) -> str:
 
 def build_card(item: dict[str, object], index: int) -> str:
     title, zone, repo, series = str(item["title"]), str(item["zone"]), str(item["repo"]), int(item["series"])
+    is_smith_rdl = repo == "smith-rdl-v2"
+    if is_smith_rdl:
+        source_root = "../evidencia/workout-guide/smith-machine-romanian-deadlift"
+        machine_reference = f"{source_root}/frame-3.svg"
+        start_image = f"{source_root}/frame-3.svg"
+        final_image = f"{source_root}/frame-2.svg"
+        motion_image = "../medios_publicados/ejercicios-compartido/videos/smith-rdl-v2.svg"
+        media_mode = "ANIMATED_SVG"
+        motion_title = "ANIMACIÓN VECTORIAL · CICLO COMPLETO"
+        motion_alt = f"{title} · animación SVG de tres posiciones en máquina Smith"
+        motion_caption = "SVG local · posición de pie, bisagra y regreso controlado"
+        motion_fallback = "Animación no disponible; se conservan las imágenes de inicio y final."
+    else:
+        machine_reference = f"{MEDIA_ROOT}/{repo}-machine-reference.png"
+        start_image = f"{MEDIA_ROOT}/{repo}-start.jpg"
+        final_image = f"{MEDIA_ROOT}/{repo}-final.jpg"
+        motion_image = f"../medios_publicados/ejercicios-compartido/videos/{repo}.gif"
+        media_mode = "GIF"
+        motion_title = "GIF · RECORRIDO COMPLETO"
+        motion_alt = f"{title} · GIF local del recorrido completo"
+        motion_caption = f"GIF local · {repo} · secuencia de referencia técnica"
+        motion_fallback = "GIF no disponible; se conserva la referencia estática."
+    poster_image = start_image
+    artwork_credit = (
+        '<a class="exerciseArtworkCredit" href="https://bryllim.github.io/workout-guide/exercises/smith-machine-romanian-deadlift/" target="_blank" rel="noopener noreferrer">Ilustración: Bryl Lim · CC BY-SA 4.0</a>'
+        if is_smith_rdl else ""
+    )
     next_button = (
         f'<button type="button" class="nextExerciseCue" data-next="{index + 2}" hidden><span class="nextArrow" aria-hidden="true">↓</span> Siguiente: {EXERCISES[index + 1]["title"].title()}</button>'
         if index < len(EXERCISES) - 1 else ""
     )
     warmup = '<button type="button" class="setButton warmupSet" data-key="w1" aria-pressed="false">Calentamiento</button>' if index == 0 else ""
     keys = " ".join(f"e{index + 1}s{n}" for n in range(1, series + 1))
-    base = f'''<article class="card" data-exercise-index="{index + 1}">
+    base = f'''<article class="card" data-exercise-index="{index + 1}" data-media-mode="{media_mode}">
 <div aria-hidden="true" class="cardGlow"></div>
 <div class="meta"><div class="metaTop"><div class="num">{index + 1}</div></div><div class="exTitle">{title}</div><div class="zone">{zone}</div><div class="chipRow"><span class="infoChip chipExercise">Ejercicio {index + 1}</span><span class="infoChip">{zone.split(" · ")[0]}</span><span class="infoChip">{zone.split(" · ")[-1]}</span></div><div class="machinePill"><span class="pillIcon" aria-hidden="true">▣</span><span class="pillText">{item["equipment"]}</span></div></div>
-<div class="visual"><div class="referenceRow"><div class="machineRefBox"><img alt="Referencia visual del patrón {title.lower()}" src="{MEDIA_ROOT}/{repo}-machine-reference.png" loading="lazy"/><span class="refTag">REFERENCIA VISUAL · NO CONFIRMA EQUIPO</span></div><div class="muscleRefBox"><div class="muscleInfo"><span class="primary"><span class="muscleTag">ENFOQUE</span> {item["focus"]}</span><span class="secondary">La referencia ayuda a identificar el patrón; no confirma la identidad del equipo instalado.</span></div></div></div>
-<div class="photoTitleRow"><b>POSICIÓN Y RECORRIDO</b></div><div class="phaseRow"><div class="phaseCol"><div class="phaseLabel">Inicio · imagen estática</div><div class="photo techniqueVisual"><img class="realphoto day4StaticFrame" src="{MEDIA_ROOT}/{repo}-start.jpg" alt="{title} · posición inicial estática" loading="lazy"/><div class="brokenFallback">Imagen estática inicial no disponible.</div></div><div class="source">Inicio · posición de partida · sin rebotes</div></div><div class="swap" aria-hidden="true">→</div><div class="phaseCol"><div class="phaseLabel">Final · imagen estática</div><div class="photo techniqueVisual"><img class="realphoto day4StaticFrame" src="{MEDIA_ROOT}/{repo}-final.jpg" alt="{title} · posición final estática" loading="lazy"/><div class="brokenFallback">Imagen estática final no disponible.</div></div><div class="source">Final · contracción controlada · regreso lento</div></div></div>
-<div class="gifProof"><div class="gifProofTitle">GIF · RECORRIDO COMPLETO</div><div class="photo techniqueVisual gifPreview"><img class="realphoto day4ExerciseGif" src="../medios_publicados/ejercicios-compartido/videos/{repo}.gif" data-static-src="{MEDIA_ROOT}/{repo}-start.jpg" alt="{title} · GIF local del recorrido completo" loading="lazy"/><div class="brokenFallback">GIF no disponible; se conserva la referencia estática.</div></div><div class="videoProof"><span>GIF local · {repo} · secuencia de referencia técnica</span></div></div></div>
+<div class="visual"><div class="referenceRow"><div class="machineRefBox"><img alt="Referencia visual del patrón {title.lower()}" src="{machine_reference}" loading="lazy"/><span class="refTag">REFERENCIA VISUAL · NO CONFIRMA EQUIPO</span></div><div class="muscleRefBox"><div class="muscleInfo"><span class="primary"><span class="muscleTag">ENFOQUE</span> {item["focus"]}</span><span class="secondary">La referencia ayuda a identificar el patrón; no confirma la identidad del equipo instalado.</span></div></div></div>
+<div class="photoTitleRow"><b>POSICIÓN Y RECORRIDO</b></div><div class="phaseRow"><div class="phaseCol"><div class="phaseLabel">Inicio · imagen estática</div><div class="photo techniqueVisual"><img class="realphoto day4StaticFrame" src="{start_image}" alt="{title} · posición inicial estática" loading="lazy"/><div class="brokenFallback">Imagen estática inicial no disponible.</div></div><div class="source">Inicio · posición de partida · sin rebotes</div></div><div class="swap" aria-hidden="true">→</div><div class="phaseCol"><div class="phaseLabel">Final · imagen estática</div><div class="photo techniqueVisual"><img class="realphoto day4StaticFrame" src="{final_image}" alt="{title} · posición final estática" loading="lazy"/><div class="brokenFallback">Imagen estática final no disponible.</div></div><div class="source">Final · contracción controlada · regreso lento</div></div></div>
+<div class="gifProof"><div class="gifProofTitle">{motion_title}</div><div class="photo techniqueVisual gifPreview"><img class="realphoto day4ExerciseGif" src="{motion_image}" data-static-src="{poster_image}" alt="{motion_alt}" loading="lazy"/><div class="brokenFallback">{motion_fallback}</div></div><div class="videoProof"><span>{motion_caption}</span>{artwork_credit}</div></div></div>
 <div class="coach"><div class="coachRibbon"><span class="coachRibbonIcon" aria-hidden="true">✓</span><span>Checklist técnico</span></div><div class="coachHeader">Técnica clave</div><div class="exerciseQuickSummary" data-exercise-quick-summary aria-label="Resumen del ejercicio"></div><div class="metrics"><div class="metric series"><div class="metricText"><div class="metricLabel">Series</div><div class="metricVal">{series} series</div></div></div><div class="metric reps"><div class="metricText"><div class="metricLabel">Repeticiones</div><div class="metricVal">{item["reps"]} repeticiones</div></div></div><div class="metric rest"><div class="metricText"><div class="metricLabel">Descanso</div><div class="metricVal"><strong class="timeCue">{item["rest"]}</strong></div></div></div><div class="metric duration"><div class="metricText"><div class="metricLabel">Duración aprox.</div><div class="metricVal"><strong class="timeCue">{item["duration"]}</strong></div></div></div></div>
 <div class="exerciseTracker" data-exercise="{index + 1}" data-series-keys="{keys}"><div class="exerciseTrackerHead"><span>Contador de series</span><span class="exerciseTrackerMeta"><strong class="exerciseProgress">0/{series}</strong><span class="exerciseStatus" hidden><span class="completionMark" aria-hidden="true">✓</span> Completado</span></span></div><div class="exerciseSetButtons" role="group" aria-label="Contador de series del ejercicio {index + 1}">{warmup}<button type="button" class="completeSetButton" aria-label="Completar serie 1 de {series}">Completar serie 1 de {series}</button><button type="button" class="machinePendingToggle" data-pending-key="p{index + 1}" aria-pressed="false">⚠ Máquina ocupada</button><div class="nextExerciseRow">{next_button}</div></div></div>
 <div class="techSteps"><div class="techStep setup"><div class="techStepTitle">1 · Ajuste</div><div class="techStepText">{item["setup"]}</div></div><div class="techStep move"><div class="techStepTitle">2 · Ejecución</div><div class="techStepText">{item["execution"]}</div></div><div class="techStep control"><div class="techStepTitle">3 · Ritmo y respiración</div><div class="techStepText">{item["rhythm"]}</div></div><div class="techStep warning"><div class="techStepTitle">⚠ Evita</div><div class="techStepText">{item["avoid"]}</div></div></div></div></article>'''
@@ -217,7 +244,7 @@ def main() -> None:
     lower_warmup = build_lower_warmup(template).replace('data-fix="day2-warmup-guide"', 'data-fix="day4-warmup-guide"', 1)
     body = "\n".join(["<body>", '<div class="page">', build_header(template), quick_rules, lower_warmup, summary, gamification, prep, dashboard, note, '<main class="cards">', cards, "</main>", overlays, footer, build_day4_script(template), "</div>", "</body>", "</html>"])
     if body.count('<article class="card" data-exercise-index="') != 7 or body.count("realphoto day4StaticFrame") != 14 or body.count("realphoto day4ExerciseGif") != 7:
-        raise ValueError("El Día 4 debe contener 7 tarjetas con 14 fases estáticas y 7 GIFs")
+        raise ValueError("El Día 4 debe contener 7 tarjetas, 14 fases estáticas y 7 recursos de movimiento")
     if "0/22 series" not in body or "22 series efectivas" not in body or "3 + 3 + 4 + 3 + 3 + 3 + 3 series" not in body:
         raise ValueError("El volumen del Día 4 no quedó sincronizado")
     if "fitlovers-day1-series-v1" in body or '<script data-fix="day1-gif-candidates">' in body:

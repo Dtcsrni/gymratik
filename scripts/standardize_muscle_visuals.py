@@ -95,9 +95,12 @@ REST_COUNTDOWN_STYLE = '''<style data-fix="rest-countdown-activity-v1">
 .exerciseTracker{position:relative;z-index:2;pointer-events:auto}
 .exerciseTracker .completeSetButton{position:relative;z-index:4;pointer-events:auto}
 .exerciseTracker .skipExerciseButton{flex:0 0 auto;min-height:34px;margin-top:.1rem;padding:.35rem .55rem;border-color:rgba(255,179,132,.24);background:rgba(74,34,38,.22);color:rgba(255,213,197,.6);font-size:.64rem;opacity:.55;transition:opacity .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
-.exerciseTracker .skipExerciseButton:hover,.exerciseTracker .skipExerciseButton:focus-visible,.exerciseTracker .skipExerciseButton.is-holding{border-color:rgba(255,179,132,.78);background:rgba(74,34,38,.82);color:#ffe0d3;opacity:1}
+.exerciseTracker .skipExerciseButton:hover,.exerciseTracker .skipExerciseButton:focus-visible,.exerciseTracker .skipExerciseButton.is-holding{border-color:rgba(255,179,132,.78);background-color:rgba(74,34,38,.82);color:#ffe0d3;opacity:1}
 .exerciseTracker .skipExerciseButton:disabled{opacity:.3}
 .exerciseTracker .holdFeedback{opacity:.5}
+.exerciseTracker .machinePendingToggle[aria-pressed="true"]{position:relative;z-index:5;pointer-events:auto!important;opacity:1!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2);animation:machineWaitingPulse 2.4s ease-in-out infinite}
+@keyframes machineWaitingPulse{0%,100%{box-shadow:0 0 0 1px rgba(255,209,102,.14),0 0 8px rgba(255,209,102,.12)}50%{box-shadow:0 0 0 4px rgba(255,209,102,.3),0 0 16px rgba(255,209,102,.28)}}
+@media(prefers-reduced-motion:reduce){.exerciseTracker .machinePendingToggle[aria-pressed="true"]{animation:none}}
 .summaryExercise.isResting .summaryExerciseState{color:#ffd277}
 .summaryExercise.isResting .summaryExerciseState{animation:restSlowPulse 2.4s ease-in-out infinite}
 .summaryExercise.isSeriesActive .summaryExerciseState{color:#65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
@@ -136,6 +139,14 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .summaryActivityStatus.isActive .summaryActivityIndicator{background:#65f2dd;box-shadow:0 0 .55rem #65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
 .summaryActivityStatus.isPreparing .summaryActivityIndicator{background:#72dcff;box-shadow:0 0 .55rem #72dcff;animation:preparationPulse 1.3s ease-in-out infinite}
 .exerciseTimerChip.is-countdown-final,.summaryActivityStatus.is-countdown-final{animation:preparationPulse .65s ease-in-out infinite}
+.exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding{--hold-progress:0%;--hold-base-start:#159d83;--hold-base-end:#146d5e;position:relative;background-image:linear-gradient(90deg,rgba(124,255,227,.62),rgba(236,255,248,.7)),linear-gradient(135deg,var(--hold-base-start),var(--hold-base-end));background-position:left top,left top;background-repeat:no-repeat;background-size:var(--hold-progress,0%) 100%,100% 100%;filter:brightness(1.08);animation:holdPressPulse .65s ease-in-out infinite}
+.exerciseTracker button.completeSetButton.is-holding{transition:background-size 5s linear,border-color .18s ease,filter .18s ease}
+.exerciseTracker button.completeSetButton.is-resting.is-holding{--hold-base-start:#9a6b17;--hold-base-end:#725019}
+.exerciseTracker button.completeSetButton.is-approximation.is-holding{--hold-base-start:#9a6b17;--hold-base-end:#725019}
+.exerciseTracker button.skipExerciseButton.is-holding{--hold-base-start:#743e35;--hold-base-end:#4a2226;transition:background-size 10s linear,border-color .18s ease,filter .18s ease}
+@keyframes holdPressPulse{0%,100%{box-shadow:0 0 0 0 rgba(124,255,227,.08)}50%{box-shadow:0 0 0 3px rgba(124,255,227,.2)}}
+@media(prefers-reduced-motion:reduce){.exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding{animation:none}}
+.exerciseArtworkCredit{display:inline-block;margin:.35rem .35rem 0;color:#a8d1df;font-size:.62rem;font-weight:750;text-underline-offset:2px}.exerciseArtworkCredit:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.exerciseTimerChip.is-countdown-final,.summaryActivityStatus.is-countdown-final{animation:none!important}}
 .summaryMascotWrap{position:relative;grid-column:3;grid-row:1/3;display:grid;width:68px;height:68px;place-items:center;align-self:center;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
 #summaryActivityMascot{display:block;width:70px;height:70px;object-fit:contain;transform-origin:50% 82%;transition:filter .2s ease;image-rendering:auto}
@@ -161,6 +172,8 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .exerciseTimerChip[data-kind="set"]{border-color:#45d8c4;background:linear-gradient(125deg,rgba(10,83,78,.98),rgba(11,57,66,.98));box-shadow:inset 0 1px 0 rgba(227,255,250,.14),0 0 12px rgba(69,216,196,.12)}
 .exerciseTimerChip[data-kind="set"] .exerciseTimerLabel{color:#baf7ea}
 .exerciseTimerChip[data-kind="set"] .exerciseTimerValue{color:#a8ffe8}
+.exerciseTimerChip[data-kind="set"][data-set-status="pending"]{border-style:dashed;opacity:.72;box-shadow:none}
+.exerciseTimerChip[data-kind="set"][data-set-status="skipped"]{border-style:dashed;opacity:.62;box-shadow:none}
 .exerciseTimerChip[data-kind="set"][data-series-index="1"]{border-color:#70d8ff;background:linear-gradient(125deg,#153b59,#102f49);box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 11px rgba(112,216,255,.12)}
 .exerciseTimerChip[data-kind="set"][data-series-index="1"] .exerciseTimerLabel,.exerciseTimerChip[data-kind="set"][data-series-index="1"] .exerciseTimerValue{color:#d9f7ff}
 .exerciseTimerChip[data-kind="set"][data-series-index="2"]{border-color:#6ce7c7;background:linear-gradient(125deg,#124d47,#103c3c);box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 11px rgba(108,231,199,.12)}
@@ -335,7 +348,10 @@ VISUAL_LANGUAGE_STYLE = '''<style data-enhancement="visual-language-lucide-v1">
 .motivationPhotoCredit:hover,.motivationPhotoCredit:focus-visible{color:#fff;text-decoration:underline}
 .sessionCompletionCopy{grid-column:3;min-width:0}
 .sessionCompletionCopy p{display:block!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.42!important}
-.motivationNote{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.motivationNote{display:inline-flex;align-items:center;max-width:100%;padding:.3rem .5rem;border:1px solid rgba(157,204,218,.22);border-radius:.55rem;background:rgba(3,16,25,.48);color:#c9e6ed;font-size:.68rem;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
+.motivationNote[data-quote-type="bodybuilder"]{border-color:rgba(101,242,221,.55);background:linear-gradient(105deg,rgba(18,91,83,.38),rgba(8,27,39,.68));color:#8af6df;box-shadow:inset 3px 0 #65f2dd}
+.motivationNote[data-quote-type="original"]{border-color:rgba(114,220,255,.35);background:rgba(16,55,78,.46);color:#a9e7ff}
+.motivationNote[href]:hover,.motivationNote[href]:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:2px}
 .sessionCompletionActions{grid-column:2/4!important;min-width:0}
 @media(max-width:640px){.sessionCompletionPanel:not([hidden]){width:calc(100vw - 1.25rem)!important;max-width:calc(100vw - 1.25rem)!important;min-width:0!important;box-sizing:border-box!important;grid-template-columns:minmax(0,6.5rem) minmax(0,1fr)!important;align-items:start!important;gap:.7rem!important;padding:.8rem!important;overflow-x:clip!important}.sessionCompletionPanel:not([hidden])>*{min-width:0!important;max-width:100%!important}.sessionCompletionPanel .completionOrb{display:none!important}.motivationPhotoWrap{grid-column:1;align-items:flex-start}.motivationPortrait{width:min(100%,6.5rem)!important;height:clamp(7.25rem,34vw,8.5rem)!important}.motivationPhotoCredit{text-align:left;font-size:.52rem}.sessionCompletionCopy{grid-column:2;align-self:center}.sessionCompletionCopy p{font-size:clamp(.98rem,4.3vw,1.12rem)!important}.sessionCompletionActions{grid-column:1/-1!important;flex-wrap:wrap!important;min-width:0!important}.newMotivation,.soundToggle{min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:360px){.sessionCompletionPanel:not([hidden]){grid-template-columns:5.5rem minmax(0,1fr)!important;gap:.55rem!important;padding:.68rem!important}.motivationPortrait{width:5.5rem!important;height:6.7rem!important}.sessionCompletionCopy p{font-size:.96rem!important}}
@@ -443,13 +459,17 @@ WARMUP_SINGLE_VIEWER_SCRIPT = '''<script data-fix="warmup-single-active-viewer-s
 </script>'''
 
 REST_TIMING_DISPLAY_CONTRACT = '''  const renderTimingDisplays = () => {
-    const renderExerciseTimer = (item, entries, label) => {
+    const renderExerciseTimer = (item, entries, label, preparing) => {
       const display = item.timingDisplay;
       if (!display) return;
       if (!item.timerChips) {
         item.timerChips = new Map();
         display.setAttribute('role', 'group');
         display.setAttribute('aria-live', 'off');
+      }
+      if (!preparing) item.preparationIndicator?.remove();
+      for (const node of [...display.childNodes]) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) node.remove();
       }
       const visibleKeys = new Set();
       entries.forEach(entry => {
@@ -462,9 +482,11 @@ REST_TIMING_DISPLAY_CONTRACT = '''  const renderTimingDisplays = () => {
           const value = document.createElement('strong'); value.className = 'exerciseTimerValue';
           chip.append(name, value);
           item.timerChips.set(entry.key, chip);
-          display.append(chip);
         }
+        if (chip.parentElement !== display) display.append(chip);
         chip.dataset.kind = entry.kind;
+        if (entry.setStatus) chip.dataset.setStatus = entry.setStatus;
+        else delete chip.dataset.setStatus;
         chip.classList.toggle('is-countdown-final', entry.countdownFinal === true);
         if (entry.seriesIndex) chip.dataset.seriesIndex = String(entry.seriesIndex);
         else delete chip.dataset.seriesIndex;
@@ -483,17 +505,40 @@ REST_TIMING_DISPLAY_CONTRACT = '''  const renderTimingDisplays = () => {
     };
     const renderTimerEntries = (item, timing, row, now, restActive, restRemaining, recommendation, seriesActive, preparing) => {
       const entries = [];
-      (timing?.seriesTimes || []).forEach((duration, index) => {
-        if (Number.isFinite(duration)) {
-          const record = state.__performance?.[String(item.index + 1)]?.[item.seriesKeys[index]];
-          const repsValue = Number(record?.reps);
-          const reps = Number.isInteger(repsValue) && repsValue >= 1 && repsValue <= 100 ? `${repsValue}r` : null;
-          const loadValue = Number(record?.load);
-          const loadUnit = record?.loadUnit || 'kg';
-          const load = record?.load !== null && record?.load !== undefined && Number.isFinite(loadValue) ? `${String(Number(loadValue.toFixed(2)))} ${loadUnit}` : null;
-          const details = [reps, load].filter(Boolean).join(' · ') || 'sin datos';
-          entries.push({ key: `set-${index + 1}`, label: `S${index + 1} · ${details}`, value: formatElapsed(duration), kind: 'set', seriesIndex: index + 1 });
-        }
+      const exerciseId = String(item.index + 1);
+      const records = state.__performance?.[exerciseId] || {};
+      item.seriesKeys.forEach((seriesKey, index) => {
+        const completed = state[seriesKey] === true;
+        const active = seriesActive && index === row.done;
+        const nextPending = !completed && !row.skipped && index === row.done;
+        const record = records[seriesKey] || null;
+        const recordReps = Number(record?.reps);
+        const draftReps = Number(item.performanceReps?.value ?? state.__performanceDraft?.[exerciseId]?.reps);
+        const repsValue = Number.isInteger(recordReps) && recordReps >= 1 && recordReps <= 100
+          ? recordReps
+          : nextPending && item.performanceReps?.dataset.selected === 'true' && Number.isInteger(draftReps) && draftReps >= 1 && draftReps <= 100
+            ? draftReps
+            : null;
+        const reps = repsValue === null ? null : `${repsValue}r`;
+        const recordLoad = Number(record?.load);
+        const draftLoad = Number(item.performanceLoadExact ?? state.__performanceDraft?.[exerciseId]?.load);
+        const recordHasLoad = record?.load !== null && record?.load !== undefined && Number.isFinite(recordLoad);
+        const draftHasLoad = nextPending && item.performanceLoadSelected === true && Number.isFinite(draftLoad);
+        const loadUnit = record?.loadUnit === 'lb' ? 'lb' : record?.loadUnit === 'kg' ? 'kg' : item.performanceLoadUnit === 'lb' ? 'lb' : 'kg';
+        const loadValue = recordHasLoad ? recordLoad : draftHasLoad ? draftLoad : null;
+        const load = loadValue === null ? null : `${String(Number(loadValue.toFixed(2)))} ${loadUnit}`;
+        const details = record
+          ? [reps || 'sin reps', load || 'sin carga'].join(' · ')
+          : [reps, load].filter(Boolean).join(' · ') || 'sin registrar';
+        const storedDuration = timing?.seriesTimes?.[index];
+        const duration = Number.isFinite(storedDuration)
+          ? storedDuration
+          : active ? Math.max(0, now - Number(timing?.seriesStartedAt || now)) : NaN;
+        const value = Number.isFinite(duration)
+          ? formatElapsed(duration)
+          : completed ? 'Sin tiempo' : row.skipped ? 'Omitida' : 'Pendiente';
+        const setStatus = completed ? 'complete' : active ? 'active' : row.skipped ? 'skipped' : 'pending';
+        entries.push({ key: `set-${index + 1}`, label: `S${index + 1} · ${details}`, value, kind: active ? 'active-set' : 'set', seriesIndex: index + 1, setStatus });
       });
       (timing?.restTimes || []).forEach((duration, index) => {
         if (Number.isFinite(duration)) entries.push({ key: `rest-${index + 1}`, label: `Descanso ${index + 1}`, value: formatElapsed(duration), kind: 'rest' });
@@ -507,15 +552,13 @@ REST_TIMING_DISPLAY_CONTRACT = '''  const renderTimingDisplays = () => {
         entries.push({ key: 'active-rest', label: 'Descanso activo', value: formatElapsed(elapsed), kind: 'active-rest', progress: recommendation.minMs ? elapsed / recommendation.minMs : 0, countdownFinal: restRemaining > 0 && restRemaining <= 3000 });
       } else if (timing?.restStartedAt && !row.complete && !seriesActive) {
         entries.push({ key: 'rest-ready', label: 'Descanso listo', value: 'Continuar cuando quieras', kind: 'preparation' });
-      } else if (seriesActive) {
-        entries.push({ key: `active-set-${row.done + 1}`, label: `Serie ${row.done + 1} · en curso`, value: formatElapsed(now - timing.seriesStartedAt), kind: 'active-set' });
       }
       const recordedElapsed = [...(timing?.seriesTimes || []), ...(timing?.restTimes || [])].reduce((sum, value) => sum + (Number.isFinite(value) ? Math.max(0, value) : 0), 0);
       const endedAt = Number(timing?.endedAt) || (row.complete && timing?.startedAt ? timing.startedAt + recordedElapsed : now);
       const elapsed = timing?.startedAt ? Math.max(0, endedAt - timing.startedAt) : NaN;
       if (Number.isFinite(elapsed)) entries.push({ key: 'exercise-total', label: 'Ejercicio', value: formatElapsed(elapsed), kind: 'exercise' });
       if (!entries.length) entries.push({ key: 'empty', label: row.complete ? 'Ejercicio' : 'Cronómetro', value: row.complete ? 'Completado' : 'Listo para iniciar', kind: 'empty' });
-      renderExerciseTimer(item, entries, entries.map(entry => `${entry.label}, ${entry.value}`).join('. '));
+      renderExerciseTimer(item, entries, entries.map(entry => `${entry.label}, ${entry.value}`).join('. '), preparing);
     };
 
     const root = state.__timing;
@@ -1063,6 +1106,39 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     updateTracker(item.tracker, false);
     renderTimingDisplays();
   };
+  const resolveActiveExerciseBeforeStart = nextItem => {
+    const active = exerciseItems
+      .filter(candidate => candidate.index !== nextItem.index && !snapshot(candidate).complete)
+      .map(candidate => ({ item: candidate, timing: getExerciseTiming(candidate) }))
+      .filter(({ item, timing }) => Boolean(timing.seriesStartedAt && !timing.restStartedAt)
+        || Boolean(timing.warmupStartedAt && state[`w${item.index + 1}`] !== true))
+      .sort((left, right) => Math.max(Number(right.timing.seriesStartedAt) || 0, Number(right.timing.warmupStartedAt) || 0)
+        - Math.max(Number(left.timing.seriesStartedAt) || 0, Number(left.timing.warmupStartedAt) || 0));
+    if (!active.length) return;
+    const { item: previous, timing } = active[0];
+    const markBusy = window.confirm(
+      `Hay una serie en curso en «${previous.title}». ¿Quieres marcar esa máquina como ocupada y continuar con «${nextItem.title}»?\n\nAceptar: marcar máquina ocupada. Cancelar: descartar solo la serie en curso. Las series completadas se conservan.`
+    );
+    const preparation = seriesPreparation.get(previous.index);
+    if (preparation) {
+      window.clearTimeout(preparation.timer);
+      seriesPreparation.delete(previous.index);
+    }
+    timing.preparationEndsAt = 0;
+    timing.preparationKind = '';
+    timing.seriesStartedAt = 0;
+    timing.warmupStartedAt = 0;
+    timing.restStartedAt = 0;
+    timing.restPhase = 'cancelled';
+    timing.restNotifiedAt = 0;
+    timing.restReminderNotifiedAt = 0;
+    timing.endedAt = 0;
+    if (markBusy) state[previous.pendingKey] = true;
+    save();
+    updateTracker(previous.tracker, false);
+    if (markBusy) window.gymratikSyncOccupiedCard?.(previous.tracker.closest('article.card'));
+    renderTimingDisplays();
+  };
   exerciseItems.forEach(item => {
     const timing = getExerciseTiming(item);
     const endsAt = Number(timing.preparationEndsAt) || 0;
@@ -1080,7 +1156,14 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     const preparation = seriesPreparation.get(item.index);
     if (!preparation) return false;
     const label = preparation.kind === 'approximation' ? 'Preparación de aproximación' : 'Preparación';
-    if (item.timingDisplay) item.timingDisplay.textContent = `⏳ ${label} · ${formatElapsed(Math.max(0, preparation.endsAt - Date.now()))}`;
+    if (item.timingDisplay) {
+      if (!item.preparationIndicator?.isConnected || item.preparationIndicator.parentElement !== item.timingDisplay) {
+        item.preparationIndicator = document.createElement('span');
+        item.preparationIndicator.className = 'exerciseTimerLead';
+        item.timingDisplay.prepend(item.preparationIndicator);
+      }
+      item.preparationIndicator.textContent = `⏳ ${label} · ${formatElapsed(Math.max(0, preparation.endsAt - Date.now()))}`;
+    }
     return true;
   };
   warmupActionButton?.addEventListener('click', () => {
@@ -1169,28 +1252,46 @@ def sanitize_canonical_metadata(source: str) -> str:
     )
     source = source.replace(
         "    const phrase = motivationalQuotes[motivationIndex];",
-        "    if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '' }));\n    const phrase = motivationalQuotes[motivationIndex % motivationalQuotes.length];",
+        "    if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '', quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder') }));\n    const phrase = motivationalQuotes[motivationIndex % motivationalQuotes.length];",
     )
     source = source.replace(
         "portrait: item.portrait ? `../frases_fitness/${item.portrait}` : \"\" }))",
-        "portrait: item.portrait ? `../frases_fitness/${item.portrait}` : \"\", quoteLink: item.sourceUrl || \"\", photoLink: item.photoSourceUrl || \"\", photoLine: item.photoCredit || \"\" }))",
+        "portrait: item.portrait ? `../frases_fitness/${item.portrait}` : \"\", quoteLink: item.sourceUrl || \"\", photoLink: item.photoSourceUrl || \"\", photoLine: item.photoCredit || \"\", quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder') }))",
     )
     source = source.replace(
         'sourceUrl: item.sourceUrl || "", photoSourceUrl: item.photoSourceUrl || "", photoCredit: item.photoCredit || ""',
-        'quoteLink: item.sourceUrl || "", photoLink: item.photoSourceUrl || "", photoLine: item.photoCredit || ""',
+        'quoteLink: item.sourceUrl || "", photoLink: item.photoSourceUrl || "", photoLine: item.photoCredit || "", quoteType: item.quoteType || (item.author === \'Gymratik\' ? \'original\' : \'bodybuilder\')',
+    )
+    source = source.replace("quote.quoteLink && quote.author !== 'Gymratik'", "quote.quoteLink && quote.quoteType === 'bodybuilder'")
+    source = source.replace("!quote.quoteLink || quote.author === 'Gymratik'", "quote.quoteType !== 'bodybuilder'")
+    source = source.replace(
+        'sourceEl.textContent = `— ${phrase.author}${phrase.context ? ` · ${phrase.context}` : ""}`;',
+        'const quoteType = phrase.quoteType === \'bodybuilder\' ? \'bodybuilder\' : \'original\';\n    sourceEl.dataset.quoteType = quoteType;\n    const quoteLabel = quoteType === \'bodybuilder\' ? \'CITA DE CULTURISTA\' : \'FRASE ORIGINAL · GYMRATIK\';\n    sourceEl.textContent = `${quoteLabel} · ${phrase.author}${phrase.context ? ` · ${phrase.context}` : ""}${phrase.quoteLink ? \' · Ver fuente ↗\' : ""}`;',
     )
     source = re.sub(
         r"const phrase = motivationalQuotes\[motivationIndex\];",
-        "if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '' }));\n    const phrase = motivationalQuotes[motivationIndex % motivationalQuotes.length];",
+        "if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '', quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder') }));\n    const phrase = motivationalQuotes[motivationIndex % motivationalQuotes.length];",
         source,
         count=1,
         flags=re.S,
     )
     source = re.sub(
         r"(if \(window\.fitnessQuotesData\?\.quotes\?\.length\) motivationalQuotes = window\.fitnessQuotesData\.quotes\.map\(item => \(\{.*?portrait: item\.portrait \? `\.\./frases_fitness/\$\{item\.portrait\}` : '')( \}\)\);)",
-        r"\1, quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || ''\2",
+        r"\1, quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '', quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder')\2",
         source,
         count=1,
+    )
+
+    def retain_quote_type(match: re.Match[str]) -> str:
+        mapping = match.group(1)
+        if "quoteType:" in mapping:
+            return match.group(0)
+        return f"{mapping}, quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder'){match.group(2)}"
+
+    source = re.sub(
+        r"(window\.fitnessQuotesData\.quotes\.map\(item => \(\{[^\n]*?)(\}\)\);)",
+        retain_quote_type,
+        source,
     )
     source = source.replace(
         "  const initialsEl = document.getElementById('motivationInitials');",
@@ -1812,7 +1913,7 @@ def standardize_shared_session_contract(source: str) -> str:
         source = source.replace("timing.restNotifiedAt = Date.now();", notification_line, 1)
     source = re.sub(
         r"timing\.restNotifiedAt = 0;\s*(?:timing\.restReminderNotifiedAt = 0;\s*)+",
-        "timing.restNotifiedAt = 0; timing.restReminderNotifiedAt = 0;",
+        "timing.restNotifiedAt = 0;\n    timing.restReminderNotifiedAt = 0;\n    ",
         source,
     )
     source = re.sub(
@@ -1830,13 +1931,15 @@ def standardize_shared_session_contract(source: str) -> str:
         "current.restNotifiedAt = 0; current.restReminderNotifiedAt = 0;",
         source,
     )
-    source = re.sub(
-        r"(?m)^(?:  //[^\r\n]*\r?\n)*  const PREPARATION_MS = \d+;.*?^  (?:const )?timingInterval = window\.setInterval[^\r\n]*;\r?\n",
-        PREPARATION_TIMING_CONTRACT,
-        source,
-        count=1,
-        flags=re.S,
-    )
+    preparation_comment = PREPARATION_TIMING_CONTRACT.splitlines()[0].strip()
+    if preparation_comment not in source:
+        source = re.sub(
+            r"(?ms)^[ \t]*(?:const )?PREPARATION_MS = \d+;.*?^[ \t]*syncTimingInterval\(\);\r?\n",
+            PREPARATION_TIMING_CONTRACT,
+            source,
+            count=1,
+            flags=re.S,
+        )
     source = re.sub(
         r"  if \(getWarmupTiming\(\)\.phase === 'preparing'.*?warmupFinishButton\?\.addEventListener\('click', \(\) => \{\s*exerciseItems\.forEach\(item => updateTracker\(item\.tracker\)\);\s*\}\);\r?\n",
         "",
@@ -1941,14 +2044,14 @@ def standardize_shared_session_contract(source: str) -> str:
         source,
         count=1,
     )
-    source = re.sub(
-        r"  const updateCompleteButton = item => \{.*?\n  \};",
-        lambda _: """  const updateCompleteButton = item => {
-    const button = item.tracker.querySelector('.completeSetButton');
-    if (!button) return;
-    const warmupRecorded = Object.keys(state.__warmupPerformance || {}).length > 0 || Object.keys(state).some(key => /^w\\d+$/.test(key) && state[key] === true);
+    if "const syncApproximationTargetMarkers = () => {" not in source:
+        approximation_sync = r"""  let lastApproximationTargetIndex = null;
+  const syncApproximationTargetMarkers = () => {
+    const warmupRecorded = Object.keys(state.__warmupPerformance || {}).length > 0 || Object.keys(state).some(key => /^w\d+$/.test(key) && state[key] === true);
     const activeApproximation = exerciseItems.find(entry => Number(state.__timing?.exercises?.[String(entry.index + 1)]?.warmupStartedAt) > 0);
     const approximationTarget = activeApproximation || (!warmupRecorded ? exerciseItems.find(entry => !snapshot(entry).complete && !snapshot(entry).machinePending) : null);
+    const targetIndex = approximationTarget?.index ?? -1;
+    if (targetIndex === lastApproximationTargetIndex) return approximationTarget;
     exerciseItems.forEach(entry => {
       const entryTracker = entry.tracker;
       let marker = entryTracker.querySelector('.warmupSet');
@@ -1961,6 +2064,21 @@ def standardize_shared_session_contract(source: str) -> str:
       hint.id = `exerciseWarmupHint-${entry.index + 1}`;
       entryTracker.querySelector('.completeSetButton')?.setAttribute('aria-describedby', hint.id);
     });
+    lastApproximationTargetIndex = targetIndex;
+    return approximationTarget;
+  };
+"""
+        source = source.replace(
+            "  const updateCompleteButton = item => {",
+            approximation_sync + "  const updateCompleteButton = item => {",
+            1,
+        )
+    source = re.sub(
+        r"  const updateCompleteButton = item => \{.*?\n  \};",
+        lambda _: """  const updateCompleteButton = item => {
+    const button = item.tracker.querySelector('.completeSetButton');
+    if (!button) return;
+    const approximationTarget = syncApproximationTargetMarkers();
     const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true);
     const complete = snapshot(item).complete;
     const timing = state.__timing?.exercises?.[String(item.index + 1)];
@@ -2022,8 +2140,10 @@ def standardize_shared_session_contract(source: str) -> str:
         r"startSeriesPreparation\(item\);\s*updateTracker\(tracker, false\);\s*\}\);",
         """item.startSeriesButton?.addEventListener('click', async event => {
       const timing = getExerciseTiming(item);
-      const warmup = tracker.querySelector('.warmupSet');
+      let warmup = tracker.querySelector('.warmupSet');
       if (!item || snapshot(item).complete || getWarmupTiming().phase !== 'done') return;
+      resolveActiveExerciseBeforeStart(item);
+      warmup = tracker.querySelector('.warmupSet');
       if (warmup && state[warmup.dataset.key] !== true) {
         event.stopImmediatePropagation();
         const warmupKey = String(item.index + 1);
@@ -2072,7 +2192,7 @@ def standardize_shared_session_contract(source: str) -> str:
             r"item\.startSeriesButton\?\.addEventListener\('click', \(\) => \{.*?\n\s*\}\);",
             """item.startSeriesButton?.addEventListener('click', async event => {
       const timing = getExerciseTiming(item);
-      const warmup = tracker.querySelector('.warmupSet');
+      let warmup = tracker.querySelector('.warmupSet');
       if (!item || snapshot(item).complete || getWarmupTiming().phase !== 'done') return;
       if (warmup && state[warmup.dataset.key] !== true) {
         event.stopImmediatePropagation();
@@ -2097,6 +2217,38 @@ def standardize_shared_session_contract(source: str) -> str:
             count=1,
             flags=re.S,
         )
+    source = re.sub(
+        r"(item\.startSeriesButton\?\.addEventListener\('click', async event => \{\s*"
+        r"const timing = getExerciseTiming\(item\);\s*)"
+        r"const warmup = tracker\.querySelector\('\.warmupSet'\);",
+        r"\1let warmup = tracker.querySelector('.warmupSet');",
+        source,
+        count=1,
+    )
+    if "resolveActiveExerciseBeforeStart(item);" not in source:
+        source, inserted = re.subn(
+            r"(item\.startSeriesButton\?\.addEventListener\('click', async event => \{\s*"
+            r"const timing = getExerciseTiming\(item\);\s*"
+            r"(?:const|let) warmup = tracker\.querySelector\('\.warmupSet'\);\s*"
+            r"if \(!item \|\| snapshot\(item\)\.complete \|\| getWarmupTiming\(\)\.phase !== 'done'\) return;\s*)",
+            r"\1      resolveActiveExerciseBeforeStart(item);\n",
+            source,
+            count=1,
+        )
+        if inserted != 1:
+            raise ValueError("No se pudo insertar la decisión de cambio de ejercicio en el control de series")
+    source, warmup_refreshes = re.subn(
+        r"(?m)^[ \t]*resolveActiveExerciseBeforeStart\(item\);\r?\n"
+        r"(?:[ \t]*warmup = tracker\.querySelector\('\.warmupSet'\);\r?\n)?"
+        r"[ \t]*if \(warmup && state\[warmup\.dataset\.key\] !== true\) \{",
+        "      resolveActiveExerciseBeforeStart(item);\n"
+        "      warmup = tracker.querySelector('.warmupSet');\n"
+        "      if (warmup && state[warmup.dataset.key] !== true) {",
+        source,
+        count=1,
+    )
+    if warmup_refreshes != 1:
+        raise ValueError("No se pudo actualizar el marcador de aproximación después de resolver el cambio de ejercicio")
     source = re.sub(
         r"    const button = document\.createElement\('button'\);\r?\n"
         r"    button\.type = 'button';\r?\n"
@@ -2164,7 +2316,12 @@ def standardize_shared_session_contract(source: str) -> str:
     source = source.replace("}, 4000); }));", "}, 5000); }));", 1)
     source = source.replace(
         "    let longPressTimer = 0;\n    const startRestHold = event =>",
-        "    let longPressTimer = 0;\n    let longPressResetTimer = 0;\n    const startRestHold = event =>",
+        "    let longPressTimer = 0;\n    let longPressResetTimer = 0;\n    let longPressPointerType = '';\n    const startRestHold = event =>",
+        1,
+    )
+    source = source.replace(
+        "    let longPressResetTimer = 0;\n    const startRestHold = event =>",
+        "    let longPressResetTimer = 0;\n    let longPressPointerType = '';\n    const startRestHold = event =>",
         1,
     )
     source = source.replace(
@@ -2194,7 +2351,17 @@ def standardize_shared_session_contract(source: str) -> str:
     )
     source = source.replace(
         "['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, () => { if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));",
+        "['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, event => { if (event.type === 'pointerleave' && longPressPointerType === 'touch' && longPressTimer) return; if (event.type === 'pointerup' || event.type === 'pointercancel' || event.type === 'keyup' || event.type === 'blur') longPressPointerType = ''; if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } else if (longPressDetected) { window.clearTimeout(longPressResetTimer); longPressResetTimer = window.setTimeout(() => { longPressDetected = false; longPressResetTimer = 0; }, 350); } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));",
+        1,
+    )
+    source = source.replace(
         "['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, () => { if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } else if (longPressDetected) { window.clearTimeout(longPressResetTimer); longPressResetTimer = window.setTimeout(() => { longPressDetected = false; longPressResetTimer = 0; }, 350); } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));",
+        "['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, event => { if (event.type === 'pointerleave' && longPressPointerType === 'touch' && longPressTimer) return; if (event.type === 'pointerup' || event.type === 'pointercancel' || event.type === 'keyup' || event.type === 'blur') longPressPointerType = ''; if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } else if (longPressDetected) { window.clearTimeout(longPressResetTimer); longPressResetTimer = window.setTimeout(() => { longPressDetected = false; longPressResetTimer = 0; }, 350); } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));",
+        1,
+    )
+    source = source.replace(
+        "['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, event => { if (event.type === 'pointerleave' && event.pointerType === 'touch' && longPressTimer) return; if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } else if (longPressDetected) { window.clearTimeout(longPressResetTimer); longPressResetTimer = window.setTimeout(() => { longPressDetected = false; longPressResetTimer = 0; }, 350); } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));",
+        "['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => startSeriesButton?.addEventListener(type, event => { if (event.type === 'pointerleave' && longPressPointerType === 'touch' && longPressTimer) return; if (event.type === 'pointerup' || event.type === 'pointercancel' || event.type === 'keyup' || event.type === 'blur') longPressPointerType = ''; if (longPressTimer) { window.clearTimeout(longPressTimer); longPressTimer = 0; longPressDetected = false; } else if (longPressDetected) { window.clearTimeout(longPressResetTimer); longPressResetTimer = window.setTimeout(() => { longPressDetected = false; longPressResetTimer = 0; }, 350); } startSeriesButton.classList.remove('is-holding'); startSeriesButton.style.setProperty('--hold-progress', '0%'); }));",
         1,
     )
     source = source.replace(
@@ -2217,6 +2384,34 @@ def standardize_shared_session_contract(source: str) -> str:
         "longPressDetected = true; startSeriesButton.classList.remove('is-holding'); const continuedAt = Date.now(); const nextIndex = item.seriesKeys.findIndex(key => state[key] !== true); const restDuration = Math.min(MAX_TIMING_MS, Math.max(0, continuedAt - current.restStartedAt)); if (current.restPhase === 'warmup' && state.__warmupPerformance?.[String(item.index + 1)]) state.__warmupPerformance[String(item.index + 1)].restDurationMs = restDuration; else if (nextIndex > 0) current.restTimes[nextIndex - 1] = restDuration; current.restPhase = 'skipped'; current.restSkippedAt = continuedAt; current.restStartedAt = 0; current.restNotifiedAt = 0; current.restReminderNotifiedAt = 0; startSeriesPreparation(item); updateTracker(item.tracker, false);",
         1,
     )
+    source = source.replace(
+        "const cancelSkipHold = () => { if (skipHoldTimer) window.clearTimeout(skipHoldTimer); skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding'); skipExerciseButton.style.setProperty('--hold-progress', '0%'); if (!snapshot(item).complete) skipExerciseStatus.textContent = 'Mantén 10 segundos para omitir'; };",
+        "const cancelSkipHold = event => { if (event?.type === 'pointerleave' && event.pointerType === 'touch' && skipHoldTimer) return; if (skipHoldTimer) window.clearTimeout(skipHoldTimer); skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding'); skipExerciseButton.style.setProperty('--hold-progress', '0%'); if (!snapshot(item).complete) skipExerciseStatus.textContent = 'Mantén 10 segundos para omitir'; };",
+        1,
+    )
+    source = re.sub(
+        r"let skipHoldTimer = 0;(?!\s*let skipHoldPointerType)",
+        "let skipHoldTimer = 0; let skipHoldPointerType = '';",
+        source,
+        count=1,
+    )
+    if "skipHoldPointerType = event.pointerType || ''" not in source:
+        source = source.replace(
+            "const startSkipHold = event => { if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return; if (event.type === 'keydown') event.preventDefault();",
+            "const startSkipHold = event => { if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return; if (event.type === 'keydown') event.preventDefault(); if (event.type === 'pointerdown') skipHoldPointerType = event.pointerType || '';",
+            1,
+        )
+    source = source.replace(
+        "event?.type === 'pointerleave' && event.pointerType === 'touch' && skipHoldTimer",
+        "event?.type === 'pointerleave' && skipHoldPointerType === 'touch' && skipHoldTimer",
+        1,
+    )
+    if "skipHoldPointerType = ''; if (skipHoldTimer)" not in source:
+        source = source.replace(
+            "if (skipHoldTimer) window.clearTimeout(skipHoldTimer); skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding');",
+            "if (event?.type === 'pointerup' || event?.type === 'pointercancel' || event?.type === 'keyup' || event?.type === 'blur') skipHoldPointerType = ''; if (skipHoldTimer) window.clearTimeout(skipHoldTimer); skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding');",
+            1,
+        )
     source = source.replace(
         "const timingInterval = window.setInterval(() => { renderTimingDisplays(); renderWarmupTiming(); }, 1000);",
         "const timingInterval = window.setInterval(() => { renderTimingDisplays(); renderWarmupTiming(); exerciseItems.forEach(updateCompleteButton); }, 1000);",
@@ -2322,6 +2517,7 @@ def standardize_shared_session_contract(source: str) -> str:
     transition_hold = r"""    const startRestHold = event => {
       if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
       if (event.type === 'keydown') event.preventDefault();
+      if (event.type === 'pointerdown') longPressPointerType = event.pointerType || '';
       const timing = getExerciseTiming(item);
       const root = getTimingState();
       const transition = root.interExerciseRest;
@@ -2333,6 +2529,7 @@ def standardize_shared_session_contract(source: str) -> str:
       longPressDetected = false;
       startSeriesButton.style.setProperty('--hold-progress', '0%');
       startSeriesButton.classList.add('is-holding');
+      void startSeriesButton.offsetWidth;
       requestAnimationFrame(() => startSeriesButton.style.setProperty('--hold-progress', '100%'));
       longPressTimer = window.setTimeout(() => {
         longPressTimer = 0;
@@ -2372,7 +2569,28 @@ def standardize_shared_session_contract(source: str) -> str:
     )
     if hold_count != 1:
         raise ValueError("No se encontró el gesto de 5 s del descanso para habilitar el descanso entre ejercicios")
-    return apply_warmup_load_selector_contract(source)
+    skip_hold_transition = "skipExerciseButton.classList.add('is-holding'); requestAnimationFrame(() => skipExerciseButton.style.setProperty('--hold-progress', '100%'));"
+    skip_hold_transition_fixed = "skipExerciseButton.classList.add('is-holding'); void skipExerciseButton.offsetWidth; requestAnimationFrame(() => skipExerciseButton.style.setProperty('--hold-progress', '100%'));"
+    if skip_hold_transition in source:
+        source = source.replace(skip_hold_transition, skip_hold_transition_fixed, 1)
+    elif skip_hold_transition_fixed not in source:
+        raise ValueError("No se pudo localizar la transición del botón para omitir ejercicio")
+    source = source.replace(
+        "const cancelSkipHold = () => { if (skipHoldTimer) window.clearTimeout(skipHoldTimer); skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding'); skipExerciseButton.style.setProperty('--hold-progress', '0%'); if (!snapshot(item).complete) skipExerciseStatus.textContent = 'Mantén 10 segundos para omitir'; };",
+        "const cancelSkipHold = event => { if (event?.type === 'pointerleave' && event.pointerType === 'touch' && skipHoldTimer) return; if (skipHoldTimer) window.clearTimeout(skipHoldTimer); skipHoldTimer = 0; skipExerciseButton.classList.remove('is-holding'); skipExerciseButton.style.setProperty('--hold-progress', '0%'); if (!snapshot(item).complete) skipExerciseStatus.textContent = 'Mantén 10 segundos para omitir'; };",
+        1,
+    )
+    for old_condition in (
+        "if (event?.type === 'pointerleave' && event.pointerType === 'touch' && skipHoldTimer) return;",
+    ):
+        source = source.replace(old_condition, "if (event?.type === 'pointerleave' && skipHoldPointerType === 'touch' && skipHoldTimer) return;", 1)
+    for old_condition in (
+        "if (event.type === 'pointerleave' && event.pointerType === 'touch' && longPressTimer) return;",
+    ):
+        source = source.replace(old_condition, "if (event.type === 'pointerleave' && longPressPointerType === 'touch' && longPressTimer) return;", 1)
+    source = apply_warmup_load_selector_contract(source)
+    newline = "\r\n" if "\r\n" in source else "\n"
+    return apply_battery_motion(source, newline)
 
 
 def _muscle_item_replacement(match: re.Match[str]) -> str:
@@ -2532,7 +2750,7 @@ def standardize_quote_portrait_loading(source: str) -> str:
         portraitEl.loading = 'eager';
         portraitEl.src = phrase.portrait;
       } else {
-        useMascotFallback();
+        showInitialFallback();
       }
     }"""
     updated = source[:start] + replacement + suffix + source[end:]
@@ -2673,6 +2891,7 @@ SUMMARY_NAVIGATION_STYLE = '''<style data-enhancement="summary-free-navigation-v
 #summaryToggle{position:relative!important;grid-template-columns:auto minmax(0,1fr) 96px auto!important;min-height:68px!important;overflow:visible!important}
 .summaryMascotWrap{position:absolute!important;z-index:3;top:-14px;right:24px;width:96px!important;height:96px!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}.summaryMascotWrap #summaryActivityMascot{width:94px!important;height:94px!important;object-fit:contain!important}
 @media(max-width:380px){#summaryToggle{grid-template-columns:auto minmax(0,1fr) 72px auto!important}.summaryMascotWrap{top:-12px;right:18px;width:86px!important;height:86px!important}.summaryMascotWrap #summaryActivityMascot{width:84px!important;height:84px!important}}
+ @media(max-width:380px) and (max-height:600px){#floatingSessionSummary{max-height:min(38dvh,216px)!important}#floatingSessionSummary .sessionSummaryList{max-height:min(17dvh,96px)!important}}
 @media(max-height:420px) and (max-width:900px){#floatingSessionSummary .sessionSummaryList{max-height:78px!important;gap:.12rem!important}}
 </style>'''
 
@@ -2795,7 +3014,7 @@ def standardize_weekly_progress_reset(source: str) -> str:
     source = source.replace("</head>", reset_style + "\n</head>", 1)
     source = source.replace(
         '<footer class="sessionFooter" aria-label="Acciones del día"><button type="button" id="resetSession">Reiniciar día</button></footer>',
-        '<footer class="sessionFooter" aria-label="Acciones del día"><div class="sessionResetCopy"><strong>¿Quieres empezar este día de nuevo?</strong><span>«Terminar día» guarda las series registradas; «Reiniciar día» borra solo el progreso semanal de este día.</span></div><button type="button" id="finishDay">Terminar día</button><button type="button" id="resetSession">Reiniciar día</button></footer>',
+        '<footer class="sessionFooter" aria-label="Acciones del día"><div class="sessionResetCopy"><strong>El progreso se guarda automáticamente</strong><span>Cada serie confirmada se guarda al instante; no necesitas cerrar el día para conservarla. Si terminas antes de completar la rutina, puedes registrar el cierre parcial aquí.</span></div><button type="button" id="finishDay">Cerrar sesión parcial (opcional)</button><button type="button" id="resetSession">Reiniciar día</button></footer>',
         1,
     )
     if 'id="finishDay"' not in source:
@@ -2806,7 +3025,7 @@ def standardize_weekly_progress_reset(source: str) -> str:
         )
     source = re.sub(
         r'(<div class="sessionResetCopy"><strong>.*?</strong><span>).*?(</span></div>)',
-        r'\1«Terminar día» guarda las series registradas; «Reiniciar día» borra solo el progreso semanal de este día.\2',
+        r'\1Cada serie confirmada se guarda al instante; no necesitas cerrar el día para conservarla. Si terminas antes de completar la rutina, puedes registrar el cierre parcial aquí.\2',
         source,
         count=1,
         flags=re.S,
@@ -2911,7 +3130,15 @@ def standardize_summary_navigation(source: str) -> str:
         flags=re.S,
     )
     if 'data-enhancement="summary-free-navigation-v1"' not in source:
-        source = source.replace('</head>', SUMMARY_NAVIGATION_STYLE + '\n</head>', 1)
+        source, insertion_count = re.subn(
+            r"</head\s*>",
+            lambda match: SUMMARY_NAVIGATION_STYLE + "\n" + match.group(0),
+            source,
+            count=1,
+            flags=re.I,
+        )
+        if insertion_count != 1:
+            raise ValueError("No se encontró el cierre del encabezado para insertar la navegación del resumen")
     else:
         source = re.sub(r'<style data-enhancement="summary-free-navigation-v1">.*?</style>', lambda _: SUMMARY_NAVIGATION_STYLE, source, count=1, flags=re.S)
     return source
@@ -3303,9 +3530,19 @@ def standardize_muscle_visuals(source: str) -> str:
 
     def declare_exercise_media_mode(match: re.Match[str]) -> str:
         opening, body, closing = match.groups()
-        mode = "GIF" if re.search(r'class=["\'][^"\']*day[34]ExerciseGif', body, re.I) else "STATIC_ONLY"
-        opening = re.sub(r'\sdata-media-mode=["\'][^"\']*["\']', "", opening, flags=re.I)
-        opening = opening[:-1] + f' data-media-mode="{mode}">'
+        motion = re.search(r'<img\b(?=[^>]*\bclass=["\'][^"\']*(?:day[34]ExerciseGif|routineExerciseGif)[^"\']*["\'])(?=[^>]*\ssrc=["\']([^"\']+))[^>]*>', body, re.I)
+        motion_src = motion.group(1).split("?", 1)[0].split("#", 1)[0].casefold() if motion else ""
+        mode = "ANIMATED_SVG" if motion_src.endswith(".svg") else "GIF" if motion_src.endswith(".gif") else "STATIC_ONLY"
+        if re.search(r'\sdata-media-mode=["\'][^"\']*["\']', opening, flags=re.I):
+            opening = re.sub(
+                r'(\sdata-media-mode=["\'])[^"\']*(["\'])',
+                lambda attribute: f"{attribute.group(1)}{mode}{attribute.group(2)}",
+                opening,
+                count=1,
+                flags=re.I,
+            )
+        else:
+            opening = opening[:-1] + f' data-media-mode="{mode}">'
         return opening + body + closing
 
     source = re.sub(
@@ -3342,6 +3579,7 @@ def standardize_muscle_visuals(source: str) -> str:
     source = standardize_summary_navigation(source)
     source = standardize_weekly_progress_reset(source)
     source = standardize_motivational_toast(source)
+    source = apply_warmup_load_selector_contract(source)
     newline = "\r\n" if "\r\n" in source else "\n"
     return apply_battery_motion(source, newline)
 
@@ -3808,7 +4046,7 @@ def standardize_series_entry_zone(source: str) -> str:
         raise ValueError("La ayuda de registro todavía presenta como opcionales los datos requeridos")
     source = source.replace(
         "const pounds = item.performanceLoadUnit === 'lb';\n      loadInput.max = pounds ? '2200' : '1000';\n      loadInput.step = pounds ? '5' : '2.5';",
-        "const pounds = item.performanceLoadUnit === 'lb';\n      const factor = pounds ? 1 / 0.45359237 : 1;\n      const unitStep = pounds ? 5 : item.performanceLoadProfile.stepKg;\n      const selectedValue = Number(item.performanceLoadExact);\n      const unitMin = Math.min(item.performanceLoadProfile.minKg, item.performanceLoadSelected && Number.isFinite(selectedValue) ? selectedValue : item.performanceLoadProfile.minKg) * factor;\n      const unitMax = Math.max(item.performanceLoadProfile.maxKg, item.performanceLoadSelected && Number.isFinite(selectedValue) ? selectedValue : item.performanceLoadProfile.maxKg) * factor;\n      loadInput.min = String(unitMin); loadInput.max = String(unitMax); loadInput.step = String(unitStep); loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);\n      if (!item.performanceLoadSelected) loadInput.value = String(unitMin);\n      else loadInput.value = String(Math.min(unitMax, Math.max(unitMin, selectedValue || unitMin)));",
+        "const pounds = item.performanceLoadUnit === 'lb';\n      const factor = pounds ? 1 / 0.45359237 : 1;\n      const unitStep = pounds ? 5 : item.performanceLoadProfile.stepKg;\n      const selectedValue = Number(item.performanceLoadExact);\n      const unitMin = Math.min(item.performanceLoadProfile.minKg, item.performanceLoadSelected && Number.isFinite(selectedValue) ? selectedValue : item.performanceLoadProfile.minKg) * factor;\n      const unitMax = Math.max(item.performanceLoadProfile.maxKg, item.performanceLoadSelected && Number.isFinite(selectedValue) ? selectedValue : item.performanceLoadProfile.maxKg) * factor;\n      loadInput.min = String(unitMin); loadInput.max = String(unitMax); loadInput.step = 'any'; loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);\n      if (!item.performanceLoadSelected) loadInput.value = String(unitMin);\n      else loadInput.value = String(Math.min(unitMax, Math.max(unitMin, selectedValue || unitMin)));",
         1,
     )
     source = re.sub(
@@ -3817,7 +4055,7 @@ def standardize_series_entry_zone(source: str) -> str:
         r"[ \t]*loadInput\.min = String\(unitMin\); loadInput\.max = String\(unitMax\); loadInput\.step = String\(unitStep\); loadInput\.dataset\.loadProfile = item\.performanceLoadProfile\.label; loadInput\.dataset\.maxKg = String\(item\.performanceLoadProfile\.maxKg\);\r?\n"
         r"[ \t]*if \(!item\.performanceLoadSelected\) loadInput\.value = String\(unitMin\);\r?\n"
         r"[ \t]*else loadInput\.value = String\(Math\.min\(unitMax, Math\.max\(unitMin, Number\(item\.performanceLoadExact\) \|\| unitMin\)\)\);",
-        "const selectedValue = Number(item.performanceLoadExact);\n      const unitMin = Math.min(item.performanceLoadProfile.minKg, item.performanceLoadSelected && Number.isFinite(selectedValue) ? selectedValue : item.performanceLoadProfile.minKg) * factor;\n      const unitMax = Math.max(item.performanceLoadProfile.maxKg, item.performanceLoadSelected && Number.isFinite(selectedValue) ? selectedValue : item.performanceLoadProfile.maxKg) * factor;\n      loadInput.min = String(unitMin); loadInput.max = String(unitMax); loadInput.step = String(unitStep); loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);\n      if (!item.performanceLoadSelected) loadInput.value = String(unitMin);\n      else loadInput.value = String(Math.min(unitMax, Math.max(unitMin, selectedValue || unitMin)));",
+        "const selectedValue = Number(item.performanceLoadExact);\n      const unitMin = Math.min(item.performanceLoadProfile.minKg, item.performanceLoadSelected && Number.isFinite(selectedValue) ? selectedValue : item.performanceLoadProfile.minKg) * factor;\n      const unitMax = Math.max(item.performanceLoadProfile.maxKg, item.performanceLoadSelected && Number.isFinite(selectedValue) ? selectedValue : item.performanceLoadProfile.maxKg) * factor;\n      loadInput.min = String(unitMin); loadInput.max = String(unitMax); loadInput.step = 'any'; loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);\n      if (!item.performanceLoadSelected) loadInput.value = String(unitMin);\n      else loadInput.value = String(Math.min(unitMax, Math.max(unitMin, selectedValue || unitMin)));",
         source,
         count=1,
     )
@@ -4048,15 +4286,19 @@ def standardize_series_entry_zone(source: str) -> str:
       const unit = item.performanceLoadUnit;
       const { min: profileMin, max: profileMax, step: unitStep } = loadMath.bounds(item.performanceLoadProfile, unit);
       const selectedValue = Number(item.performanceLoadExact);
+      const exactPlateKg = Number(item.platePickerExactLoadKg);
+      const selectedKg = item.platePickerExactLoadKg != null && Number.isFinite(exactPlateKg)
+        ? loadMath.clampKg(exactPlateKg, item.performanceLoadProfile)
+        : item.performanceWarmupMode ? loadMath.clampKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile) : loadMath.normalizeKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile);
       const displayedValue = item.performanceLoadSelected && Number.isFinite(selectedValue)
-        ? loadMath.toDisplay(item.performanceWarmupMode ? loadMath.clampKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile) : loadMath.normalizeKg(loadMath.toKg(selectedValue, unit), item.performanceLoadProfile), unit)
+        ? loadMath.toDisplay(selectedKg, unit)
         : profileMin;
-      loadInput.min = String(profileMin); loadInput.max = String(profileMax); loadInput.step = item.performanceWarmupMode ? 'any' : String(unitStep); loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);
+      loadInput.min = String(profileMin); loadInput.max = String(profileMax); loadInput.step = 'any'; loadInput.dataset.loadProfile = item.performanceLoadProfile.label; loadInput.dataset.maxKg = String(item.performanceLoadProfile.maxKg);
       if (item.performanceLoadSelected) item.performanceLoadExact = displayedValue;
       loadInput.value = String(displayedValue);
       loadUnitSelect.value = unit;
       const value = Number(item.performanceLoadExact) || 0;
-      const displayValue = item.performanceWarmupMode ? new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(value) : unit === 'lb' ? String(Math.round(value)) : Number.isInteger(value) ? String(value) : value.toFixed(1);
+       const displayValue = String(Number(value.toFixed(2)));
       loadOutput.textContent = item.performanceLoadSelected ? `${displayValue} ${unit}` : 'Sin registrar · toca para añadir'; loadOutput.dataset.selected = String(item.performanceLoadSelected); loadClear.hidden = !item.performanceLoadSelected; updateRangeFill(loadInput);
     };"""
     source, load_control_count = re.subn(

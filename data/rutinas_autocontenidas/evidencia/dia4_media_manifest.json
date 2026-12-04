@@ -264,32 +264,38 @@
         "cadena posterior",
         "bisagra de cadera"
       ],
-      "source_repo": "Gymratik · guía esquemática propia",
+      "source_repo": "Bryl Lim · Workout Guide",
       "source_commit": "",
+      "source_url": "https://bryllim.github.io/workout-guide/exercises/smith-machine-romanian-deadlift/",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Ilustración de Bryl Lim; animación compuesta por Gymratik a partir de sus tres poses.",
       "published": {
-        "gif": "data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/smith-rdl-v2.gif",
-        "thumbnail": "data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/smith-rdl-v2-machine-reference.png",
-        "start": "data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/smith-rdl-v2-start.jpg",
-        "final": "data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/smith-rdl-v2-final.jpg",
-        "machine_reference": "data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/smith-rdl-v2-machine-reference.png"
+        "animation": "data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/smith-rdl-v2.svg",
+        "thumbnail": "data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift/frame-3.svg",
+        "start": "data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift/frame-3.svg",
+        "final": "data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift/frame-2.svg",
+        "machine_reference": "data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift/frame-3.svg"
       },
       "sha256": {
-        "source_gif": "ab1450d8354e531924e168eaea3a7f260759092f1299f2b736cad0c7fed0150b",
-        "published_gif": "ab1450d8354e531924e168eaea3a7f260759092f1299f2b736cad0c7fed0150b",
-        "thumbnail": "173c6356232900ce81efd170f3f14db7b178c1fc491a8cf27feb1111ba74f4aa",
-        "start": "5205506c4218bbdb2ad85b7009d81a9b917d6938b17bb59ede511363e46117ae",
-        "final": "f0b28faa769346ca769fc3d77b481db05ff10b3835ad80e6792c33759403ecfd",
-        "machine_reference": "173c6356232900ce81efd170f3f14db7b178c1fc491a8cf27feb1111ba74f4aa"
+        "published_animation": "5478181285749703f00104492a72b5fe736aa77cf4ef0664a8ce1310cda213d0",
+        "thumbnail": "d0233f35280c5d292fb56aa7e2b121f1ec7ad210900f0d9dfeedc510f11815d8",
+        "start": "d0233f35280c5d292fb56aa7e2b121f1ec7ad210900f0d9dfeedc510f11815d8",
+        "final": "63f5c086e5936be8e20f48c1f246a70bfd096ad6ecbd48fbecd729e3949f82bb",
+        "machine_reference": "d0233f35280c5d292fb56aa7e2b121f1ec7ad210900f0d9dfeedc510f11815d8",
+        "source_frame_1": "d640b8e059dd2273431892cf23995761014bf43fb719c8101fe310f65a0157ad",
+        "source_frame_2": "63f5c086e5936be8e20f48c1f246a70bfd096ad6ecbd48fbecd729e3949f82bb",
+        "source_frame_3": "d0233f35280c5d292fb56aa7e2b121f1ec7ad210900f0d9dfeedc510f11815d8"
       },
-      "gif": {
-        "width": 540,
-        "height": 360,
-        "frames": 69,
-        "frame_duration_ms": 33
+      "animation": {
+        "format": "svg",
+        "width": 512,
+        "height": 512,
+        "poses": 3,
+        "cycle_duration_ms": 2400
       },
-      "visual_review": "SCHEMATIC_RENDERED_AND_FRAME_CHECK_REQUIRED",
-      "rights_status": "ORIGINAL_LOCAL_ASSET",
-      "equipment_identity_status": "GENERIC_SMITH_SCHEMATIC"
+      "visual_review": "SOURCE_POSES_VISUALLY_REVIEWED; LOCAL_APP_RENDER_PENDING",
+      "rights_status": "CC_BY_SA_4.0_DERIVATIVE",
+      "equipment_identity_status": "GENERIC_SMITH_MACHINE_PATTERN"
     }
   ]
 }

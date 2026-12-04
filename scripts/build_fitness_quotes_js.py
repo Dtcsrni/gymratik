@@ -1,4 +1,4 @@
-"""Genera el módulo local que consume la rutina autocontenida."""
+"""Genera el módulo local de frases que consume la rutina autocontenida."""
 
 from pathlib import Path
 import json
@@ -33,52 +33,93 @@ EDITORIAL_QUOTES = (
     "La constancia pesa más que la prisa.",
     "Haz que cada serie tenga un propósito.",
 )
-ARNOLD_QUOTES = (
+BODYBUILDER_QUOTES = (
     {
-        "quoteEs": "No esperes a tener ganas. Empieza: la acción crea la motivación; cada repetición la fortalece.",
+        "quoteOriginal": "Don't wait for motivation to find you; go find it today.",
+        "quoteEs": "No esperes a que llegue la motivación; ve a buscarla hoy.",
         "author": "Arnold Schwarzenegger",
-        "authorContext": "Arnold's Pump Club · traducción al español",
-        "sourceUrl": "https://www.schwarzenegger.com/fitness/post/you-dont-have-to-feel-like-it",
-    },
-    {
-        "quoteEs": "El trabajo duro funciona. La constancia funciona.",
-        "author": "Arnold Schwarzenegger",
-        "authorContext": "Arnold's Pump Club · traducción al español",
-        "sourceUrl": "https://www.schwarzenegger.com/fitness/post/build-a-foundation-that-no-one-can-tear-down",
-    },
-    {
-        "quoteEs": "No esperes a que llegue la motivación; sal a buscarla.",
-        "author": "Arnold Schwarzenegger",
-        "authorContext": "Arnold's Pump Club · traducción al español",
+        "authorContext": "Motivación y constancia · traducción al español",
         "sourceUrl": "https://www.schwarzenegger.com/index.php/fitness/post/the-spark",
+    },
+    {
+        "quoteOriginal": "Bodybuilding is about quality, not quantity.",
+        "quoteEs": "En el culturismo, importa la calidad, no la cantidad.",
+        "author": "Ronnie Coleman",
+        "authorContext": "Calidad de las repeticiones · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/how-many-reps/",
+    },
+    {
+        "quoteOriginal": "You can’t rush it. Building a great physique takes time—years, not months.",
+        "quoteEs": "No puedes apresurarlo. Construir un gran físico lleva años, no meses.",
+        "author": "Lee Haney",
+        "authorContext": "Progreso y paciencia · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/you-cant-rush-great-physique/",
+    },
+    {
+        "quoteOriginal": "I combined that information with my own training experience and listened to my body.",
+        "quoteEs": "Combiné esa información con mi experiencia de entrenamiento y escuché a mi cuerpo.",
+        "author": "Dorian Yates",
+        "authorContext": "Experiencia y autorregulación · traducción al español",
+        "sourceUrl": "https://www.fitness.ee/en/dorian-yates-interview/",
+    },
+    {
+        "quoteOriginal": "Pain is sort of a messenger to tell you when to stop, how much you should do.",
+        "quoteEs": "El dolor es una señal que te indica cuándo parar y cuánto hacer.",
+        "author": "Frank Zane",
+        "authorContext": "Escucha al cuerpo · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/workouts/workout-tips/frank-zanes-tips-for-reaching-your-physique-goals/",
+    },
+    {
+        "quoteOriginal": "Perfect practice makes perfect.",
+        "quoteEs": "La práctica perfecta conduce a la perfección.",
+        "author": "Phil Heath",
+        "authorContext": "Técnica de ejecución · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/phil-heath-proper-technique-and-back-training/",
+    },
+    {
+        "quoteOriginal": "When you narrow your focus, you go farther.",
+        "quoteEs": "Cuando concentras más el enfoque, llegas más lejos.",
+        "author": "Chris Bumstead",
+        "authorContext": "Enfoque y objetivos · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/flexonline/flex-news/chris-bumsteads-laser-focus-strategy-behind-a-classic-physique-dynasty/",
     },
 )
 ARNOLD_PORTRAIT = "retratos/arnold-schwarzenegger-eu-2026.jpg"
 ARNOLD_PHOTO_SOURCE = "https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg"
 ARNOLD_PHOTO_CREDIT = "Alex Halada / Unión Europea, 2026 · CC BY 4.0"
+
+
 def compact_payload() -> dict:
-    """Publish original strength-training messages plus only source-backed external quotes."""
+    """Build a small Spanish catalog of original and sourced bodybuilder quotes."""
+    if len(BODYBUILDER_QUOTES) < 6 or len({item["author"] for item in BODYBUILDER_QUOTES}) < 6:
+        raise ValueError("La selección debe cubrir al menos seis culturistas distintos")
     selected = [
         {
             "author": "Gymratik",
             "quoteEs": quote,
             "authorContext": "Entrenamiento de fuerza · mensaje original",
+            "quoteType": "original",
         }
         for quote in EDITORIAL_QUOTES
     ]
     if any(not quote or len(quote) > MAX_QUOTE_LENGTH for quote in EDITORIAL_QUOTES):
         raise ValueError("Cada frase editorial debe ser no vacía y caber en el espacio de la tarjeta")
-    arnold = [
+
+    for item in BODYBUILDER_QUOTES:
+        if not item.get("quoteOriginal") or not item.get("quoteEs") or len(item["quoteEs"]) > MAX_QUOTE_LENGTH:
+            raise ValueError(f"La cita de {item.get('author', 'autor desconocido')} no tiene una traducción válida")
+        if not item.get("sourceUrl", "").startswith("https://"):
+            raise ValueError(f"La cita de {item['author']} no tiene una fuente HTTPS")
+        selected.append({**item, "quoteType": "bodybuilder"})
+
+    arnold = next(item for item in selected if item["author"] == "Arnold Schwarzenegger")
+    arnold.update(
         {
-            **item,
             "portrait": ARNOLD_PORTRAIT,
             "photoSourceUrl": ARNOLD_PHOTO_SOURCE,
             "photoCredit": ARNOLD_PHOTO_CREDIT,
         }
-        for item in ARNOLD_QUOTES
-    ]
-    for item, position in zip(arnold, (6, 15, 24), strict=True):
-        selected.insert(position, item)
+    )
     return {"schemaVersion": 1, "language": "es", "count": len(selected), "quotes": selected}
 
 
@@ -88,7 +129,11 @@ def main() -> None:
         "window.fitnessQuotesData = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
         encoding="utf-8",
     )
-    print(f"QUOTES_JS_OK quotes={payload['count']} authors={len({item['author'] for item in payload['quotes']})} bytes={target.stat().st_size} output={target}")
+    bodybuilders = {item["author"] for item in payload["quotes"] if item["quoteType"] == "bodybuilder"}
+    print(
+        f"QUOTES_JS_OK quotes={payload['count']} bodybuilders={len(bodybuilders)} "
+        f"authors={len({item['author'] for item in payload['quotes']})} bytes={target.stat().st_size} output={target}"
+    )
 
 
 if __name__ == "__main__":

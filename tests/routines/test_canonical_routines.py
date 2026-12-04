@@ -6,6 +6,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 from html import unescape
 from html.parser import HTMLParser
@@ -18,11 +19,13 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from validate_canonical_routines import validate_path  # noqa: E402
-from build_fitness_quotes_js import EDITORIAL_QUOTES, compact_payload  # noqa: E402
+from build_fitness_quotes_js import BODYBUILDER_QUOTES, EDITORIAL_QUOTES, compact_payload  # noqa: E402
+from build_day4_canonical import EXERCISES as DAY4_EXERCISES, build_card as build_day4_card  # noqa: E402
 from apply_hypertrophy_4day_contract import apply_interaction_redesign, cards_of, close_div_offset, normalize_exercise_section_layout, REST_INTERVALS  # noqa: E402
 import validate_repository  # noqa: E402
 from standardize_muscle_visuals import (  # noqa: E402
     close_unterminated_segmented_progress_style,
+    REST_COUNTDOWN_STYLE,
     standardize_offline_image_sources,
     standardize_series_entry_zone,
     standardize_summary_navigation,
@@ -258,7 +261,7 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
         self.assertEqual(result.count('id="finishDay"'), 1)
         self.assertIn('aria-label="Acciones del día"', result)
         self.assertIn('id="resetSession">Reiniciar día</button>', result)
-        self.assertIn('id="finishDay">Terminar día</button>', result)
+        self.assertIn('id="finishDay">Cerrar sesión parcial (opcional)</button>', result)
         self.assertIn("closest('#finishDay')", result)
         self.assertIn("sessionEndReason = 'partial'", result)
         self.assertIn('Las series sin confirmar no se contarán', result)
@@ -271,7 +274,7 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
         self.assertIn("const recordedWeek = startedAt ? routineWeekKey(startedAt) : typeof state.__routineWeek === 'string' ? state.__routineWeek : '';", result)
         self.assertIn("state.__routineWeek = routineWeekKey(Date.now())", result)
         self.assertIn('margin:1.5rem auto calc(10rem + env(safe-area-inset-bottom,0px))', result)
-        self.assertIn('¿Quieres empezar este día de nuevo?', result)
+        self.assertIn('¿Reiniciar este día? Se borrarán los marcadores y tiempos de esta semana; el historial de entrenamientos se conservará.', result)
         self.assertLess(result.index('resetPreviousWeekProgress()) save()'), result.index('migrateTimingState();'))
         self.assertLess(result.index('migrateTimingState();'), result.index('publishProgress();'))
         self.assertNotIn('clearRoutine?.(routineId)', result)
@@ -391,7 +394,14 @@ function scheduleAlignment() {}
         self.assertIn('max-height:min(24dvh,168px)', result)
         self.assertIn('#floatingSessionSummary .sessionSummaryList{max-height:150px!important}', result)
         self.assertIn('#floatingSessionSummary .sessionSummaryList{max-height:78px!important', result)
+        self.assertIn('@media(max-width:380px) and (max-height:600px){#floatingSessionSummary{max-height:min(38dvh,216px)!important}', result)
+        self.assertIn('#floatingSessionSummary .sessionSummaryList{max-height:min(17dvh,96px)!important}', result)
         self.assertIn('width:84px!important;height:84px!important', result)
+        uppercase_head = source.replace('</head>', '</HEAD>', 1)
+        uppercase_result = standardize_summary_navigation(uppercase_head)
+        self.assertIn('data-enhancement="summary-free-navigation-v1"', uppercase_result)
+        self.assertIn('@media(max-width:380px) and (max-height:600px){#floatingSessionSummary{max-height:min(38dvh,216px)!important}', uppercase_result)
+        self.assertEqual(standardize_summary_navigation(uppercase_result), uppercase_result)
 
     def test_summary_repaint_preserves_manual_scroll_position(self) -> None:
         source = '''<html><head></head><body><script>
@@ -679,8 +689,9 @@ item.performanceRepsOutput.dataset.selected = String(selected); repsClear.hidden
             with self.subTest(routine=path.name):
                 self.assertEqual(len(cards), expected_counts[path.name])
                 for index, declared_mode, card in cards:
-                    gif_count = len(re.findall(r'<img\b[^>]*class="[^"]*routineExerciseGif', card))
-                    expected_mode = "GIF" if gif_count else "STATIC_ONLY"
+                    motion_tags = re.findall(r'<img\b[^>]*class="[^"]*routineExerciseGif[^"]*"[^>]*>', card)
+                    motion_srcs = [re.search(r'\bsrc="([^"]+)"', tag).group(1).casefold() for tag in motion_tags]
+                    expected_mode = "ANIMATED_SVG" if any(src.split("?", 1)[0].endswith(".svg") for src in motion_srcs) else "GIF" if motion_tags else "STATIC_ONLY"
                     self.assertEqual(declared_mode, expected_mode, f"ejercicio {index}")
                     if expected_mode == "STATIC_ONLY":
                         self.assertNotRegex(card, r"GIF LOCAL", f"ejercicio {index} promete un GIF que no contiene")
@@ -785,11 +796,20 @@ item.performanceRepsOutput.dataset.selected = String(selected); repsClear.hidden
                 self.assertIn("`● S${row.done + 1} activa · ${formatElapsed(now - timing.seriesStartedAt)}`", timing_display)
                 self.assertIn("item.timerChips = new Map()", timing_display)
                 self.assertIn("display.setAttribute('aria-live', 'off')", timing_display)
-                self.assertIn("kind: 'active-set'", timing_display)
+                self.assertIn("if (chip.parentElement !== display) display.append(chip)", timing_display)
+                self.assertIn("item.timingDisplay.prepend(item.preparationIndicator)", source)
+                self.assertNotIn("item.timingDisplay.textContent = `⏳ ${label}", source)
+                self.assertIn("kind: active ? 'active-set' : 'set'", timing_display)
                 self.assertIn("kind: 'active-rest'", timing_display)
                 self.assertIn("value: formatElapsed(elapsed), kind: 'active-rest'", timing_display)
                 self.assertNotIn("value: `${formatCountdown(restRemaining)} restante`, kind: 'active-rest'", timing_display)
+                self.assertIn("item.seriesKeys.forEach((seriesKey, index) =>", timing_display)
+                self.assertIn("const setStatus = completed ? 'complete' : active ? 'active' : row.skipped ? 'skipped' : 'pending';", timing_display)
+                self.assertIn("kind: active ? 'active-set' : 'set', seriesIndex: index + 1, setStatus", timing_display)
+                self.assertIn("chip.dataset.setStatus = entry.setStatus", timing_display)
+                self.assertIn("'Sin tiempo' : row.skipped ? 'Omitida' : 'Pendiente'", timing_display)
                 self.assertIn("entries.push({ key: `set-${index + 1}`", timing_display)
+                self.assertIn('.exerciseTimerChip[data-kind="set"][data-set-status="pending"]', source)
                 self.assertIn(".exerciseTimerChip[data-kind=\"active-set\"]::after", source)
                 self.assertIn(".exerciseTimerChip[data-kind=\"active-rest\"]::after", source)
                 self.assertIn(".exerciseTimerChip[data-kind=\"active-set\"]::before", source)
@@ -1251,6 +1271,47 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("state.__skippedExercises[key] = true", source)
                 self.assertIn("row.skipped ? '↷ Omitido'", source)
 
+    def test_hold_progress_style_is_shared_and_survives_button_state_backgrounds(self) -> None:
+        expected_css = re.search(r"<style[^>]*>(.*?)</style>", REST_COUNTDOWN_STYLE, re.S).group(1)
+        for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
+            source = path.read_text(encoding="utf-8")
+            shared_blocks = re.findall(r'<style data-fix="rest-countdown-activity-v1">(.*?)</style>', source, re.S)
+            with self.subTest(path=path.name):
+                self.assertTrue(shared_blocks, "falta la fuente compartida del feedback")
+                self.assertTrue(all(block == expected_css for block in shared_blocks))
+                self.assertIn(".exerciseTracker button.completeSetButton.is-holding", expected_css)
+                self.assertIn(".exerciseTracker button.skipExerciseButton.is-holding", expected_css)
+                self.assertIn("background-size:var(--hold-progress,0%) 100%,100% 100%", expected_css)
+                self.assertIn("transition:background-size 5s linear", expected_css)
+                self.assertIn("transition:background-size 10s linear", expected_css)
+                self.assertIn("@keyframes holdPressPulse", expected_css)
+                self.assertIn("@media(prefers-reduced-motion:reduce){.exerciseTracker button.completeSetButton.is-holding", expected_css)
+                self.assertIn('.exerciseTracker .machinePendingToggle[aria-pressed="true"]', expected_css)
+                self.assertIn("animation:machineWaitingPulse 2.4s ease-in-out infinite", expected_css)
+                self.assertIn("@keyframes machineWaitingPulse", expected_css)
+                self.assertIn("@media(prefers-reduced-motion:reduce){.exerciseTracker .machinePendingToggle[aria-pressed=\"true\"]{animation:none}}", expected_css)
+                self.assertIn("event?.type === 'pointerleave' && skipHoldPointerType === 'touch' && skipHoldTimer", source)
+                self.assertIn("event.type === 'pointerleave' && longPressPointerType === 'touch' && longPressTimer", source)
+                hover = re.search(r"\.exerciseTracker \.skipExerciseButton:hover[^{}]*\{([^}]*)\}", expected_css).group(1)
+                self.assertIn("background-color:", hover)
+                self.assertNotRegex(hover, r"(?<!-)background:")
+
+    def test_active_exercise_switch_decision_is_shared_across_all_days(self) -> None:
+        for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
+            source = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.name):
+                self.assertIn("const resolveActiveExerciseBeforeStart = nextItem =>", source)
+                self.assertIn("resolveActiveExerciseBeforeStart(item);", source)
+                self.assertIn("Las series completadas se conservan.", source)
+                self.assertIn("timing.seriesStartedAt = 0;", source)
+                self.assertIn("if (markBusy) state[previous.pendingKey] = true;", source)
+                self.assertIn("window.gymratikSyncOccupiedCard?.", source)
+                self.assertIn("skipExerciseButton.classList.add('is-holding'); void skipExerciseButton.offsetWidth; requestAnimationFrame(() => skipExerciseButton.style.setProperty('--hold-progress', '100%'));", source)
+                self.assertIn("startSeriesButton.classList.add('is-holding');\n      void startSeriesButton.offsetWidth;\n      requestAnimationFrame(() => startSeriesButton.style.setProperty('--hold-progress', '100%'));", source)
+                self.assertIn("const setPerformanceLoadMode = isWarmup =>", source)
+                self.assertIn("item.setPerformanceLoadMode = setPerformanceLoadMode;", source)
+                self.assertIn("loadLabelText.dataset.loadMode = nextMode ? 'approximation' : 'normal';", source)
+
     def test_saved_load_is_restored_and_completed_exercise_inputs_are_locked(self) -> None:
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             source = path.read_text(encoding="utf-8")
@@ -1280,10 +1341,12 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("exerciseHistoryBest.textContent =", source)
                 self.assertIn("item.tracker.append(performancePanel)", source)
                 self.assertIn("item.tracker.querySelector('.exerciseTrackerHead')?.after(display)", source)
-                self.assertIn("entries.push({ key: `set-${index + 1}`, label: `S${index + 1} · ${details}`, value: formatElapsed(duration), kind: 'set', seriesIndex: index + 1 })", source)
+                self.assertIn("entries.push({ key: `set-${index + 1}`, label: `S${index + 1} · ${details}`, value, kind: active ? 'active-set' : 'set', seriesIndex: index + 1, setStatus });", source)
                 self.assertNotIn("exerciseSetPills", source)
                 self.assertNotIn("Series de la sesión", source)
                 self.assertIn("seriesIndex: index + 1", source)
+                self.assertIn("item.seriesKeys.forEach((seriesKey, index) =>", source)
+                self.assertIn("chip.dataset.setStatus = entry.setStatus", source)
                 self.assertIn("chip.dataset.seriesIndex = String(entry.seriesIndex)", source)
                 for series_index in range(1, 6):
                     self.assertIn(f'data-series-index="{series_index}"', source)
@@ -1338,7 +1401,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
     def test_e2e_uses_shared_exercise_gif_class_for_all_four_routines(self) -> None:
         source = (ROOT / "scripts" / "e2e_routine_activity_check.py").read_text(encoding="utf-8")
         self.assertIn('cards.locator("img.routineExerciseGif")', source)
-        self.assertIn('expected_exercise_gifs = {1: 7, 2: 7, 3: 7, 4: 7}[day_number]', source)
+        self.assertIn('expected_exercise_media = {1: 7, 2: 7, 3: 7, 4: 7}[day_number]', source)
         self.assertIn('expected = 7', source)
         self.assertIn('article.card svg animateMotion', source)
         self.assertIn('absoluteTop - window.innerHeight - 120', source)
@@ -1573,14 +1636,20 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
     def test_motivation_quotes_alternate_credited_featured_and_original_across_days(self) -> None:
         bank_path = ROOT / "data" / "rutinas_autocontenidas" / "frases_fitness" / "fitness_quotes.json"
         compact = compact_payload()
-        self.assertEqual(compact["count"], len(EDITORIAL_QUOTES) + 3)
-        self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), 2)
+        self.assertEqual(compact["count"], len(EDITORIAL_QUOTES) + len(BODYBUILDER_QUOTES))
+        self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), len(BODYBUILDER_QUOTES) + 1)
         self.assertTrue(all(len(quote["quoteEs"]) <= 220 for quote in compact["quotes"]))
         self.assertNotIn("Jerry Ferrara", {quote["author"] for quote in compact["quotes"]})
         editorial = [quote for quote in compact["quotes"] if quote["author"] == "Gymratik"]
         self.assertEqual([quote["quoteEs"] for quote in editorial], list(EDITORIAL_QUOTES))
+        self.assertTrue(all(quote["quoteType"] == "original" for quote in editorial))
         self.assertTrue(all("fuerza" in quote["authorContext"].lower() or "entrenamiento" in quote["authorContext"].lower() for quote in editorial))
         self.assertTrue(all("portrait" not in quote and "sourceUrl" not in quote for quote in editorial))
+        bodybuilders = [quote for quote in compact["quotes"] if quote["quoteType"] == "bodybuilder"]
+        self.assertEqual({quote["author"] for quote in bodybuilders}, {quote["author"] for quote in BODYBUILDER_QUOTES})
+        self.assertEqual(len(bodybuilders), 7)
+        self.assertTrue(all(quote["quoteOriginal"] and quote["sourceUrl"].startswith("https://") for quote in bodybuilders))
+        self.assertTrue(all("traducción al español" in quote["authorContext"].lower() for quote in bodybuilders))
         runtime_js = bank_path.with_suffix(".js")
         runtime = runtime_js.read_text(encoding="utf-8")
         runtime_payload = json.loads(runtime.removeprefix("window.fitnessQuotesData = ").removesuffix(";\n"))
@@ -1589,7 +1658,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         self.assertNotIn("Sólo soy un tipo de temporada", runtime)
         portrait_root = bank_path.parent
         arnold = [quote for quote in compact["quotes"] if quote["author"] == "Arnold Schwarzenegger"]
-        self.assertEqual(len(arnold), 3)
+        self.assertEqual(len(arnold), 1)
         self.assertTrue(all((portrait_root / quote["portrait"]).is_file() for quote in arnold))
         self.assertTrue(all(quote["sourceUrl"].startswith("https://www.schwarzenegger.com/") for quote in arnold))
         self.assertTrue(all(quote["photoCredit"].endswith("CC BY 4.0") for quote in arnold))
@@ -1602,12 +1671,15 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("const fitnessQuotePayload = window.fitnessQuotesData || {};", source)
                 self.assertIn("const motivationKey = 'gymratik-motivation-rotation-v1';", source)
                 self.assertIn("const featuredQuoteIndexes = motivationalQuotes.flatMap", source)
-                self.assertIn("quote.quoteLink && quote.author !== 'Gymratik'", source)
+                self.assertIn("quote.quoteLink && quote.quoteType === 'bodybuilder'", source)
                 self.assertIn("const originalQuoteIndexes = motivationalQuotes.flatMap", source)
+                self.assertIn("quote.quoteType !== 'bodybuilder'", source)
                 self.assertIn("gymratik-motivation-category-v1", source)
                 self.assertIn("lastMotivationCategory !== 'featured'", source)
                 self.assertIn("const selectionPool = eligiblePool.length ? eligiblePool", source)
                 self.assertNotIn("motivationIndex = (motivationIndex + 1)", source)
+                self.assertIn("CITA DE CULTURISTA", source)
+                self.assertIn("FRASE ORIGINAL · GYMRATIK", source)
                 self.assertIn("window.fitnessQuotesData?.quotes?.length", source)
                 self.assertTrue(
                     "photoCreditEl.textContent = phrase.photoLine" in source,
@@ -1677,22 +1749,40 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         entry = next(item for item in manifest["entries"] if item["repo_id"] == "smith-rdl-v2")
         self.assertIn("PESO MUERTO RUMANO EN SMITH", source)
         self.assertIn('data-history-exercise-id="day4-smith-rdl-v2"', source)
-        self.assertIn("const exerciseId = item.historyExerciseId || String(item.index + 1);", source)
+        timer_entries_start = source.index("const renderTimerEntries =")
+        timer_entries = source[timer_entries_start : timer_entries_start + 900]
+        self.assertIn("const exerciseId = String(item.index + 1);", timer_entries)
         self.assertIn("const historyExerciseId = item.historyExerciseId || String(item.index + 1);", source)
         self.assertIn("record.exerciseId === (item.historyExerciseId || String(item.index + 1))", source)
-        self.assertIn("smith-rdl-v2.gif", source)
+        self.assertIn("smith-rdl-v2.svg", source)
+        self.assertIn("ANIMACIÓN VECTORIAL · CICLO COMPLETO", source)
+        self.assertIn("/frame-3.svg", source)
+        self.assertIn("/frame-2.svg", source)
         self.assertIn("Lleva la cadera atrás", source)
         self.assertIn("barra cerca del cuerpo", source)
         self.assertIn("máquina Smith · barra guiada y seguros", source)
         self.assertNotIn("PESO MUERTO EN MÁQUINA", source)
         self.assertNotIn("0578-GUT8I22", source)
-        motion = (ROOT / entry["published"]["gif"]).resolve()
-        with Image.open(motion) as gif:
-            self.assertEqual(entry["gif"]["frames"], gif.n_frames)
-        self.assertEqual(entry["equipment_identity_status"], "GENERIC_SMITH_SCHEMATIC")
-        for key in ("gif", "start", "final", "machine_reference"):
+        motion = (ROOT / entry["published"]["animation"]).resolve()
+        animation = ET.parse(motion).getroot()
+        self.assertEqual(entry["animation"]["format"], "svg")
+        self.assertEqual(entry["animation"]["poses"], 3)
+        self.assertEqual(len(animation.findall("{http://www.w3.org/2000/svg}g")), 3)
+        self.assertIn("@media(prefers-reduced-motion:reduce)", motion.read_text(encoding="utf-8"))
+        self.assertEqual(entry["equipment_identity_status"], "GENERIC_SMITH_MACHINE_PATTERN")
+        self.assertEqual(entry["license"], "CC BY-SA 4.0")
+        self.assertEqual(entry["attribution"], "Ilustración de Bryl Lim; animación compuesta por Gymratik a partir de sus tres poses.")
+        for key in ("animation", "start", "final", "machine_reference"):
             asset = (ROOT / entry["published"][key]).resolve()
             self.assertTrue(asset.is_file(), f"Falta medio del peso muerto rumano: {asset}")
+        source_frames = [ROOT / f"data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift/frame-{index}.svg" for index in (1, 2, 3)]
+        self.assertTrue(all(frame.is_file() and ET.parse(frame).getroot().attrib.get("viewBox") == "0 0 512 512" for frame in source_frames))
+        generated_card = build_day4_card(DAY4_EXERCISES[1], 1)
+        self.assertIn('data-media-mode="ANIMATED_SVG"', generated_card)
+        self.assertIn("/frame-3.svg", generated_card)
+        self.assertIn("/frame-2.svg", generated_card)
+        self.assertIn("smith-rdl-v2.svg", generated_card)
+        self.assertNotIn("smith-rdl-v2.gif", generated_card)
 
     def test_all_routines_expose_access_to_homepage(self) -> None:
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
@@ -1951,9 +2041,9 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
             source = path.read_text(encoding="utf-8")
             with self.subTest(routine=path.name):
                 self.assertIn("Number.isInteger(reps) && reps >= 1 && reps <= 100", source)
-                self.assertIn("Number.isInteger(repsValue) && repsValue >= 1 && repsValue <= 100", source)
+                self.assertIn("Number.isInteger(recordReps) && recordReps >= 1 && recordReps <= 100", source)
         builder = (ROOT / "scripts" / "standardize_muscle_visuals.py").read_text(encoding="utf-8")
-        self.assertIn("Number.isInteger(repsValue) && repsValue >= 1 && repsValue <= 100", builder)
+        self.assertIn("Number.isInteger(recordReps) && recordReps >= 1 && recordReps <= 100", builder)
 
 
 if __name__ == "__main__":

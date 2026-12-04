@@ -1250,10 +1250,6 @@ def apply() -> list[str]:
             # El peso muerto cambió de barra libre a Smith: separa su historial
             # del identificador numérico que antes pertenecía al movimiento previo.
             updated = updated.replace(
-                "const exerciseId = String(item.index + 1);",
-                "const exerciseId = item.historyExerciseId || String(item.index + 1);",
-            )
-            updated = updated.replace(
                 "const historyExerciseId = String(item.index + 1);",
                 "const historyExerciseId = item.historyExerciseId || String(item.index + 1);",
             )
