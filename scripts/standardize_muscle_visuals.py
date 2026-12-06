@@ -996,14 +996,22 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     return root.warmup;
   };
   const warmupPreparationRemaining = () => Math.max(0, warmupPreparationEndsAt - Date.now());
+  const WARMUP_CARDIO_MIN_MS = 16 * 60 * 1000;
+  const warmupCardioRemaining = (warmup = getWarmupTiming(), now = Date.now()) =>
+    Math.max(0, WARMUP_CARDIO_MIN_MS - Math.max(0, now - (Number(warmup.cardioStartedAt) || now)));
   const renderWarmupTiming = () => {
     if (!warmupTracker) return;
     const warmup = getWarmupTiming();
     const preparing = warmup.phase === 'preparing';
     const now = Date.now();
+    const cardioRemaining = warmup.phase === 'cardio' ? warmupCardioRemaining(warmup, now) : 0;
+    const cardioLocked = warmup.phase === 'cardio' && cardioRemaining > 0;
     const segment = (start, end) => start ? formatElapsed((end || now) - start) : '—';
     const phaseLabels = { idle: 'Pendiente', preparing: 'Preparación', cardio: 'Cardio', mobility: 'Movilidad', done: 'Completado' };
-    const phaseText = preparing ? `Preparación · ${formatElapsed(warmupPreparationRemaining())}` : phaseLabels[warmup.phase] || phaseLabels.idle;
+    const phaseText = preparing ? `Preparación · ${formatElapsed(warmupPreparationRemaining())}`
+      : cardioLocked ? `Cardio moderado · mínimo en ${formatCountdown(cardioRemaining)}`
+      : warmup.phase === 'cardio' ? 'Cardio mínimo completado · movilidad disponible'
+      : phaseLabels[warmup.phase] || phaseLabels.idle;
     if (warmupProgress) {
       const completedPhases = warmup.phase === 'done' ? 2 : warmup.phase === 'mobility' ? 1 : 0;
       const progressState = completedPhases === 2 ? 'full' : completedPhases > 0 ? 'filling' : 'empty';
@@ -1022,9 +1030,10 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     if (warmupPhaseEl) warmupPhaseEl.textContent = phaseText;
     if (warmupActionButton) {
       warmupActionButton.dataset.phase = warmup.phase;
-      warmupActionButton.disabled = preparing || warmup.phase === 'done';
+      warmupActionButton.disabled = preparing || cardioLocked || warmup.phase === 'done';
       warmupActionButton.textContent = preparing ? `⏳ Preparación · ${formatCountdown(warmupPreparationRemaining())}`
         : warmup.phase === 'idle' ? '▶ Iniciar calentamiento'
+        : cardioLocked ? `⏳ Cardio mínimo · ${formatCountdown(cardioRemaining)}`
         : warmup.phase === 'cardio' ? '→ Pasar a movilidad'
         : warmup.phase === 'mobility' ? '✓ Finalizar calentamiento'
         : '✓ Calentamiento completo';
@@ -1170,6 +1179,7 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     const warmup = getWarmupTiming();
     if (warmup.phase === 'idle') { startWarmupPreparation(); return; }
     if (warmup.phase === 'cardio') {
+      if (warmupCardioRemaining(warmup) > 0) return;
       const timestamp = Date.now();
       warmup.phase = 'mobility';
       playFeedback('mobility');
@@ -3204,11 +3214,102 @@ def standardize_routine_context_disclosure(source: str) -> str:
     return source
 
 
+def standardize_warmup_cardio_minimum(source: str) -> str:
+    """Require 16 minutes of moderate cardio and show the resulting warm-up minimum."""
+    replacements = (
+        (
+            "  const warmupPreparationRemaining = () => Math.max(0, warmupPreparationEndsAt - Date.now());",
+            "  const warmupPreparationRemaining = () => Math.max(0, warmupPreparationEndsAt - Date.now());\n"
+            "  const WARMUP_CARDIO_MIN_MS = 16 * 60 * 1000;\n"
+            "  const warmupCardioRemaining = (warmup = getWarmupTiming(), now = Date.now()) =>\n"
+            "    Math.max(0, WARMUP_CARDIO_MIN_MS - Math.max(0, now - (Number(warmup.cardioStartedAt) || now)));",
+        ),
+        (
+            "    const now = Date.now();\n"
+            "    const segment = (start, end) => start ? formatElapsed((end || now) - start) : '—';\n"
+            "    const phaseLabels = { idle: 'Pendiente', preparing: 'Preparación', cardio: 'Cardio', mobility: 'Movilidad', done: 'Completado' };\n"
+            "    const phaseText = preparing ? `Preparación · ${formatElapsed(warmupPreparationRemaining())}` : phaseLabels[warmup.phase] || phaseLabels.idle;",
+            "    const now = Date.now();\n"
+            "    const cardioRemaining = warmup.phase === 'cardio' ? warmupCardioRemaining(warmup, now) : 0;\n"
+            "    const cardioLocked = warmup.phase === 'cardio' && cardioRemaining > 0;\n"
+            "    const segment = (start, end) => start ? formatElapsed((end || now) - start) : '—';\n"
+            "    const phaseLabels = { idle: 'Pendiente', preparing: 'Preparación', cardio: 'Cardio', mobility: 'Movilidad', done: 'Completado' };\n"
+            "    const phaseText = preparing ? `Preparación · ${formatElapsed(warmupPreparationRemaining())}`\n"
+            "      : cardioLocked ? `Cardio moderado · mínimo en ${formatCountdown(cardioRemaining)}`\n"
+            "      : warmup.phase === 'cardio' ? 'Cardio mínimo completado · movilidad disponible'\n"
+            "      : phaseLabels[warmup.phase] || phaseLabels.idle;",
+        ),
+        (
+            "      warmupActionButton.disabled = preparing || warmup.phase === 'done';\n"
+            "      warmupActionButton.textContent = preparing ? `⏳ Preparación · ${formatCountdown(warmupPreparationRemaining())}`\n"
+            "        : warmup.phase === 'idle' ? '▶ Iniciar calentamiento'\n"
+            "        : warmup.phase === 'cardio' ? '→ Pasar a movilidad'\n"
+            "        : warmup.phase === 'mobility' ? '✓ Finalizar calentamiento'\n"
+            "        : '✓ Calentamiento completo';",
+            "      warmupActionButton.disabled = preparing || cardioLocked || warmup.phase === 'done';\n"
+            "      warmupActionButton.textContent = preparing ? `⏳ Preparación · ${formatCountdown(warmupPreparationRemaining())}`\n"
+            "        : warmup.phase === 'idle' ? '▶ Iniciar calentamiento'\n"
+            "        : cardioLocked ? `⏳ Cardio mínimo · ${formatCountdown(cardioRemaining)}`\n"
+            "        : warmup.phase === 'cardio' ? '→ Pasar a movilidad'\n"
+            "        : warmup.phase === 'mobility' ? '✓ Finalizar calentamiento'\n"
+            "        : '✓ Calentamiento completo';",
+        ),
+        (
+            "    if (warmup.phase === 'cardio') {\n"
+            "      const timestamp = Date.now();\n"
+            "      warmup.phase = 'mobility';",
+            "    if (warmup.phase === 'cardio') {\n"
+            "      if (warmupCardioRemaining(warmup) > 0) return;\n"
+            "      const timestamp = Date.now();\n"
+            "      warmup.phase = 'mobility';",
+        ),
+        (
+            "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor; el mismo botón inicia, avanza y finaliza el calentamiento.",
+            "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor. Completa al menos 16 minutos de cardio; el botón permanecerá bloqueado hasta entonces. El mismo botón inicia el calentamiento y finaliza después de ambas fases.",
+        ),
+    )
+    for old, new in replacements:
+        if new in source:
+            continue
+        if old not in source:
+            raise ValueError("No se pudo actualizar el contrato de cardio mínimo de 16 minutos")
+        source = source.replace(old, new, 1)
+
+    warmup_match = re.search(r'<section class="warmupGuide".*?</section>', source, flags=re.S)
+    if not warmup_match:
+        raise ValueError("No se encontró la sección de calentamiento para calcular su duración mínima")
+    routine_title = re.search(r'<h1>DÍA\s+([1-4])\b', source, flags=re.I)
+    if not routine_title:
+        raise ValueError("No se pudo identificar el día para calcular el calentamiento mínimo")
+    warmup_minimum = {"1": 17, "2": 19, "3": 18, "4": 19}[routine_title.group(1)]
+    section = warmup_match.group(0)
+    section, heading_count = re.subn(
+        r'(<h2 id="warmup-title">.*?<strong class="timeCue">)(?:8–13 min|≥\d+ min)(</strong>.*?</h2>)',
+        lambda match: f"{match.group(1)}≥{warmup_minimum} min{match.group(2)}",
+        section,
+        count=1,
+        flags=re.S,
+    )
+    if not heading_count and f"≥{warmup_minimum} min" not in section:
+        raise ValueError("No se pudo sincronizar el tiempo mínimo de cardio más movilidad")
+    section, cardio_count = re.subn(
+        r'(<div class="warmupIndex">01 · CARDIO</div>.*?<strong class="timeCue">)(?:5–8 min|16 min)(</strong>)',
+        r"\g<1>16 min mínimo\2",
+        section,
+        count=1,
+        flags=re.S,
+    )
+    if not cardio_count and "16 min mínimo" not in section:
+        raise ValueError("No se pudo sincronizar el mínimo de 16 minutos en la tarjeta de cardio")
+    return source[:warmup_match.start()] + section + source[warmup_match.end():]
+
+
 def standardize_muscle_visuals(source: str) -> str:
     source = standardize_routine_context_disclosure(source)
     source = standardize_technique_guidance(source)
     source = standardize_technique_accordion(source)
     source = standardize_quote_portrait_loading(source)
+    source = standardize_warmup_cardio_minimum(source)
     source = source.replace(
         "if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; }",
         "if (seriesIndex + 1 < item.seriesKeys.length) timing.restStartedAt = timestamp; else { timing.restStartedAt = 0; timing.endedAt = timestamp; const nextExercise = exerciseItems.find(entry => !snapshot(entry).complete); root.interExerciseRest = nextExercise ? { startedAt: timestamp, minMs: getRestRecommendation(item).minMs, fromExerciseIndex: item.index } : null; }",

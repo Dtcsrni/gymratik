@@ -888,6 +888,27 @@ def advance_test_clock(page, duration_ms: int) -> None:
         page.clock.run_for(duration_ms)
 
 
+def complete_cardio_minimum(page, warmup, routine_name: str) -> None:
+    """Verify early transition is rejected and the 16-minute boundary unlocks mobility."""
+    if warmup.get_attribute("data-phase") != "cardio" or not warmup.is_disabled():
+        raise AssertionError(f"{routine_name}: cardio debe mantener bloqueado el avance antes de 16 minutos")
+    warmup.dispatch_event("click")
+    if warmup.get_attribute("data-phase") != "cardio":
+        raise AssertionError(f"{routine_name}: un clic sintético avanzó antes del mínimo de cardio")
+    advance_test_clock(page, 15 * 60 * 1000)
+    if not warmup.is_disabled():
+        raise AssertionError(f"{routine_name}: el avance se habilitó antes de 16 minutos")
+    advance_test_clock(page, 60 * 1000)
+    if warmup.is_disabled():
+        raise AssertionError(f"{routine_name}: el avance siguió bloqueado al completar 16 minutos")
+    click_control(warmup)
+    if warmup.get_attribute("data-phase") != "mobility":
+        raise AssertionError(f"{routine_name}: no se pudo pasar a movilidad al completar 16 minutos")
+    click_control(warmup)
+    if warmup.get_attribute("data-phase") != "done":
+        raise AssertionError(f"{routine_name}: no se pudo finalizar el calentamiento tras cardio y movilidad")
+
+
 def validate_missing_performance_confirmation(browser, name: str) -> dict[str, bool]:
     """Verifica cancelar y aceptar el registro explícito sin repeticiones ni carga."""
     context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
@@ -906,8 +927,7 @@ def validate_missing_performance_confirmation(browser, name: str) -> dict[str, b
     warmup = page.locator("#warmupAction")
     click_control(warmup)
     advance_test_clock(page, 16_000)
-    click_control(warmup)
-    click_control(warmup)
+    complete_cardio_minimum(page, warmup, name)
     card = page.locator("article.card[data-exercise-index]").first
     button = card.locator(".completeSetButton")
     select_valid_performance(card)
@@ -2380,8 +2400,7 @@ def validate_every_effective_series(browser, name: str, sex: str) -> dict:
             advance_test_clock(page, 16_000)
             if warmup.get_attribute("data-phase") != "cardio":
                 raise AssertionError(f"{name}: calentamiento no pasó a cardio antes del ejercicio {exercise_index + 1}")
-            click_control(warmup)
-            click_control(warmup)
+            complete_cardio_minimum(page, warmup, name)
             if warmup.get_attribute("data-phase") != "done":
                 raise AssertionError(f"{name}: calentamiento no concluyó antes del ejercicio {exercise_index + 1}")
             advance_test_clock(page, 2_600)
@@ -2986,8 +3005,7 @@ def validate_responsive_layout(browser) -> dict:
                 warmup.scroll_into_view_if_needed()
                 click_control(warmup)
                 advance_test_clock(page, 16_000)
-                click_control(warmup)
-                click_control(warmup)
+                complete_cardio_minimum(page, warmup, name)
                 button = page.locator("article.card[data-exercise-index]").first.locator(".completeSetButton")
                 button.scroll_into_view_if_needed()
                 first_card = page.locator("article.card[data-exercise-index]").first

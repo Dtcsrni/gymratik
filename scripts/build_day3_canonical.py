@@ -191,8 +191,13 @@ def build_warmup(template: str) -> str:
         '<section class="warmupGuide"',
         {
             'data-fix="day1-warmup-guide"': 'data-fix="day3-warmup-guide"',
-            "17–19 min": "18–20 min",
-            "16–17 min": "16 min",
+            "Antes de los ejercicios": "Cardio y movilidad · antes de pesas",
+            "Calentamiento ·": "Cardio + movilidad ·",
+            "si baja tu rendimiento de fuerza, termina el cardio después de las pesas.": "mantén un ritmo que no te fatigue ni altere la técnica de las pesas.",
+            "≥17 min": "≥18 min",
+            "6–10 min": "≥18 min",
+            "16–17 min": "16 min mínimo",
+            "5–8 min": "16 min mínimo",
             "1–2 min": "2 min",
             "prepara espalda, hombros y codos": "prepara hombros, escápulas y codos",
             "Jalón al pecho": "Press de pecho",
@@ -200,11 +205,11 @@ def build_warmup(template: str) -> str:
             "al tirar": "al empujar",
         },
     )
-    section = section.replace("95–115 min", "5–8 min")
+    section = section.replace("95–115 min", "16 min mínimo")
     heading = re.search(r'<h2 id="warmup-title">.*?</h2>', section, re.S)
     if heading is None:
         raise ValueError("No se encontró el encabezado del calentamiento del Día 3")
-    fixed_heading = heading.group(0).replace("5–8 min", "8–13 min")
+    fixed_heading = heading.group(0).replace("6–10 min", "≥18 min")
     section = section[: heading.start()] + fixed_heading + section[heading.end() :]
     return section
 
@@ -385,13 +390,16 @@ def main() -> None:
             "Día 1": "Día 3",
             "Tren superior A · espalda y bíceps": "Tren superior B · pecho y hombros",
             "Tirón · espalda y bíceps": "Empuje · pecho, hombros y tríceps",
+            "Espalda + bíceps": "Pecho + hombros + tríceps",
+            "Incluye deltoides posterior, bíceps y 3 series de press de pecho complementario": "Incluye trabajo directo de pecho, hombros y tríceps",
+            "Con trabajo complementario de deltoides posterior y curl sentado de bíceps": "Incluye trabajo directo de pecho, hombros y tríceps",
             "90–115 min": "90–115 min",
             "75–95 min": "83–98 min",
-            "60 s–2.5 min": "60–180 s",
+            "1.75–3.5 min": "1.25–3.5 min",
         },
     )
     gamification = build_section(template, '<section class="sessionGamification"', {"0/23": "0/22", "23 series": "22 series", "0/20": "0/22", "20 series": "22 series"})
-    prep = build_section(template, '<section class="prep">', {"16–17 min": "16 min", "3 + 1": "3 + 2", "Jalón: series + calentamiento": "Press: aproximación"})
+    prep = build_section(template, '<section class="prep">', {"16–17 min": "16 min mínimo", "5–8 min": "16 min mínimo", "1–2 min": "2 min", "3 + 1": "3 + 2", "Jalón: series + calentamiento": "Press: aproximación"})
     dashboard = build_section(
         template,
         '<section class="sessionDashboard">',
@@ -403,8 +411,11 @@ def main() -> None:
             "4 + 4 + 3 + 3 + 3 + 3 series": "4 + 3 + 3 + 3 + 3 + 3 + 3 series",
             "Tren superior A · espalda y bíceps": "Tren superior B · pecho y hombros",
             "Tirón · espalda y bíceps": "Empuje · pecho, hombros y tríceps",
+            "Espalda + bíceps": "Pecho + hombros + tríceps",
+            "Incluye deltoides posterior, bíceps y 3 series de press de pecho complementario": "Incluye trabajo directo de pecho, hombros y tríceps",
+            "Con trabajo complementario de deltoides posterior y curl sentado de bíceps": "Incluye trabajo directo de pecho, hombros y tríceps",
             "Con trabajo complementario de deltoides posterior y pecho": "Con volumen directo para pecho, hombros y tríceps",
-            "De 60 s a 2.5 min según el ejercicio": "De 60 s a 3 min según el ejercicio",
+            "De 1.75 a 3.5 min según el ejercicio": "De 1.25 a 3.5 min según el ejercicio",
         },
     )
     note = build_section(

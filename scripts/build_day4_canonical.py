@@ -174,7 +174,7 @@ def build_card(item: dict[str, object], index: int) -> str:
         motion_image = "../medios_publicados/ejercicios-compartido/videos/smith-rdl-v2.svg"
         media_mode = "ANIMATED_SVG"
         motion_title = "ANIMACIÓN VECTORIAL · CICLO COMPLETO"
-        motion_alt = f"{title} · animación SVG de tres posiciones en máquina Smith"
+        motion_alt = f"{title} · animación SVG esquemática de tres posiciones en máquina Smith"
         motion_caption = "SVG local · posición de pie, bisagra y regreso controlado"
         motion_fallback = "Animación no disponible; se conservan las imágenes de inicio y final."
     else:
@@ -189,7 +189,7 @@ def build_card(item: dict[str, object], index: int) -> str:
         motion_fallback = "GIF no disponible; se conserva la referencia estática."
     poster_image = start_image
     artwork_credit = (
-        '<a class="exerciseArtworkCredit" href="https://bryllim.github.io/workout-guide/exercises/smith-machine-romanian-deadlift/" target="_blank" rel="noopener noreferrer">Ilustración: Bryl Lim · CC BY-SA 4.0</a>'
+        '<a class="exerciseArtworkCredit" href="https://bryllim.github.io/workout-guide/exercises/smith-machine-romanian-deadlift/" target="_blank" rel="noopener noreferrer">Imágenes estáticas: Bryl Lim · CC BY-SA 4.0</a> · <a class="exerciseArtworkCredit" href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener noreferrer">Mallas musculares: Écorché · CC BY-SA 4.0</a>'
         if is_smith_rdl else ""
     )
     next_button = (
@@ -232,10 +232,10 @@ def main() -> None:
 .phaseRow .day4StaticFrame{object-fit:contain!important;background:#fff!important}.gifProof{margin-top:12px;padding:10px 12px;border:1px solid rgba(45,97,121,.55);border-radius:14px;background:rgba(12,24,34,.68)}.gifProofTitle{font-size:12px;font-weight:900;letter-spacing:.6px;color:#72D4F0;margin-bottom:7px}.gifPreview{max-width:240px;margin:0 auto;aspect-ratio:1/1}.gifPreview img.day4ExerciseGif{object-fit:contain!important}.gifProof .videoProof{margin-top:7px!important}@media(max-width:700px){.gifPreview{max-width:220px}}
 </style></head>''', 1)
     quick_rules = build_section(template, '<section class="footer quickRules"', {"espalda y bíceps": "pierna y cadera", "tirones": "series", "remo": "recorrido", "Jalón": "Prensa", "1–2 s al tirar": "1–2 s al empujar", "al tirar": "al empujar", "Si cae la postura": "Si pierdes la postura o el control"})
-    summary = build_section(template, '<section class="routineSummary"', {"7 ejercicios · 23 series efectivas": "7 ejercicios · 22 series efectivas", "6 ejercicios · 20 series efectivas": "7 ejercicios · 22 series efectivas", "Día 1": "Día 4", "Tren superior A · espalda y bíceps": "Pierna posterior y core", "Tirón · espalda y bíceps": "Pierna y core · cadera y estabilidad", "90–115 min": "90–115 min", "75–95 min": "75–90 min", "60 s–2.5 min": "60 s–3 min"})
+    summary = build_section(template, '<section class="routineSummary"', {"7 ejercicios · 23 series efectivas": "7 ejercicios · 22 series efectivas", "6 ejercicios · 20 series efectivas": "7 ejercicios · 22 series efectivas", "Día 1": "Día 4", "Tren superior A · espalda y bíceps": "Pierna posterior y core", "Tirón · espalda y bíceps": "Pierna y core · cadera y estabilidad", "Espalda + bíceps": "Pierna posterior + core", "90–115 min": "90–115 min", "75–95 min": "75–90 min", "1.75–3.5 min": "1.25–3.5 min"})
     gamification = build_section(template, '<section class="sessionGamification"', {"0/23": "0/22", "23 series": "22 series"})
-    prep = build_section(template, '<section class="prep">', {"16–17 min": "8–10 min", "3 + 1": "3 + 1", "Jalón: series + calentamiento": "Prensa: series + aproximación"})
-    dashboard = build_section(template, '<section class="sessionDashboard">', {"90–115 min": "90–115 min", "23 series efectivas": "22 series efectivas", "20 series efectivas": "22 series efectivas", "4 + 4 + 3 + 3 + 3 + 3 + 3 series": "3 + 3 + 4 + 3 + 3 + 3 + 3 series", "4 + 4 + 3 + 3 + 3 + 3 series": "3 + 3 + 4 + 3 + 3 + 3 + 3 series", "Tren superior A · espalda y bíceps": "Pierna posterior y core", "Tirón · espalda y bíceps": "Pierna y core · cadera y estabilidad", "Con trabajo complementario de deltoides posterior y pecho": "Con trabajo distribuido entre rodilla, cadera, pantorrilla y core", "De 60 s a 2.5 min según el ejercicio": "De 60 s a 3 min según el ejercicio"})
+    prep = build_section(template, '<section class="prep">', {"16–17 min": "16 min mínimo", "5–8 min": "16 min mínimo", "1–2 min": "3–5 min", "3 + 1": "3 + 1", "Jalón: series + calentamiento": "Prensa: series + aproximación"})
+    dashboard = build_section(template, '<section class="sessionDashboard">', {"90–115 min": "90–115 min", "23 series efectivas": "22 series efectivas", "20 series efectivas": "22 series efectivas", "4 + 4 + 3 + 3 + 3 + 3 + 3 series": "3 + 3 + 4 + 3 + 3 + 3 + 3 series", "4 + 4 + 3 + 3 + 3 + 3 series": "3 + 3 + 4 + 3 + 3 + 3 + 3 series", "Tren superior A · espalda y bíceps": "Pierna posterior y core", "Tirón · espalda y bíceps": "Pierna y core · cadera y estabilidad", "Espalda + bíceps": "Pierna posterior + core", "Incluye deltoides posterior, bíceps y 3 series de press de pecho complementario": "Incluye trabajo de cadera, pantorrilla y core", "Con trabajo complementario de deltoides posterior y pecho": "Con trabajo distribuido entre rodilla, cadera, pantorrilla y core", "De 1.75 a 3.5 min según el ejercicio": "De 1.25 a 3.5 min según el ejercicio"})
     note = build_section(template, '<section class="note notePanel"', {"Puntos clave de la sesión": "Puntos clave del Día 4", "La serie de aproximación prepara el movimiento y no cuenta como efectiva.": "Las series de aproximación preparan el movimiento y no cuentan como efectivas.", "RIR 2–3 al inicio y 1–2 al final": "RIR 1–3, manteniendo técnica y rango controlados", "Si cae la postura": "Si pierdes la postura o el control"})
     cards = "\n".join(build_card(item, index) for index, item in enumerate(EXERCISES))
     overlays = replace_all(between(template, '<section class="sessionCompletionPanel"', "</aside>"), {"0/7 ejercicios · 0/23 series": "0/7 ejercicios · 0/22 series", "0/6 ejercicios · 0/20 series": "0/7 ejercicios · 0/22 series", "23 pendientes": "22 pendientes", "0 pendientes": "22 pendientes"})

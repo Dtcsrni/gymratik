@@ -1,31 +1,38 @@
 # Día 3 · Pecho + hombro + tríceps · contenido y maquetación
 
+**Actualización documental:** 2026-12-06; v4 bloquea el avance desde cardio hasta cumplir 16 minutos y conserva las claves e historial de las series.
+
 ## Estado y objetivo
 
 La rutina canónica se genera en `canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html` desde la plantilla visual del Día 1. Presenta una sesión de tren superior con prioridad en pecho, trabajo específico de hombro y dos posiciones de trabajo para tríceps.
 
-La prescripción vigente es de `7` ejercicios y `22` series efectivas: `4 + 3 + 3 + 3 + 3 + 3 + 3`. Las series de aproximación no se contabilizan.
+La prescripción vigente en el HTML v4 es de `7` ejercicios y `22` series efectivas: `4 + 3 + 3 + 3 + 3 + 3 + 3`. El rango actual es 8–12 repeticiones en todas las tarjetas; las series de aproximación no se contabilizan. Cotejo del 2026-12-06.
 
 ## Prescripción
 
 | # | Ejercicio | Series | Repeticiones | Descanso |
 |---:|---|---:|---:|---:|
-| 1 | Press de pecho sentado en máquina | 4 | 6–10 | 2–3 min |
-| 2 | Press inclinado convergente en máquina | 3 | 8–12 | 2–3 min |
-| 3 | Pec deck / contractor de pecho | 3 | 10–15 | 90–120 s |
-| 4 | Press de hombro en máquina | 3 | 8–12 | 2 min |
-| 5 | Elevación lateral en máquina | 3 | 10–15 | 60–90 s |
-| 6 | Jalón de tríceps en polea | 3 | 8–12 | 75–90 s |
-| 7 | Extensión de tríceps sobre cabeza con cuerda | 3 | 10–15 | 75–90 s |
+| 1 | Press de pecho sentado en máquina | 4 | 8–12 | 2.5–3.5 min |
+| 2 | Press inclinado convergente en máquina | 3 | 8–12 | 2.5–3.5 min |
+| 3 | Pec deck / contractor de pecho | 3 | 8–12 | 1.75–2.25 min |
+| 4 | Press de hombro en máquina | 3 | 8–12 | 2.25–2.75 min |
+| 5 | Elevación lateral en máquina | 3 | 8–12 | 1.25–1.75 min |
+| 6 | Jalón de tríceps en polea | 3 | 8–12 | 1.5–1.75 min |
+| 7 | Extensión de tríceps sobre cabeza con cuerda | 3 | 8–12 | 1.5–1.75 min |
 
-La suma es `4 + 3 + 3 + 3 + 3 + 3 + 3 = 22` series efectivas. Se mantiene RIR `1–2` como objetivo operativo y se reduce la carga si se pierde apoyo, alineación o control.
+La suma es `4 + 3 + 3 + 3 + 3 + 3 + 3 = 22` series efectivas. La regla visible es RIR `2–3` al inicio en compuestos, `1–2` en las últimas series y `1–2` en aislamientos. Se reduce la carga si se pierde apoyo, alineación o control.
+
+## Criterio científico aplicado
+
+El [position stand del ACSM 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/) sintetiza 137 revisiones en adultos sanos y respalda el entrenamiento progresivo con series múltiples y volumen suficiente para hipertrofia. [Pelland et al. 2026](https://pubmed.ncbi.nlm.nih.gov/41343037/) estima rendimientos decrecientes al aumentar series y recomienda contabilizar también las contribuciones indirectas. La selección de press horizontal, press inclinado, aducción horizontal, press de hombro, elevación lateral y extensiones de codo representa cobertura funcional; no demuestra superioridad de estas máquinas.
+
+El rango 8–12 y los descansos configurados son decisiones operativas, no óptimos universales. El metaanálisis de [Refalo et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36334240/) no halló superioridad clara del fallo momentáneo. La evidencia sobre intervalos de descanso de [Singer et al. 2024](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/full) es limitada e incierta; se alarga la pausa si cae el rendimiento o la técnica.
 
 ## Preparación y duración
 
-- Cardio moderado: `16 min`, con intensidad conversacional.
-- Movilidad y activación de hombros: `2 min`.
+- Cardio moderado: `16 min mínimo`; movilidad y activación de hombros: `2 min`. La preparación dura `≥18 min`. Mantén el esfuerzo moderado y conserva la técnica en las series de fuerza.
 - Series de aproximación del primer press: `2` progresivas; no son series efectivas.
-- Duración estimada: `83–98 min`; es una estimación operativa, no una medición individual.
+- Duración: el dashboard HTML muestra `90–115 min`. Es una estimación no medida; la ficha no conserva una fórmula reproducible.
 
 ## Medios y límites de evidencia
 

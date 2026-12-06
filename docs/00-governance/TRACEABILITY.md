@@ -45,7 +45,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-TRN-013 | RISK-004 | SDD-001 | TST-TRN-013 | Partial |
 | FUN-TRN-014 | RISK-004 | SDD-001 | TST-TRN-014 | Partial |
 | FUN-TRN-015 | RISK-004 | SDD-001 | TST-CAN-005 | Partial |
-| FUN-TRN-016 | RISK-004, RISK-014 | SDD-001 | TST-CAN-006 | Verified (local synthetic; physical/public pending) |
+| FUN-TRN-016 | RISK-004, RISK-014 | SDD-001 | TST-CAN-006 | Partial (cardio timing unit verified; browser E2E pending) |
 | FUN-TRN-017 | RISK-004, RISK-014 | SDD-003 | TST-MED-007, E2E de rutinas | Verified (local synthetic; physical/public pending) |
 | FUN-TRN-018 | RISK-004 | SDD-001 | TST-CAN-008, TST-PRO-017, TST-UX-001 | Verified (4-day synthetic E2E; physical device pending) |
 | FUN-TRN-019 | RISK-004 | SDD-001 | TST-CAN-009, TST-UX-001 | Implemented (local static; browser interaction pending) |

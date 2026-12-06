@@ -1,42 +1,45 @@
 # Día 2 · Pierna + Glúteo · contenido y maquetación
 
+**Actualización documental:** 2026-12-06; v4 bloquea el avance desde cardio hasta cumplir 16 minutos y conserva las claves e historial de las series.
+
 ## Estado y objetivo
 
-La versión canónica es `canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html`. Su objetivo es presentar una sesión de tren inferior para un adulto sano con prioridad práctica en máquinas, 20 series efectivas, instrucciones visuales y progresión reproducible.
+La versión canónica es `canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html`. Su objetivo es presentar una sesión de tren inferior para un adulto sano con prioridad práctica en máquinas, 23 series efectivas, instrucciones visuales y progresión reproducible. Esta ficha describe el contenido HTML v4 visible el 2026-12-06.
 
 La prioridad de máquinas es una restricción y preferencia de diseño: favorece estabilidad, disponibilidad y registro de carga. El hip thrust se presenta en máquina, de acuerdo con la referencia de equipo y la secuencia de fases de la fuente local. No se presenta la selección como superioridad fisiológica universal frente al peso libre.
 
-La maquetación hereda directamente la plantilla canónica vigente del Día 1: cabecera de sesión, guía rápida, calentamiento visual, seguimiento del calentamiento, resumen de sesión, progreso de las 20 series, tarjetas de ejercicio, reglas de ejecución y reinicio de sesión. El builder toma el HTML del Día 1 como `TEMPLATE` para evitar una segunda plantilla divergente.
+La maquetación hereda directamente la plantilla canónica vigente del Día 1: cabecera de sesión, guía rápida, calentamiento visual, seguimiento del calentamiento, resumen de sesión, progreso de las 23 series, tarjetas de ejercicio, reglas de ejecución y reinicio de sesión. El builder toma el HTML del Día 1 como `TEMPLATE` para evitar una segunda plantilla divergente.
 
 ## Prescripción aprobada
 
 | # | Ejercicio | Series | Repeticiones | Descanso | Función principal |
 |---:|---|---:|---:|---:|---|
-| 1 | Hack squat | 3 | 6–8 | 3 min | Sentadilla guiada; cuádriceps y glúteo |
-| 2 | Hip thrust en máquina | 3 | 6–10 | 2.5–3 min | Extensión de cadera; glúteo mayor |
-| 3 | Prensa de piernas | 3 | 8–12 | 2–3 min | Extensión de rodilla y cadera |
-| 4 | Curl femoral en máquina | 4 | 8–12 | 2 min | Flexión de rodilla; isquiosurales |
-| 5 | Extensión de piernas | 3 | 10–15 | 90–120 s | Extensión de rodilla; cuádriceps |
-| 6 | Pantorrillas de pie | 4 | 8–12 | 90–120 s | Flexión plantar; gastrocnemio y sóleo |
+| 1 | Hack squat | 3 | 8–12 | 3.25–3.75 min | Sentadilla guiada; cuádriceps, con glúteos como sinergistas |
+| 2 | Hip thrust en máquina | 3 | 8–12 | 2.75–3.25 min | Extensión de cadera; glúteo mayor |
+| 3 | Prensa de piernas | 3 | 8–12 | 2.5–3.5 min | Extensión de rodilla y cadera |
+| 4 | Curl femoral sentado en máquina | 4 | 8–12 | 2.25–2.75 min | Flexión de rodilla; isquiosurales |
+| 5 | Extensión de piernas | 4 | 8–12 | 1.75–2.25 min | Extensión de rodilla; cuádriceps |
+| 6 | Pantorrillas de pie | 3 | 8–12 | 1.75–2.25 min | Flexión plantar; gastrocnemio y sóleo |
+| 7 | Abducción de cadera sentada | 3 | 8–12 | 1.25–1.75 min | Abductores; glúteo medio como objetivo regional |
 
-La suma es `3 + 3 + 3 + 4 + 3 + 4 = 20` series efectivas. Las series de aproximación no se contabilizan. El cuarto set se asigna al curl femoral para mejorar la cobertura directa de isquiosurales sin añadir otra serie pesada a hack squat o prensa.
+La suma es `3 + 3 + 3 + 4 + 4 + 3 + 3 = 23` series efectivas. Las series de aproximación no se contabilizan.
 
 ## Criterio científico aplicado
 
-- La revisión de posición de **ACSM 2026** sintetiza 137 revisiones y respalda que el entrenamiento de resistencia mejora la hipertrofia; el volumen mayor suele ayudar con rendimientos decrecientes, el rango completo es útil y no hay un efecto consistente del tipo de equipo sobre la hipertrofia.
-- La metarregresión de **Pelland et al. 2026** respalda una relación positiva entre volumen y masa muscular, con rendimientos decrecientes; las series indirectas deben contarse con cautela.
-- La revisión de **Robinson et al. 2024** indica que la hipertrofia tiende a aumentar al terminar más cerca del fallo, pero no convierte el fallo momentáneo en requisito. Por eso se usa RIR 2–3 al inicio y RIR 1–2 al final o en aislamientos.
-- La revisión de **Singer et al. 2024** sugiere una pequeña ventaja de descansos mayores de 60 s y no detecta una ventaja apreciable al superar aproximadamente 90 s de forma general; los compuestos pesados conservan descansos más largos para proteger el rendimiento.
-- La revisión de **Nunes et al. 2021** no encontró diferencia consistente de hipertrofia por orden, pero el ejercicio prioritario se coloca primero para proteger el rendimiento agudo.
+- **ACSM 2026** sintetiza 137 revisiones en adultos sanos y respalda que el entrenamiento de resistencia mejora hipertrofia; un volumen mayor puede ayudar, con rendimientos decrecientes. No prueba que esta selección exacta sea superior.
+- **Pelland et al. 2026** encontró una relación positiva entre volumen y tamaño muscular con rendimientos decrecientes; las series indirectas importan para el cálculo semanal.
+- El rango de `8–12` repeticiones y las series múltiples son opciones plausibles para hipertrofia, pero no se presentan como el único rango eficaz ni como dosis individual óptima.
+- La regla de RIR 2–3 en compuestos al inicio y 1–2 al final/aislamientos evita exigir fallo sistemático. El metaanálisis de **Refalo et al. 2023** no encontró superioridad clara del fallo momentáneo.
+- La revisión de **Singer et al. 2024** incluyó pocos estudios y las estimaciones son inciertas; los descansos configurados son márgenes operativos que se amplían si cae el rendimiento, no óptimos universales.
 
-Fuentes primarias de síntesis: [ACSM 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/), [Pelland et al. 2026](https://pubmed.ncbi.nlm.nih.gov/41343037/), [Robinson et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38970765/), [Singer et al. 2024](https://pubmed.ncbi.nlm.nih.gov/39205815/) y [Nunes et al. 2021](https://pubmed.ncbi.nlm.nih.gov/32077380/).
+Fuentes: [ACSM 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/), [Pelland et al. 2026](https://pubmed.ncbi.nlm.nih.gov/41343037/), [Refalo et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36334240/), [Singer et al. 2024](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/full) y [Heidel et al. 2022](https://pubmed.ncbi.nlm.nih.gov/34609100/).
 
 ## Calentamiento y duración
 
-- Cardio suave: `5–8 min`, intensidad conversacional.
+- Cardio moderado: `16 min mínimo` por sesión; podrás hablar en frases, pero no cantar. Mantén el esfuerzo moderado y elige una máquina que no fatigue las piernas antes de las series.
 - Movilidad dinámica: `3–5 min`, cadera, rodilla y tobillo, sin dolor ni rebotes.
 - Aproximación: `2–3 series` progresivas antes del primer ejercicio pesado; no son series efectivas.
-- Duración operativa: `65–85 min` como estimación, calculada a partir de 8–13 min de preparación, aproximadamente 49–59 min de trabajo y descansos, y 8–13 min de transiciones/ajustes. Es una estimación, no una medición individual.
+- Preparación: cardio (`≥16 min`) más movilidad (`3–5 min`) suma `≥19 min`. El dashboard del HTML muestra `90–115 min`; sigue siendo una estimación no medida y puede subestimar la sesión tras aumentar el cardio.
 
 ## Reglas de progresión y seguridad
 
@@ -44,20 +47,20 @@ Completa el extremo alto del rango en todas las series con técnica estable y RI
 
 ## Medios y límites de evidencia
 
-La salida canónica actual ofrece cinco parejas estáticas Inicio/Final y una guía estática de tres pasos para el hip thrust. Las seis tarjetas declaran `data-media-mode="STATIC_ONLY"`; no integran los GIF candidatos de ejercicio que aparecen en el manifiesto histórico. El hip thrust conserva una referencia visual de máquina y una liga opcional a la demostración oficial `CORRECT FORM`; la tarjeta no promete un GIF local. La guía indica apoyo de espalda y cabeza, pies firmes, ajuste del rodillo y flexión/extensión controlada. No se muestra el panel `INCORRECT FORM`.
+La salida canónica actual tiene siete tarjetas: cinco parejas estáticas Inicio/Final, una guía estática de tres pasos para el hip thrust y una tarjeta de abducción con pareja estática más GIF local. Las tarjetas 1–6 declaran `data-media-mode="STATIC_ONLY"`; la tarjeta 7 declara `GIF`. El hip thrust conserva una referencia visual de máquina y una liga opcional a la demostración oficial `CORRECT FORM`; no promete un GIF local. La guía indica apoyo de espalda y cabeza, pies firmes, ajuste del rodillo y flexión/extensión controlada. No se muestra el panel `INCORRECT FORM`.
 
 Los GIFs de ejercicio registrados en `evidencia/dia2_media_manifest.json` son candidatos históricos y no forman parte del render canónico. El calentamiento tiene su propio visor GIF, separado de las tarjetas. La auditoría visual del 9 de octubre verificó las cinco parejas y la guía de hip thrust; la secuencia está en [la evidencia visual](../../docs/05-quality/evidence/routine-phase-pairs-2026-10-09.jpg).
 
-El visor de calentamiento conserva sus GIF y miniaturas estáticas. La E2E valida la preferencia de movimiento reducido para todos los GIF de técnica existentes en los Días 3 y 4, además de las pausas y reanudaciones del visor de calentamiento. La procedencia individual de algunas imágenes embebidas permanece pendiente.
+El visor de calentamiento conserva sus GIF y miniaturas estáticas. La revisión visual registrada cubre las cinco parejas y la guía de hip thrust; la pareja y el GIF de la séptima tarjeta se deben revisar con el mismo criterio. La procedencia individual de algunas imágenes embebidas permanece pendiente.
 
 ## Criterios de aceptación
 
-- El encabezado y dashboard muestran exactamente `20 series efectivas`.
-- Las métricas de tarjetas muestran `3, 3, 3, 4, 3, 4` series.
+- El encabezado y dashboard muestran exactamente `7 ejercicios · 23 series efectivas`.
+- Las métricas de tarjetas muestran `3, 3, 3, 4, 4, 3, 3` series.
 - La cabecera, guía rápida, calentamiento, resumen, tarjetas y cierre siguen la jerarquía del Día 1.
 - El seguimiento del calentamiento y el progreso de sesión están presentes y conservan los identificadores funcionales del template (`warmupTracker`, `sessionGamification`, `resetSession`).
 - El hip thrust se identifica como ejercicio en máquina; su referencia de equipo y guía no mezclan imágenes de barra.
-- Las seis tarjetas declaran `STATIC_ONLY`, tienen cinco parejas Inicio/Final y un caso `hipThrustGuide` de tres pasos.
-- Ningún GIF de ejercicio se carga desde estas tarjetas; los GIF del calentamiento se documentan y validan por separado.
+- Las tarjetas 1–6 declaran `STATIC_ONLY`; la tarjeta 7 declara `GIF`. Se conservan cinco parejas Inicio/Final, la guía `hipThrustGuide` de tres pasos y la pareja/GIF de abducción.
+- La revisión visual del 9 de octubre cubre las cinco parejas y la guía del hip thrust; registrar una revisión visual de la pareja y el GIF de la tarjeta 7 antes de afirmar cobertura completa. Los GIF del calentamiento se documentan y validan por separado.
 - La ficha conserva alternativas, RIR, progresión, señales de detención y límites de evidencia.
 - Se ejecuta `python scripts/validate_repository.py` y se revisa el render en escritorio y móvil.

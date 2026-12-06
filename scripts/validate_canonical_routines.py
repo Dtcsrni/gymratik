@@ -259,8 +259,8 @@ def validate_path(path: Path) -> list[str]:
         if not re.search(r"\b8\s*[–-]\s*12(?:\s+por\s+lado)?\s+repeticiones\b", reps, re.I):
             errors.append(f"{path}: ejercicio {index} repeticiones esperadas=8–12 observadas={reps!r}")
 
-    if 'data-routine-content-version="3"' not in source:
-        errors.append(f"{path}: falta data-routine-content-version=3")
+    if 'data-routine-content-version="4"' not in source:
+        errors.append(f"{path}: falta data-routine-content-version=4")
     if path.name == "Rutina_Dia_4_Pierna_Equilibrio_V1.html" and "PESO MUERTO RUMANO EN SMITH" not in source:
         errors.append(f"{path}: el ejercicio de bisagra debe usar Smith")
 

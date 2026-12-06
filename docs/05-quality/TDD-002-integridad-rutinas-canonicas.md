@@ -1,8 +1,8 @@
 # TDD-002 — Integridad semántica de rutinas canónicas
 
-**Estado:** `Verified (local synthetic; physical/public pending)`
-**Versión:** `0.6`
-**Fecha de verificación:** `2026-10-28`
+**Estado:** `Partial (cardio timing unit verified; browser E2E pending; physical/public pending)`
+**Versión:** `0.7`
+**Fecha de verificación:** `2026-12-06`
 **Diseño asociado:** [SDD-001](../03-architecture/SDD-001-rutina-canonica-versionado.md)
 
 ## 1. Objetivo
@@ -16,12 +16,12 @@ totales falsos.
 
 | Día | Archivo | Contrato declarado |
 |---|---|---|
-| 1 | `data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html` | 7 ejercicios; 23 series; `4 + 4 + 3 + 3 + 3 + 3 + 3` (contenido v3) |
-| 2 | `data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html` | 7 ejercicios; 23 series; `3 + 3 + 3 + 4 + 4 + 3 + 3` (contenido v3) |
-| 3 | `data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html` | 7 ejercicios; 22 series; `4 + 3 + 3 + 3 + 3 + 3 + 3` (contenido v3) |
-| 4 | `data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html` | 7 ejercicios; 22 series; `3 + 3 + 4 + 3 + 3 + 3 + 3` (contenido v3, parte de la rotación) |
+| 1 | `data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html` | 7 ejercicios; 23 series; `4 + 4 + 3 + 3 + 3 + 3 + 3` (contenido v4) |
+| 2 | `data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html` | 7 ejercicios; 23 series; `3 + 3 + 3 + 4 + 4 + 3 + 3` (contenido v4) |
+| 3 | `data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html` | 7 ejercicios; 22 series; `4 + 3 + 3 + 3 + 3 + 3 + 3` (contenido v4) |
+| 4 | `data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html` | 7 ejercicios; 22 series; `3 + 3 + 4 + 3 + 3 + 3 + 3` (contenido v4, parte de la rotación) |
 
-El contrato del plan v3 debe mantenerse explícito: todo cambio de distribución,
+El contrato del plan v4 debe mantenerse explícito: todo cambio de distribución,
 equipo o rango requiere actualizar SRS, SDD-001, salida y trazabilidad en el mismo cambio.
 
 ## 3. Casos de prueba
@@ -84,11 +84,11 @@ contenedor de tarjetas, los índices de tarjeta y el footer de acciones.
 **Resultado esperado:** las cuatro salidas tienen la misma estructura de página y
 solo difieren en prescripción, contenido visual y contrato específico del día.
 
-### TST-CAN-006 — Prescripción y equipo
+### TST-CAN-006 — Prescripción, calentamiento y equipo
 
-**Preparación:** validar cada tarjeta de las cuatro salidas canónicas v3.
+**Preparación:** validar cada tarjeta de las cuatro salidas canónicas v4.
 
-**Comprobaciones:** las cuatro rutinas suman 90 series por ciclo; ninguna rutina supera 7 ejercicios; cada ejercicio tiene al menos 3 series y declara 8–12 repeticiones; Día 4 usa peso muerto rumano en Smith; el HTML declara `data-routine-content-version="3"`. La portada rota por los cuatro días y permite continuar una sesión activa. El E2E funcional ejecuta cada serie efectiva. Las cargas del selector son orientativas hasta identificar el modelo físico exacto.
+**Comprobaciones:** las cuatro rutinas suman 90 series por ciclo; ninguna rutina supera 7 ejercicios; cada ejercicio tiene al menos 3 series y declara 8–12 repeticiones; cada calentamiento bloquea movilidad antes de 16 minutos de cardio y conserva su marca al reabrir; Día 4 usa peso muerto rumano en Smith; el HTML declara `data-routine-content-version="4"`. La portada rota por los cuatro días y permite continuar una sesión activa. El E2E funcional ejecuta cada serie efectiva. Las cargas del selector son orientativas hasta identificar el modelo físico exacto.
 
 ### TST-CAN-007 — Contador de ejercicios en estado de sesión
 

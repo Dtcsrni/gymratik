@@ -34,6 +34,7 @@ from standardize_muscle_visuals import (  # noqa: E402
     standardize_technique_accordion,
     standardize_technique_guidance,
     TECHNIQUE_CUES,
+    standardize_warmup_cardio_minimum,
     standardize_visual_language,
     standardize_warmup_single_viewers,
 )
@@ -241,6 +242,10 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
         self.assertIn("renderSessionRecap 2 veces", errors[0])
 
     def test_all_days_have_realistic_warmup_and_cardio_durations(self) -> None:
+        expected_minimums = {"Rutina_Dia_1_Espalda_Biceps_V1.html": "≥17 min",
+                             "Rutina_Dia_2_Pierna_Gluteo_V1.html": "≥19 min",
+                             "Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "≥18 min",
+                             "Rutina_Dia_4_Pierna_Equilibrio_V1.html": "≥19 min"}
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             source = path.read_text(encoding="utf-8")
             warmup = re.search(r'<section class="warmupGuide".*?</section>', source, re.S)
@@ -250,9 +255,37 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
             cardio = re.search(r'<div class="warmupIndex">01 · CARDIO</div>.*?</article>', section, re.S)
             self.assertIsNotNone(heading, path.name)
             self.assertIsNotNone(cardio, path.name)
-            self.assertIn("8–13 min", heading.group(0))
-            self.assertIn("5–8 min", cardio.group(0))
+            self.assertIn(expected_minimums[path.name], heading.group(0))
+            self.assertIn("16 min mínimo", cardio.group(0))
             self.assertNotRegex(section, r"95–115 min", path.name)
+
+    def test_cardio_gate_counts_sixteen_minutes_and_guards_transition(self) -> None:
+        source_path = ROOT / "scripts" / "standardize_muscle_visuals.py"
+        source = source_path.read_text(encoding="utf-8")
+        start = source.index("  const WARMUP_CARDIO_MIN_MS = 16 * 60 * 1000;")
+        end = source.index("  const renderWarmupTiming = () =>", start)
+        helper = source[start:end]
+        script = f"""const assert = require('node:assert/strict');
+const getWarmupTiming = () => ({{ cardioStartedAt: 0 }});
+{helper}
+const started = 5000;
+const warmup = {{ cardioStartedAt: started }};
+assert.equal(warmupCardioRemaining(warmup, started), 960000);
+assert.equal(warmupCardioRemaining(warmup, started + 15 * 60 * 1000), 60000);
+assert.equal(warmupCardioRemaining(warmup, started + 16 * 60 * 1000), 0);
+assert.equal(warmupCardioRemaining(warmup, started - 1), 960000);
+"""
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
+            page = path.read_text(encoding="utf-8")
+            with self.subTest(routine=path.name):
+                self.assertIn('data-routine-content-version="4"', page)
+                self.assertIn("warmupActionButton.disabled = preparing || cardioLocked || warmup.phase === 'done';", page)
+                self.assertIn("if (warmupCardioRemaining(warmup) > 0) return;", page)
+                self.assertIn("Completa al menos 16 minutos de cardio", page)
+                self.assertEqual(standardize_warmup_cardio_minimum(page), page)
 
     def test_weekly_reset_is_reachable_and_preserves_training_history(self) -> None:
         source = '''<html><head></head><body><aside class="floatingSessionSummary"><div class="summaryBody" id="summaryBody"><div class="summaryActivityStatus"></div><div class="summaryProgressTrack" id="summaryOverallProgress"></div><ul id="sessionSummaryList"></ul></div></aside><footer class="sessionFooter" aria-label="Acciones del día"><button type="button" id="resetSession">Reiniciar día</button></footer><script>const save = () => {\n    if (!window.GymratikInstallGate?.isInstalled()) return;\n  };\n  const migrateTimingState = () => {};\n  migrateTimingState(); const confirmed = window.confirm('¿Reiniciar el progreso de esta sesión? Se borrarán marcadores, pendientes y tiempos.');</script></body></html>'''

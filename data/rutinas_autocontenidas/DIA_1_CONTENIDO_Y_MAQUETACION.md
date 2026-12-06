@@ -5,6 +5,9 @@
 **Fecha:** 2026-09-12
 **Base visual:** `canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html`
 
+**Prescripción cotejada:** contenido HTML v4, estado visible el 2026-12-06.
+**Actualización documental:** 2026-12-06; v4 bloquea el avance desde cardio hasta cumplir 16 minutos y conserva las claves e historial de las series.
+
 ## Objetivo
 
 Documentar el contenido del Día 1 y la plantilla canónica reutilizable. La pantalla debe ser principalmente visual: el GIF o la secuencia de fotogramas explica el movimiento y el texto solo fija los puntos de decisión.
@@ -15,12 +18,12 @@ Documentar el contenido del Día 1 y la plantilla canónica reutilizable. La pan
 - **Enfoque:** tirón vertical, remos, deltoides posterior y bíceps.
 - **Perfil objetivo:** adulto sano de nivel intermedio, con margen de progresión hacia medio-avanzado.
 - **Supuesto:** sin dolor limitante ni lesión conocida; si existe, la selección y el rango deben individualizarse.
-- **Series efectivas:** `20`.
-- **Distribución:** `4 + 4 + 3 + 3 + 3 + 3 = 20 series`.
+- **Series efectivas:** `23`.
+- **Distribución:** `4 + 4 + 3 + 3 + 3 + 3 + 3 = 23 series`; el último ejercicio es press de pecho sentado.
 - **Esfuerzo orientativo:** `RIR` (repeticiones en reserva) 2–3 al inicio y 1–2 en las últimas series de los compuestos; aislamientos en `RIR 1–2`.
-- **Estado del material visual:** seis referencias locales mapeadas por patrón.
+- **Estado del material visual:** seis tarjetas usan parejas estáticas; la séptima, press de pecho, incluye GIF y requiere mantener su revisión separada.
 
-La serie de aproximación no forma parte de las 20 series efectivas.
+La serie de aproximación del jalón no forma parte de las 23 series efectivas.
 
 ## Contador de series
 
@@ -28,7 +31,7 @@ La ficha incluye un contador interactivo dentro de cada tarjeta, justo debajo de
 
 Cada serie marcada produce un pulso breve. Al completar todas las series del ejercicio aparece `✓ Completado` a la derecha, se ejecuta una celebración visual amplia y se muestra una flecha animada hacia el siguiente ejercicio; el último muestra `Sesión completada`. Las animaciones se desactivan con `prefers-reduced-motion`.
 
-Al completar los seis ejercicios aparece una celebración global, con un mensaje motivacional cambiante del catálogo local de entrenamiento de fuerza. Los hitos emiten tonos sintetizados mediante `Web Audio API`, con control para silenciarlos. La celebración global no se reproduce automáticamente al recargar una sesión ya completada.
+Al completar los siete ejercicios aparece una celebración global, con un mensaje motivacional cambiante del catálogo local de entrenamiento de fuerza. Los hitos emiten tonos sintetizados mediante `Web Audio API`, con control para silenciarlos. La celebración global no se reproduce automáticamente al recargar una sesión ya completada.
 
 La ficha incluye además un resumen flotante, plegable y compacto. Muestra ejercicios terminados, series realizadas, series pendientes por ejercicio y permite marcar `Máquina ocupada` cuando una serie queda pendiente por disponibilidad del equipo. Este estado también se conserva localmente. El contador de cada ejercicio usa una única acción secuencial (`Completar serie`), por lo que no permite saltar directamente a una serie posterior.
 
@@ -38,17 +41,17 @@ El banco conserva por registro el texto, autor y temas; `fitness_quotes.js` es l
 
 ## Criterio científico actualizado
 
-La prescripción se ajustó con síntesis recientes en adultos sanos. La revisión de posición de [ACSM 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/) integra 137 revisiones sistemáticas y respalda que el entrenamiento de resistencia mejora la hipertrofia, que un volumen semanal mayor suele ayudar con rendimientos decrecientes y que no hay una ventaja consistente de entrenar siempre al fallo ni de un tipo concreto de equipo. La meta-regresión de [Pelland et al. 2026](https://pubmed.ncbi.nlm.nih.gov/41343037/) también encuentra una relación positiva entre volumen e hipertrofia, con rendimientos decrecientes, y advierte que las series indirectas deben contabilizarse con cautela.
+Para adultos sanos, el position stand de [ACSM 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/) sintetiza 137 revisiones y reporta que el entrenamiento de resistencia mejora la hipertrofia. La metarregresión de [Pelland et al. 2026](https://pubmed.ncbi.nlm.nih.gov/41343037/) encuentra una relación positiva entre volumen y crecimiento, con rendimientos decrecientes, y distingue series directas e indirectas.
 
-Aplicación práctica para este día:
+Aplicación y límites para esta ficha:
 
-- Las `20` series son el volumen efectivo de esta sesión, no una garantía de volumen semanal óptimo. Para decidir si se añaden o retiran series hay que sumar el resto de la semana y contar el trabajo indirecto de bíceps, deltoides posterior y espalda.
-- Se evita el fallo sistemático. El objetivo es terminar normalmente con `RIR 2–3` en los primeros compuestos, `RIR 1–2` en las últimas series y acercarse más solo si la técnica permanece estable. La evidencia de [Robinson et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38970765/) favorece la cercanía al fallo para hipertrofia, pero la relación exacta es exploratoria y no justifica fallar en todas las series.
-- Se mantienen descansos de `2–2.5 min` en los tirones principales y de `1.5–2 min` en aislamientos. La revisión de [Singer et al. 2024](https://pubmed.ncbi.nlm.nih.gov/39205815/) sugiere una pequeña ventaja sobre descansos de hasta 60 s, sin diferencias apreciables al superar aproximadamente 90 s; por eso el descanso se amplía si cae el rendimiento.
-- El orden prioriza espalda antes de bíceps y pecho. El orden no parece cambiar por sí mismo la hipertrofia, pero colocar antes el objetivo prioritario protege el rendimiento de sus ejercicios; véase [Nunes et al. 2021](https://pubmed.ncbi.nlm.nih.gov/32077380/).
-- El cardio previo se conserva por el requisito de la sesión, pero debe ser moderado y con prueba del habla, no intervalos ni una prueba de rendimiento. Una revisión de entrenamiento concurrente no observó interferencia consistente sobre hipertrofia o fuerza máxima; la señal de posible interferencia se concentra más en fuerza explosiva y en demandas de tren inferior ([Schumann et al. 2022](https://pubmed.ncbi.nlm.nih.gov/34757594/)). Si el primer ejercicio pierde claramente rendimiento, se reduce la intensidad del cardio sin reducir su duración.
+- El día contiene `23` series efectivas; no equivale al volumen semanal de cada músculo. La frecuencia y el volumen semanal deben sumar los otros días y contabilizar las contribuciones secundarias con una convención explícita.
+- La selección actual cubre tirón vertical, remos, deltoides posterior, flexión de codo y tres series de press de pecho. Esta cobertura describe funciones de los ejercicios; no demuestra superioridad de esas variantes. La revisión de máquinas y pesos libres no encontró diferencias generales de hipertrofia ([Heidel et al. 2022](https://pubmed.ncbi.nlm.nih.gov/34609100/)).
+- La regla de RIR 2–3 al inicio en compuestos y 1–2 al final o en aislamientos evita exigir fallo sistemático. Una revisión de 15 estudios no halló superioridad clara del fallo momentáneo para hipertrofia ([Refalo et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36334240/)). RIR sigue siendo una estimación, no una medición exacta.
+- Los descansos HTML son `2.25–2.75 min` en los tres tirones, `1.75–2.25 min` en apertura inversa y curls, y `2.5–3.5 min` en el press de pecho. La revisión de [Singer et al. 2024](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/full) encontró evidencia limitada y estimaciones inciertas; estos valores son márgenes operativos, no óptimos universales.
+- Las cuatro fichas prescriben ahora `16 min mínimo` de cardio moderado por sesión. Son `≥48 min/semana` en los tres días base y `≥64 min` al completar el Día 4. La [OMS](https://www.who.int/publications/i/item/9789240015128) recomienda `150–300 min` moderados por semana; un metaanálisis de 116 ensayos y 6,880 adultos con sobrepeso u obesidad encontró que superar 150 min/semana podría ser necesario para reducciones clínicamente importantes de cintura y grasa corporal ([Jayedi et al. 2024](https://pubmed.ncbi.nlm.nih.gov/39724371/)). Por ello, 16 minutos por sesión apoyan el objetivo, pero no bastan por sí solos para alcanzar ese volumen. El cardio aumenta el gasto energético; la pérdida de peso depende de mantener un déficit energético mediante actividad y alimentación ([CDC](https://www.cdc.gov/healthy-weight-growth/physical-activity/)).
 
-**Supuesto y límite:** esta ficha representa una sesión, no el programa semanal completo. Sin conocer frecuencia, experiencia, recuperación y volumen de los demás días no es válido declarar que `20` series sea el óptimo individual.
+**Supuesto y límite:** el perfil objetivo de los documentos es adulto sano de nivel intermedio. No se conocen el calendario que seguirá la persona, su experiencia real, recuperación, dolor ni restricciones clínicas; no se declara que `23` sea un óptimo individual.
 
 ## Verificación de máquinas
 
@@ -62,12 +65,13 @@ Se revisó la correspondencia entre el patrón del ejercicio y la referencia vis
 | 4 | Apertura inversa en máquina | gym80 3025 Butterfly Reverse, vista frontal oficial, asiento y apoyo de pecho | Corregida; se reemplazó la imagen anterior de jalón por la referencia frontal oficial localizada |
 | 5 | Curl de bíceps en máquina | Máquina selectorizada con apoyo de brazos | Confirmada |
 | 6 | Curl de bíceps sentado en máquina | Máquina de palancas con respaldo, asas y agarre supino | Confirmada como referencia visual; no confirma el equipo instalado |
+| 7 | Press de pecho sentado en máquina | Empuñaduras independientes y respaldo | Tarjeta añadida en v3 con GIF; correspondencia y revisión visual pendientes en el inventario de esta ficha |
 
 Las referencias de los ejercicios 2–6 se conservan porque su configuración visible coincide con el patrón descrito. La identidad exacta del equipo del gimnasio requiere una fotografía directa de cada estación; las fuentes de fabricante/distribuidor documentan el modelo de referencia, no la instalación concreta del usuario. El ejercicio 6 usa `0575` y no repite el press `0577` reservado para el Día 3.
 
 ## Preparación
 
-- Cardio moderado: `16–17 min`.
+- Cardio moderado: `16 min mínimo`; movilidad y activación de hombros: `1–2 min`. El bloque previo a la fuerza dura `≥17 min`.
 - Movilidad dinámica y activación de hombros: `1–2 min`.
 - Calentamiento específico: `1 serie de aproximación` del primer jalón.
 - Ritmo de referencia: `1–2 s` en el esfuerzo y `2–3 s` en el regreso, sin rebotes.
@@ -82,7 +86,7 @@ Texto de apoyo:
 
 La ficha muestra dos pasos antes de las tarjetas de ejercicios, cada uno con un recurso visual y, cuando aplica, una miniatura de respaldo. La serie de aproximación permanece integrada en el checklist del primer ejercicio:
 
-1. **Cardio moderado:** `16–17 min`; elige elíptica, bicicleta estacionaria o caminadora inclinada a ritmo constante.
+1. **Cardio moderado:** `16 min mínimo`, en elíptica, bicicleta estacionaria o caminadora. Mantén una intensidad que permita hablar en frases, pero no cantar; evita intervalos. Mantén un esfuerzo moderado y elige una máquina que no fatigue las piernas antes de las series.
 2. **Movilidad y activación de hombros:** `1–2 min`; movimiento dinámico y controlado, sin bandas, pared ni equipo. Se muestran dos GIF reales y diferenciados: círculos de brazos y círculos de hombros de pie, ambos con recorrido lento y cómodo.
 
 Los GIF de los ejercicios y los dos GIF de movilidad se sirven desde archivos locales para evitar depender de URLs externas.
@@ -95,12 +99,13 @@ La ficha integra el tiempo total, el volumen y el rango de descansos en una band
 
 | # | Ejercicio | Función visual | Series | Repeticiones | Descanso |
 |---|---|---|---:|---:|---:|
-| 1 | Jalón al pecho | Tirón vertical; codos hacia abajo y atrás | 4 | 8–12 | 2–2.5 min |
-| 2 | Remo alto unilateral | Tirón unilateral con apoyo de pecho | 4 | 8–12 por lado | 2–2.5 min |
-| 3 | Remo horizontal en máquina | Remo horizontal con pecho apoyado | 3 | 8–12 | 2–2.5 min |
-| 4 | Apertura inversa en máquina | Deltoides posterior; brazos en arco horizontal | 3 | 12–20 | 1.5 min |
-| 5 | Curl de bíceps en máquina | Flexión de codo con brazo apoyado | 3 | 10–15 | 1.5–2 min |
-| 6 | Curl de bíceps sentado en máquina | Flexión de codo con espalda apoyada y agarre supino | 3 | 10–15 | 1.5–2 min |
+| 1 | Jalón al pecho | Tirón vertical; codos hacia abajo y atrás | 4 efectivas + 1 aproximación | 8–12 | 2.25–2.75 min |
+| 2 | Remo alto unilateral | Tirón unilateral con apoyo de pecho | 4 | 8–12 por lado | 2.25–2.75 min |
+| 3 | Remo horizontal en máquina | Remo horizontal con pecho apoyado | 3 | 8–12 | 2.25–2.75 min |
+| 4 | Apertura inversa en máquina | Deltoides posterior; brazos en arco horizontal | 3 | 8–12 | 1.75–2.25 min |
+| 5 | Curl de bíceps en máquina | Flexión de codo con brazo apoyado | 3 | 8–12 | 1.75–2.25 min |
+| 6 | Curl de bíceps sentado en máquina | Flexión de codo con espalda apoyada y agarre supino | 3 | 8–12 | 1.75–2.25 min |
+| 7 | Press de pecho sentado en máquina | Empuje horizontal; pectoral mayor | 3 | 8–12 | 2.5–3.5 min |
 
 Regla de progresión:
 
@@ -135,10 +140,12 @@ Referencia visual · timestamp
 
 Este inventario describe archivos de extracciones anteriores; no describe los
 medios mostrados actualmente por la PWA. En la salida canónica del 9 de octubre
-de 2026, los seis ejercicios usan una pareja estática Inicio/Final
-(`data-media-mode="STATIC_ONLY"`). Los GIF candidatos de este inventario no se
-insertan en esas tarjetas. El calentamiento conserva su visor GIF independiente.
-La revisión de las seis parejas está en la
+de 2026, las seis tarjetas originales usan una pareja estática Inicio/Final
+(`data-media-mode="STATIC_ONLY"`). El HTML v3 contiene una séptima tarjeta de
+press de pecho con GIF (`data-media-mode="GIF"`); su revisión no está incluida
+en la evidencia de las seis parejas. Los GIF candidatos de este inventario no
+se insertan en las seis tarjetas estáticas. El calentamiento conserva su visor
+GIF independiente. La revisión histórica de las seis parejas está en la
 [evidencia visual](../../docs/05-quality/evidence/routine-phase-pairs-2026-10-09.jpg).
 
 ### Inventario local preliminar de una extracción anterior
@@ -223,14 +230,15 @@ La tarjeta debe mostrar una referencia visual clara y un fallback estático cuan
 - **Carga:** termina normalmente con 1–3 repeticiones posibles sin perder la técnica.
 - **Progresión:** sube repeticiones dentro del rango y después aumenta ligeramente la carga.
 - **Control:** dolor articular agudo, hormigueo o pérdida clara de posición detienen la serie.
-- **Duración orientativa:** `17–19 min` de preparación + aproximadamente `45–60 min` de trabajo efectivo y descansos + transiciones; por eso `75–95 min` es un rango operativo, no una medición individual.
+- **Duración orientativa:** el dashboard HTML muestra `90–115 min`. Sigue siendo una estimación no medida y no se encontró una fórmula reproducible que la justifique.
 
 ## Criterios de aceptación
 
-- El resumen muestra exactamente `20 series efectivas`.
-- Cada tarjeta muestra 3 o 4 series y el rango de repeticiones correspondiente.
+- El resumen muestra exactamente `7 ejercicios · 23 series efectivas`.
+- Las tarjetas muestran `4, 4, 3, 3, 3, 3, 3` series efectivas; la aproximación del jalón no se suma.
+- La tabla de máquinas y medios contiene los siete ejercicios vigentes; el press de pecho conserva su revisión visual pendiente.
 - Cada ejercicio tiene GIF o secuencia estática de respaldo con procedencia trazable.
-- Cada tarjeta declara `data-media-mode="STATIC_ONLY"` mientras use su pareja estática; no muestra un rótulo que prometa un GIF inexistente.
+- Las tarjetas 1–6 declaran `data-media-mode="STATIC_ONLY"`; la tarjeta 7 declara `GIF`. La revisión histórica de seis parejas no acredita la séptima animación.
 - Ningún medio se presenta como real, exacto o clínicamente validado sin evidencia específica.
 - La composición sigue siendo legible en escritorio y móvil.
 - Se revisan correspondencia visual, integridad y SHA-256 antes de incrustar medios.
@@ -240,4 +248,4 @@ La tarjeta debe mostrar una referencia visual clara y un fallback estático cuan
 
 1. Confirmar derechos de redistribución antes de publicar medios de terceros.
 2. Verificar el render en la PWA instalada en el GT6 cuando ADB esté disponible; la cobertura local de navegador no sustituye esa comprobación.
-3. Recalcular la duración estimada si cambia la prescripción; `75–95 min` sigue siendo una estimación heredada, no una medición individual.
+3. Medir o recalcular la duración de sesión si se necesita precisión; el dashboard muestra `90–115 min` sin fórmula documentada ni medición individual.

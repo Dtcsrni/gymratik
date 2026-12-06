@@ -367,14 +367,42 @@ def main() -> None:
         )
     source = source.replace(
         'Calentamiento · <strong class="timeCue">95–115 min</strong>',
-        'Calentamiento · <strong class="timeCue">8–13 min</strong>',
+        'Calentamiento · <strong class="timeCue">≥17 min</strong>',
+        1,
+    )
+    source = source.replace(
+        'Calentamiento · <strong class="timeCue">6–10 min</strong>',
+        'Calentamiento · <strong class="timeCue">≥17 min</strong>',
         1,
     )
     source = source.replace(
         '<h3>Cardio moderado</h3><p><strong class="timeCue">95–115 min</strong>',
-        '<h3>Cardio moderado</h3><p><strong class="timeCue">5–8 min</strong>',
+        '<h3>Cardio moderado</h3><p><strong class="timeCue">16 min mínimo</strong>',
         1,
     )
+    source = source.replace(
+        '<h3>Cardio moderado</h3><p><strong class="timeCue">5–8 min</strong>',
+        '<h3>Cardio moderado</h3><p><strong class="timeCue">16 min mínimo</strong>',
+        1,
+    )
+    warmup_match = re.search(r'<section class="warmupGuide".*?</section>', source, flags=re.S)
+    if warmup_match is None:
+        raise RuntimeError("No se encontró la sección de cardio y movilidad del Día 1")
+    warmup = warmup_match.group(0)
+    warmup = warmup.replace("Antes de los ejercicios", "Cardio y movilidad · antes de pesas", 1)
+    warmup = re.sub(
+        r'(<h2 id="warmup-title">.*?</h2>)',
+        lambda match: match.group(1).replace("Calentamiento ·", "Cardio + movilidad ·", 1),
+        warmup,
+        count=1,
+        flags=re.S,
+    )
+    warmup = warmup.replace(
+        "si baja tu rendimiento de fuerza, termina el cardio después de las pesas.",
+        "mantén un ritmo que no te fatigue ni altere la técnica de las pesas.",
+        1,
+    )
+    source = source[: warmup_match.start()] + warmup + source[warmup_match.end() :]
     source = source.replace(' rep.</div>', ' repeticiones</div>')
     source = source.replace("'Ejercicio ' + (index + 1) + ' de 6'", "'Ejercicio ' + (index + 1) + ' de 7'", 1)
     source = source.replace(

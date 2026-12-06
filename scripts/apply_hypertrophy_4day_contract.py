@@ -1,4 +1,4 @@
-"""Aplica el plan de hipertrofia v3 sin mover las claves de progreso existentes.
+"""Aplica el plan de hipertrofia v4 sin mover las claves de progreso existentes.
 
 Los ejercicios añadidos ocupan índices vacíos. El cuarto día es opcional; los
 tres primeros conforman la rotación base. Los índices históricos se conservan.
@@ -226,7 +226,7 @@ def update_sections(source: str, day: int, count: int, distribution: tuple[int, 
     source = source.replace('Calentamiento · 90–115 min', 'Calentamiento · 8–10 min')
     source = re.sub(r'\b\d+ pendientes\b', f'{total} pendientes', source)
     source = re.sub(r'\b\d+/\d+ series\b', f'0/{total} series', source)
-    source = source.replace(' · v1 responsive', ' · rutina v3')
+    source = source.replace(' · v1 responsive', ' · rutina v4')
     headings = {
         1: {
             "DÍA 1 · TIRÓN: ESPALDA Y BÍCEPS": "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS",
@@ -253,10 +253,10 @@ def update_sections(source: str, day: int, count: int, distribution: tuple[int, 
         source = source.replace(old, new)
     source = source.replace("MÁQUINAS + IMPLEMENTOS · GUÍA VISUAL", "MÁQUINAS + SMITH · GUÍA VISUAL")
     page_titles = {
-        1: "Día 1 · Tren superior A: espalda y bíceps · rutina v3",
-        2: "Día 2 · Tren inferior A: cuádriceps y glúteos · rutina v3",
-        3: "Día 3 · Tren superior B: pecho y hombros · rutina v3",
-        4: "Día 4 · Pierna posterior y core · rutina v3",
+        1: "Día 1 · Tren superior A: espalda y bíceps · rutina v4",
+        2: "Día 2 · Tren inferior A: cuádriceps y glúteos · rutina v4",
+        3: "Día 3 · Tren superior B: pecho y hombros · rutina v4",
+        4: "Día 4 · Pierna posterior y core · rutina v4",
     }
     source = re.sub(r'<title>.*?</title>', f'<title>{page_titles[day]}</title>', source, count=1, flags=re.I | re.S)
     source = re.sub(r'(data-label=["\'])[^"\']*(Día\s+\d+)[^"\']*(["\'])', lambda m: f'{m.group(1)}{page_titles[day]}{m.group(3)}', source, count=1, flags=re.I)
@@ -265,7 +265,7 @@ def update_sections(source: str, day: int, count: int, distribution: tuple[int, 
     source = re.sub(
         r'(<html\b[^>]*)(>)',
         lambda m: re.sub(r'\sdata-(?:routine-content-version|routine-cover)=["\'][^"\']*["\']', '', m.group(1))
-        + f' data-routine-content-version="3" data-routine-cover="day{day}"' + m.group(2),
+        + f' data-routine-content-version="4" data-routine-cover="day{day}"' + m.group(2),
         source,
         count=1,
         flags=re.I,

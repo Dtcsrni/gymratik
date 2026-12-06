@@ -105,19 +105,19 @@ def build_warmup(template: str) -> str:
     return f'''<section class="warmupGuide" data-fix="day2-warmup-guide" aria-labelledby="warmup-title">
   <div class="warmupHead">
     <div>
-      <div class="warmupKicker"><span class="warmupKickerIcon"><svg aria-hidden="true" viewBox="0 0 64 64"><path d="M5 34h12l6-15 9 30 7-21 5 6h15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"></path></svg></span>ANTES DE LOS EJERCICIOS</div>
-      <h2 id="warmup-title">Calentamiento · <strong class="timeCue">8–13 min</strong></h2>
-      <p>Eleva la temperatura y prepara cadera, rodilla y tobillo sin fatigar la pierna antes de las series efectivas.</p>
+      <div class="warmupKicker"><span class="warmupKickerIcon"><svg aria-hidden="true" viewBox="0 0 64 64"><path d="M5 34h12l6-15 9 30 7-21 5 6h15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"></path></svg></span>CARDIO Y MOVILIDAD · ANTES DE PESAS</div>
+      <h2 id="warmup-title">Cardio + movilidad · <strong class="timeCue">≥19 min</strong></h2>
+      <p>Completa el cardio moderado y la movilidad antes de las pesas; mantén un ritmo que no te fatigue ni altere la técnica.</p>
     </div>
   </div>
   <div class="warmupSteps">
     <article class="warmupStep cardio">
-      <div class="warmupMedia warmupMediaStrip warmupTextStrip" role="list" aria-label="Opciones de cardio suave">
+      <div class="warmupMedia warmupMediaStrip warmupTextStrip" role="list" aria-label="Opciones de cardio moderado">
         <div class="warmupVisual warmupMotionCard" role="listitem"><img class="warmupMotionGif warmupGif" src="../medios_publicados/ejercicios-compartido/videos/2141-rjtuP6X.gif" alt="GIF de caminata en elíptica con movimiento continuo y ritmo suave" loading="lazy"/><img class="warmupFallback" src="../medios_publicados/ejercicios-compartido/images/2141-rjtuP6X.jpg" alt="" aria-hidden="true" hidden/><span class="warmupMediaLabel">ELÍPTICA</span></div>
         <div class="warmupVisual warmupMotionCard" role="listitem"><img class="warmupMotionGif warmupGif" src="../medios_publicados/ejercicios-compartido/videos/0798-a8VDgLw.gif" alt="GIF de pedaleo suave en bicicleta fija" loading="lazy"/><img class="warmupFallback" src="../medios_publicados/ejercicios-compartido/images/0798-a8VDgLw.jpg" alt="" aria-hidden="true" hidden/><span class="warmupMediaLabel">BICI</span></div>
         <div class="warmupVisual warmupMotionCard" role="listitem"><img class="warmupMotionGif warmupGif" src="../medios_publicados/ejercicios-compartido/videos/3666-rjiM4L3.gif" alt="GIF de caminata en caminadora inclinada a ritmo suave" loading="lazy"/><img class="warmupFallback" src="../medios_publicados/ejercicios-compartido/images/3666-rjiM4L3.jpg" alt="" aria-hidden="true" hidden/><span class="warmupMediaLabel">CAMINADORA</span></div>
       </div>
-      <div class="warmupCopy"><div class="warmupIndex">01 · CARDIO</div><h3>Cardio suave</h3><p><strong class="timeCue">5–8 min</strong> · elige una máquina y mantén un ritmo conversacional; evita intervalos y fatiga local antes del primer ejercicio.</p></div>
+      <div class="warmupCopy"><div class="warmupIndex">01 · CARDIO</div><h3>Cardio moderado</h3><p><strong class="timeCue">16 min mínimo</strong> · elige una máquina a intensidad moderada: podrás hablar en frases, pero no cantar. Evita intervalos y mantén la técnica en las pesas.</p></div>
     </article>
     <article class="warmupStep mobility">
       <div class="warmupMedia warmupMediaPair warmupMotionPair" role="list" aria-label="Movilidad dinámica de cadera, rodilla y tobillo sin equipo">
@@ -135,7 +135,7 @@ def build_warmup(template: str) -> str:
 def build_prep(day1_prep: str) -> str:
     prep = day1_prep
     replacements = {
-        "16–17 min": "5–8 min",
+        "5–8 min": "16 min mínimo",
         "Activación breve": "Movilidad dinámica",
         "1–2 min": "3–5 min",
         "3 + 1": "2–3 + 1",
@@ -151,9 +151,12 @@ def build_dashboard(day1_dashboard: str) -> str:
     replacements = {
         "75–95 min": "65–85 min",
         "Tirón · espalda y bíceps": "Pierna · cuádriceps y glúteos",
+        "Espalda + bíceps": "Cuádriceps + glúteos",
+        "Incluye deltoides posterior, bíceps y 3 series de press de pecho complementario": "Con trabajo específico de isquiosurales y pantorrilla",
+        "Con trabajo complementario de deltoides posterior y curl sentado de bíceps": "Con trabajo específico de isquiosurales y pantorrilla",
         "Con trabajo complementario de deltoides posterior y pecho": "Con trabajo específico de isquiosurales y pantorrilla",
         "4 + 4 + 3 + 3 + 3 + 3 series": "3 + 3 + 3 + 4 + 3 + 4 series",
-        "De 60 s a 2.5 min según el ejercicio": "De 90 s a 3 min según el ejercicio",
+        "De 1.75 a 3.5 min según el ejercicio": "De 1.25 a 3.75 min según el ejercicio",
     }
     for old, new in replacements.items():
         dashboard = dashboard.replace(old, new)
@@ -163,7 +166,7 @@ def build_dashboard(day1_dashboard: str) -> str:
 def build_summary(day1_summary: str) -> str:
     summary = day1_summary.replace("6 ejercicios · 20 series efectivas", "6 ejercicios · 20 series efectivas")
     summary = summary.replace("75–95 min", "65–85 min")
-    summary = summary.replace("60 s–2.5 min", "90 s–3 min")
+    summary = summary.replace("1.75–3.5 min", "1.25–3.75 min")
     summary = summary.replace("descanso según ejercicio", "descanso según ejercicio")
     return summary
 
@@ -534,6 +537,8 @@ def main() -> None:
     canonical = sanitize_canonical_metadata(standardize_muscle_visuals(head + body))
     OUTPUT.write_text(canonical, encoding="utf-8", newline="\n")
     apply_hypertrophy_contract()
+    canonical = OUTPUT.read_text(encoding="utf-8")
+    OUTPUT.write_text(canonical, encoding="utf-8", newline="\n")
     print(f"GENERATED {OUTPUT.relative_to(ROOT)} bytes={OUTPUT.stat().st_size}")
 
 

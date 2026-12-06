@@ -67,7 +67,7 @@ Para cada rutina canónica:
    muestran el mismo total y distribución.
 7. La última tarjeta no ofrece un índice siguiente; las anteriores apuntan a
    `exerciseIndex + 1`.
-11. El contenido v3 mantiene el `routineId` y las claves previas estables; los
+11. El contenido v4 mantiene el `routineId` y las claves previas estables; los
     ejercicios nuevos ocupan índices vacantes, sin reasignar registros anteriores.
 12. Los días base suman 21–24 series y el cuarto día es opcional. Cada rutina
     tiene hasta siete ejercicios, al menos 3 series por ejercicio y prescribe
@@ -120,17 +120,22 @@ tarjetas faltantes, footers alternativos o referencias obsoletas.
   sustituyen o quedan obsoletas; nunca debe reasignar silenciosamente una serie
   histórica a otro ejercicio.
 
-El atributo `data-routine-content-version="3"` identifica la prescripción v3;
+El atributo `data-routine-content-version="4"` identifica la prescripción v4;
 `routineId=dayN` y los índices/claves previos se conservan por compatibilidad con
 el progreso local. Los ejercicios nuevos se agregan en índices vacantes. El
 cuarto día no participa en la rotación base, pero una sesión opcional iniciada
 hoy conserva el flujo de continuación.
+La transición v3→v4 solo añade el bloqueo del calentamiento hasta completar
+16 min de cardio moderado. Reutiliza `cardioStartedAt`, ya persistido en v3;
+preserva series, rendimiento, sesiones activas e historial y no requiere
+reasignar claves ni convertir datos. La app mide tiempo transcurrido declarado
+desde esa marca; no valida actividad física con sensores.
 Las cargas base son orientativas y no representan topes físicos verificados sin
 marca/modelo de la máquina y sus incrementos.
 
 ## 7. Estado actual y discrepancias conocidas
 
-El contenido v3 declara 7/23, 7/23, 7/22 y 7/22 ejercicios/series,
+El contenido v4 declara 7/23, 7/23, 7/22 y 7/22 ejercicios/series,
 respectivamente. Los tres días base suman 68 series; el opcional eleva el máximo
 semanal a 90. El validador ejecutable constituye la fuente del resultado;
 los E2E previos de 2026-10-09 se conservan como evidencia histórica y no

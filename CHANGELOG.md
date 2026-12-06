@@ -2,6 +2,13 @@
 
 Los cambios notables se documentarán siguiendo Keep a Changelog y versionado semántico una vez exista software distribuible.
 
+## [Unreleased] - 2026-12-06
+
+### Changed
+
+- Las rutinas canónicas v4 bloquean el avance de cardio a movilidad hasta completar 16 minutos y muestran la cuenta regresiva; el progreso de fuerza e historial conservan sus claves.
+- El encabezado de calentamiento muestra su duración mínima combinada de cardio y movilidad, y aclara que el contador no mide actividad física ni calorías.
+
 ## [0.7.26] - 2026-11-17
 
 ### Fixed
