@@ -1,9 +1,7 @@
 name: verify-published-pwa
 
 on:
-  workflow_run:
-    workflows: ["pages build and deployment"]
-    types: [completed]
+  push:
     branches: [main]
 
 permissions:
@@ -17,12 +15,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Probar verificador de publicación
+        run: python -m unittest tests.test_verify_published_pwa -v
       - name: Verificar lanzamiento servido en GitHub Pages
         run: >-
           python scripts/verify_published_pwa.py
           --base-url https://dtcsrni.github.io/gymratik/
           --repo-root .
+          --attempts 24
+          --delay-seconds 15

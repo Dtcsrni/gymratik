@@ -12,9 +12,9 @@ eso no acredita que la URL pública corresponda al commit que acaba de publicars
 
 ## Decisión
 
-1. Tras finalizar con éxito el flujo de publicación de Pages en `main`, una
-   verificación separada consulta el sitio público usando exclusivamente el
-   contenido del `head_sha` que publicó.
+1. Cada `push` a `main` inicia una verificación separada del sitio público,
+   leyendo exclusivamente el commit asociado al evento. El job espera la
+   publicación y propagación de Pages con un límite temporal.
 2. `scripts/verify_published_pwa.py` compara `app-version.json` y el manifiesto
    completo con el commit; comprueba versión/build ID en `sw.js`, versión visible
    en `index.html` y HTTP 200 para cada ruta única del manifiesto.
@@ -34,9 +34,8 @@ eso no acredita que la URL pública corresponda al commit que acaba de publicars
   de los metadatos que identifican el inventario esperado.
 - La verificación agrega solicitudes de cabecera a cada ruta precargada y tarda
   más si el host propaga la publicación lentamente.
-- El evento `workflow_run` consulta información del flujo que terminó, pero el
-  checkout está fijado a su `head_sha`; no se ejecuta contenido de una rama
-  aportada por terceros.
+- El checkout está fijado al SHA del evento de push y el token solo tiene
+  permiso de lectura; no se ejecuta contenido de una rama aportada por terceros.
 
 ## Alternativas
 
@@ -52,5 +51,6 @@ eso no acredita que la URL pública corresponda al commit que acaba de publicars
 
 - `TST-PWA-036` cubre coincidencia de metadatos, errores de manifiesto, rutas
   inaccesibles y rechazo de rutas externas/absolutas.
-- El flujo `verify-published-pwa` valida en Pages cada publicación exitosa de
-  `main`; `python scripts/validate_repository.py` valida contratos documentales.
+- El flujo `verify-published-pwa` valida cada cambio publicado en `main` y
+  espera la convergencia de Pages; `python scripts/validate_repository.py`
+  valida contratos documentales.
