@@ -2,7 +2,7 @@
 
 Estados documentales: `Proposed`, `Accepted`, `Superseded`, `Rejected`.
 `Accepted` en un ADR histórico no lo incorpora al alcance vigente. El producto
-activo es la PWA; ADR-013 a ADR-019 describen decisiones directamente
+activo es la PWA; ADR-013 a ADR-020 y ADR-026 describen decisiones directamente
 relacionadas con su estado actual. Las decisiones de Android, servidor,
 nutrición, IA e integraciones quedan diferidas.
 
@@ -28,6 +28,7 @@ nutrición, IA e integraciones quedan diferidas.
 | [ADR-018](ADR-018-retencion-manual-de-datos-pwa.md) | Retención manual de datos y archivo semanal | Accepted |
 | [ADR-019](ADR-019-actualizacion-incremental-pwa.md) | Versionado explícito y actualización incremental verificable de la PWA | Superseded |
 | [ADR-020](ADR-020-rollback-de-actualizacion-pwa.md) | Estabilización y rollback seguro de actualizaciones PWA | Accepted |
+| [ADR-026](ADR-026-verificacion-de-publicacion-pwa.md) | Verificación automática del lanzamiento servido por GitHub Pages | Accepted |
 
 ## Plantilla
 
