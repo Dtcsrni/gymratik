@@ -354,6 +354,29 @@ def main() -> None:
             '      alt:"GIF de curl de bíceps sentado en máquina con agarre supino"'
         ).replace("\n", newline),
     )
+    # Retain the pre-3D motion assets in the active Day 1 runtime map.
+    day1_map = re.search(r'<script data-fix="day1-gif-candidates">.*?</script>', source, flags=re.S)
+    if day1_map is None:
+        raise RuntimeError("No se encontró el mapa de movimiento del Día 1")
+    active_map = day1_map.group(0)
+    previous_motion = (
+        (1, "0197-qdRxqCj"), (2, "1356-OIFMAp1"), (3, "1350-7I6LNUG"),
+        (4, "0602-myfUsKf"), (5, "0592-b6hQYMb"), (6, "0575-q6y3OhV"),
+    )
+    for exercise, asset_id in previous_motion:
+        candidate = f"../medios_publicados/ejercicios-compartido/videos/exercise-3d-d1-e{exercise:02d}-v17.gif"
+        active_map = active_map.replace(candidate, f"../medios_publicados/ejercicios-compartido/videos/{asset_id}.gif")
+        active_map = active_map.replace(
+            f"../medios_publicados/ejercicios-compartido/videos/{asset_id}.gif\",\n      key:",
+            f"../medios_publicados/ejercicios-compartido/images/{asset_id}.jpg\",\n      key:",
+        )
+    active_map = active_map.replace('make("div","gifKicker","ANIMACIÓN 3D · candidata")', 'make("div","gifKicker","GIF · técnica")')
+    active_map = active_map.replace(
+        "Pose y máquina aproximadas; la técnica no está validada biomecánicamente. Conserva las indicaciones del checklist.",
+        "Demostración del patrón de movimiento. Ajusta la máquina a tu cuerpo y conserva las indicaciones del checklist.",
+    )
+    active_map = active_map.replace('box.dataset.mediaState = "CANDIDATE_3D";', 'box.dataset.mediaState = "UNVERIFIED_REFERENCE";')
+    source = source.replace(day1_map.group(0), active_map, 1)
     for exercise, rest, duration in ((4, "1.5 min", "5–7 min"), (5, "1.5–2 min", "5–7 min")):
         tracker_marker = f'<div class="exerciseTracker" data-exercise="{exercise}"'
         rest_metric = f'<div class="metric rest"><div class="metricText"><div class="metricLabel">Descanso</div><div class="metricVal"><strong class="timeCue">{rest}</strong></div></div></div>'
