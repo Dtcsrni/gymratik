@@ -13,10 +13,10 @@
   const FALLBACK_KEY = 'entrenamiento-progress-fallback-v3';
   const LEGACY_PROGRESS_ARCHIVE_KEY = 'gymratik-legacy-progress-archive-v1';
   const ROUTINES = {
-    day1: { label: 'Día 1 · Espalda + Bíceps', totalExercises: 6, totalSeries: 20 },
-    day2: { label: 'Día 2 · Pierna + Glúteo', totalExercises: 6, totalSeries: 20 },
-    day3: { label: 'Día 3 · Pecho + Hombro + Tríceps', totalExercises: 7, totalSeries: 22 },
-    day4: { label: 'Día 4 · Pierna equilibrada', totalExercises: 7, totalSeries: 20 },
+    day1: { label: 'Día 1 · Espalda, bíceps y deltoides posteriores', totalExercises: 6, totalSeries: 20 },
+    day2: { label: 'Día 2 · Cuádriceps, glúteos e isquiosurales', totalExercises: 6, totalSeries: 20 },
+    day3: { label: 'Día 3 · Pecho, hombros y tríceps', totalExercises: 7, totalSeries: 22 },
+    day4: { label: 'Día 4 · Pierna, cadera y abdomen', totalExercises: 7, totalSeries: 20 },
   };
   const pad = value => String(value).padStart(2, '0');
   const numberOrZero = value => {

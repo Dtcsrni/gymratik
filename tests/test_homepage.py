@@ -97,14 +97,25 @@ class HomepageContractTests(unittest.TestCase):
 
     def test_routine_names_describe_the_programmed_focus(self):
         for title in (
-            "Tren superior A · espalda y bíceps",
-            "Tren inferior A · cuádriceps y glúteos",
-            "Tren superior B · pecho y hombros",
-            "Pierna posterior y core",
+            "Espalda, bíceps y deltoides posteriores",
+            "Cuádriceps, glúteos e isquiosurales",
+            "Pecho, hombros y tríceps",
+            "Pierna, cadera y abdomen",
         ):
             self.assertIn(title, self.html)
         self.assertIn("routineId: 'day1'", self.html)
         self.assertIn("routineId: 'day4'", self.html)
+        expected_titles = (
+            ("Rutina_Dia_1_Espalda_Biceps_V1.html", "Día 1 · Espalda, bíceps y deltoides posteriores · rutina v4", "DÍA 1 · ESPALDA, BÍCEPS Y DELTOIDES POSTERIORES"),
+            ("Rutina_Dia_2_Pierna_Gluteo_V1.html", "Día 2 · Cuádriceps, glúteos e isquiosurales · rutina v4", "DÍA 2 · CUÁDRICEPS, GLÚTEOS E ISQUIOSURALES"),
+            ("Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html", "Día 3 · Pecho, hombros y tríceps · rutina v4", "DÍA 3 · PECHO, HOMBROS Y TRÍCEPS"),
+            ("Rutina_Dia_4_Pierna_Equilibrio_V1.html", "Día 4 · Pierna, cadera y abdomen · rutina v4", "DÍA 4 · PIERNA, CADERA Y ABDOMEN"),
+        )
+        for day, (filename, title, heading) in enumerate(expected_titles, start=1):
+            with self.subTest(day=day):
+                routine = (CANONICAL / filename).read_text(encoding="utf-8")
+                self.assertIn(f"<title>{title}</title>", routine)
+                self.assertIn(f"<h1>{heading}</h1>", routine)
 
     def test_homepage_summary_marks_four_days_in_the_rotation(self):
         self.assertIn("Calienta, entrena con técnica y registra cada serie.", self.html)
@@ -112,12 +123,12 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn('<div class="quick-stat"><strong>4</strong><span>días en la rotación</span></div>', self.html)
         self.assertIn('<div class="quick-stat"><strong>90</strong><span>series efectivas por ciclo</span></div>', self.html)
         self.assertIn('Día 4</span>', self.html)
-        self.assertIn("title: 'Pierna posterior y core'", self.html)
+        self.assertIn("title: 'Pierna, cadera y abdomen'", self.html)
         self.assertNotIn('Día 4 · opcional', self.html)
         self.assertNotIn('Día 4 opcional', self.html)
         self.assertNotIn('optional: true', self.html)
         day4 = (CANONICAL / 'Rutina_Dia_4_Pierna_Equilibrio_V1.html').read_text(encoding='utf-8')
-        self.assertIn('DÍA 4 · PIERNA POSTERIOR Y CORE', day4)
+        self.assertIn('DÍA 4 · PIERNA, CADERA Y ABDOMEN', day4)
         self.assertNotIn('DÍA 4 · OPCIONAL', day4)
         self.assertIn('id="nextSessionTitle"', self.html)
         self.assertIn('href="#routines">Ver plan completo</a>', self.html)
@@ -756,9 +767,10 @@ thisMonday.setHours(0, 0, 0, 0);
 thisMonday.setDate(thisMonday.getDate() - ((thisMonday.getDay() + 6) % 7));
 const lastSaturday = new Date(thisMonday);
 lastSaturday.setDate(lastSaturday.getDate() - 2);
+const recommendationNow = new Date(thisMonday.getTime() + 24*60*60*1000);
 context.renderNextSession({ routines: context.routineCatalog.map(item => ({ routineId: item.routineId, doneSeries: 0, updatedAt: 0, sessionStartedAt: 0, sessionEndedAt: 0 })), todaySeries: 0 }, [
   { routineId: 'day1', startedAt: lastSaturday.getTime(), completedSeries: 20, totalSeries: 20 }
-]);
+], recommendationNow);
 assert.strictEqual(context.nextSessionCta.textContent, 'Empezar Día 2', 'the rolling window may recommend a different base day while weekly attendance resets');
 assert.strictEqual(context.nextSessionCta.href, 'day2.html');
 assert.match(context.nextSessionReason.textContent, /alterna el último entrenamiento registrado, Día 1 de tren superior, con tren inferior/);

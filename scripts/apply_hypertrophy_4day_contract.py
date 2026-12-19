@@ -229,23 +229,34 @@ def update_sections(source: str, day: int, count: int, distribution: tuple[int, 
     source = source.replace(' · v1 responsive', ' · rutina v4')
     headings = {
         1: {
-            "DÍA 1 · TIRÓN: ESPALDA Y BÍCEPS": "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS",
+            "DÍA 1 · TIRÓN: ESPALDA Y BÍCEPS": "DÍA 1 · ESPALDA, BÍCEPS Y DELTOIDES POSTERIORES",
+            "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS": "DÍA 1 · ESPALDA, BÍCEPS Y DELTOIDES POSTERIORES",
+            "Tren superior A · espalda y bíceps": "Espalda, bíceps y deltoides posteriores",
+            "Espalda + bíceps": "Espalda + bíceps + deltoides posterior",
             "Tirones verticales y remos · deltoides posterior · bíceps · pecho complementario": "Espalda y bíceps con press de pecho complementario",
             "Rutina de tren superior enfocada principalmente en espalda y bíceps, con trabajo complementario de deltoides posterior y un segundo patrón de bíceps.": "Tren superior A: espalda y bíceps, con press de pecho complementario.",
         },
         2: {
-            "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS": "DÍA 2 · TREN INFERIOR A: CUÁDRICEPS Y GLÚTEOS",
-            "DÍA 2 · PIERNA: CUÁDRICEPS Y GLÚTEOS": "DÍA 2 · TREN INFERIOR A: CUÁDRICEPS Y GLÚTEOS",
+            "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS": "DÍA 2 · CUÁDRICEPS, GLÚTEOS E ISQUIOSURALES",
+            "DÍA 2 · PIERNA: CUÁDRICEPS Y GLÚTEOS": "DÍA 2 · CUÁDRICEPS, GLÚTEOS E ISQUIOSURALES",
+            "DÍA 2 · TREN INFERIOR A: CUÁDRICEPS Y GLÚTEOS": "DÍA 2 · CUÁDRICEPS, GLÚTEOS E ISQUIOSURALES",
+            "Tren inferior A · cuádriceps y glúteos": "Cuádriceps, glúteos e isquiosurales",
+            "Cuádriceps + glúteos": "Cuádriceps + glúteos + isquiosurales",
             "Rutina de tren inferior con prioridad en cuádriceps y glúteo; isquiosurales y pantorrilla reciben trabajo específico.": "Tren inferior A: cuádriceps y glúteos, más isquiosurales, abductores y pantorrilla.",
         },
         3: {
-            "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS": "DÍA 3 · TREN SUPERIOR B: PECHO Y HOMBROS",
-            "DÍA 3 · EMPUJE: PECHO, HOMBROS Y TRÍCEPS": "DÍA 3 · TREN SUPERIOR B: PECHO Y HOMBROS",
+            "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS": "DÍA 3 · PECHO, HOMBROS Y TRÍCEPS",
+            "DÍA 3 · EMPUJE: PECHO, HOMBROS Y TRÍCEPS": "DÍA 3 · PECHO, HOMBROS Y TRÍCEPS",
+            "DÍA 3 · TREN SUPERIOR B: PECHO Y HOMBROS": "DÍA 3 · PECHO, HOMBROS Y TRÍCEPS",
+            "Tren superior B · pecho y hombros": "Pecho, hombros y tríceps",
             "Rutina de tren superior equilibrada, con trabajo de pecho, hombros y tríceps.": "Tren superior B: pecho, hombros y tríceps.",
         },
         4: {
-            "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS": "DÍA 4 · PIERNA POSTERIOR Y CORE",
-            "DÍA 4 · PIERNA Y CORE: CADERA Y ESTABILIDAD": "DÍA 4 · PIERNA POSTERIOR Y CORE",
+            "DÍA 1 · TREN SUPERIOR A: ESPALDA Y BÍCEPS": "DÍA 4 · PIERNA, CADERA Y ABDOMEN",
+            "DÍA 4 · PIERNA Y CORE: CADERA Y ESTABILIDAD": "DÍA 4 · PIERNA, CADERA Y ABDOMEN",
+            "DÍA 4 · PIERNA POSTERIOR Y CORE": "DÍA 4 · PIERNA, CADERA Y ABDOMEN",
+            "Pierna posterior y core": "Pierna, cadera y abdomen",
+            "Pierna posterior + core": "Pierna + cadera + abdomen",
             "Rutina de tren inferior equilibrada, con trabajo de rodilla, cadera, pantorrilla y core.": "Tren inferior B: bisagra en Smith, flexión y extensión de rodilla, cadera, pantorrilla y core.",
         },
     }
@@ -253,10 +264,10 @@ def update_sections(source: str, day: int, count: int, distribution: tuple[int, 
         source = source.replace(old, new)
     source = source.replace("MÁQUINAS + IMPLEMENTOS · GUÍA VISUAL", "MÁQUINAS + SMITH · GUÍA VISUAL")
     page_titles = {
-        1: "Día 1 · Tren superior A: espalda y bíceps · rutina v4",
-        2: "Día 2 · Tren inferior A: cuádriceps y glúteos · rutina v4",
-        3: "Día 3 · Tren superior B: pecho y hombros · rutina v4",
-        4: "Día 4 · Pierna posterior y core · rutina v4",
+        1: "Día 1 · Espalda, bíceps y deltoides posteriores · rutina v4",
+        2: "Día 2 · Cuádriceps, glúteos e isquiosurales · rutina v4",
+        3: "Día 3 · Pecho, hombros y tríceps · rutina v4",
+        4: "Día 4 · Pierna, cadera y abdomen · rutina v4",
     }
     source = re.sub(r'<title>.*?</title>', f'<title>{page_titles[day]}</title>', source, count=1, flags=re.I | re.S)
     source = re.sub(r'(data-label=["\'])[^"\']*(Día\s+\d+)[^"\']*(["\'])', lambda m: f'{m.group(1)}{page_titles[day]}{m.group(3)}', source, count=1, flags=re.I)
