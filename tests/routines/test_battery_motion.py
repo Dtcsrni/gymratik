@@ -98,6 +98,32 @@ class BatteryAwareMotionTests(unittest.TestCase):
                 self.assertIn("document.addEventListener('click', () => window.setTimeout(syncTimingInterval, 0)", source)
                 self.assertIn("syncTimingInterval();", source)
 
+    def test_dynamic_exercise_gif_is_lazy_and_fallback_stays_ready(self) -> None:
+        routines = [
+            ROOT / "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html",
+            ROOT / "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html",
+        ]
+        for path in routines:
+            with self.subTest(routine=path.name):
+                source = apply_battery_motion(path.read_text(encoding="utf-8"), "\n")
+                self.assertEqual(source.count('motion.loading = "lazy";'), 1)
+                self.assertLess(source.index('motion.loading = "lazy";'), source.index("motion.src = item.gif;"))
+                self.assertIn("fallback.src = item.thumbnail;", source)
+                self.assertNotIn('fallback.loading = "lazy";', source)
+
+    def test_timer_refresh_skips_unchanged_dom_writes_and_keeps_one_second_cadence(self) -> None:
+        routines = sorted((ROOT / "data/rutinas_autocontenidas/canonicas").glob("Rutina_Dia_*_V1.html"))
+        for path in routines:
+            with self.subTest(routine=path.name):
+                source = apply_battery_motion(path.read_text(encoding="utf-8"), "\n")
+                self.assertIn("if (chip.dataset.kind !== entry.kind)", source)
+                self.assertIn("chip.timerLabelNode = name;", source)
+                self.assertIn("if (chip.timerValueNode.textContent !== entry.value)", source)
+                self.assertIn("if (chip.getAttribute('aria-label') !== timerAriaLabel)", source)
+                self.assertIn("if (display.getAttribute('aria-label') !== label)", source)
+                self.assertIn("if (button.textContent !== label)", source)
+                self.assertEqual(source.count("window.setInterval(refreshTimingDisplays, 1000)"), 1)
+
     def test_shared_routine_generator_recreates_battery_contract(self) -> None:
         path = ROOT / "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"
         source = path.read_text(encoding="utf-8")

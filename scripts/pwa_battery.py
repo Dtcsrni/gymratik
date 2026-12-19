@@ -143,6 +143,119 @@ BATTERY_TIMING_INTERVAL = '''  const refreshTimingDisplays = () => {
   syncTimingInterval();'''
 
 
+def _defer_dynamic_exercise_images(source: str) -> str:
+    """Apply lazy-loading hints before animated exercise image requests start."""
+    source = source.replace(
+        '    motion.src = item.gif;\n    motion.alt = item.alt;\n    motion.loading = "lazy";\n    motion.decoding = "async";',
+        '    motion.loading = "lazy";\n    motion.decoding = "async";\n    motion.alt = item.alt;\n    motion.src = item.gif;',
+    )
+    return source
+
+
+def _avoid_redundant_timer_dom_writes(source: str) -> str:
+    """Skip unchanged timer/button DOM writes without changing refresh cadence."""
+    replacements = (
+        (
+            '          chip.append(name, value);',
+            '          chip.append(name, value);\n'
+            '          chip.timerLabelNode = name;\n'
+            '          chip.timerValueNode = value;',
+        ),
+        (
+            '        chip.dataset.kind = entry.kind;',
+            '        if (chip.dataset.kind !== entry.kind) chip.dataset.kind = entry.kind;',
+        ),
+        (
+            '        if (entry.setStatus) chip.dataset.setStatus = entry.setStatus;\n'
+            '        else delete chip.dataset.setStatus;',
+            '        if (entry.setStatus) {\n'
+            '          if (chip.dataset.setStatus !== entry.setStatus) chip.dataset.setStatus = entry.setStatus;\n'
+            '        } else if (chip.dataset.setStatus !== undefined) delete chip.dataset.setStatus;',
+        ),
+        (
+            '        if (entry.seriesIndex) chip.dataset.seriesIndex = String(entry.seriesIndex);\n'
+            '        else delete chip.dataset.seriesIndex;',
+            '        if (entry.seriesIndex) {\n'
+            '          const seriesIndex = String(entry.seriesIndex);\n'
+            '          if (chip.dataset.seriesIndex !== seriesIndex) chip.dataset.seriesIndex = seriesIndex;\n'
+            '        } else if (chip.dataset.seriesIndex !== undefined) delete chip.dataset.seriesIndex;',
+        ),
+        (
+            "        chip.querySelector('.exerciseTimerLabel').textContent = entry.label;",
+            '        if (chip.timerLabelNode.textContent !== entry.label) chip.timerLabelNode.textContent = entry.label;',
+        ),
+        (
+            "        chip.querySelector('.exerciseTimerValue').textContent = entry.value;",
+            '        if (chip.timerValueNode.textContent !== entry.value) chip.timerValueNode.textContent = entry.value;',
+        ),
+        (
+            '        chip.setAttribute(\'aria-label\', `${entry.label}: ${entry.value}`);',
+            '        const timerAriaLabel = `${entry.label}: ${entry.value}`;\n'
+            '        if (chip.getAttribute(\'aria-label\') !== timerAriaLabel) chip.setAttribute(\'aria-label\', timerAriaLabel);',
+        ),
+        (
+            "        if (Number.isFinite(entry.progress)) chip.style.setProperty('--timer-progress', String(Math.max(0, Math.min(1, entry.progress))));\n"
+            "        else chip.style.removeProperty('--timer-progress');",
+            "        if (Number.isFinite(entry.progress)) {\n"
+            "          const timerProgress = String(Math.max(0, Math.min(1, entry.progress)));\n"
+            "          if (chip.style.getPropertyValue('--timer-progress') !== timerProgress) chip.style.setProperty('--timer-progress', timerProgress);\n"
+            "        } else if (chip.style.getPropertyValue('--timer-progress')) chip.style.removeProperty('--timer-progress');",
+        ),
+        (
+            "      display.setAttribute('aria-label', label);",
+            "      if (display.getAttribute('aria-label') !== label) display.setAttribute('aria-label', label);",
+        ),
+        (
+            '    if (warmupHint) warmupHint.hidden = !warmupDue;',
+            '    if (warmupHint && warmupHint.hidden !== !warmupDue) warmupHint.hidden = !warmupDue;',
+        ),
+        (
+            '    if (approximationValue && warmupDue && warmupStartedAt) approximationValue.textContent = `En curso · ${formatElapsed(Date.now() - warmupStartedAt)}`;',
+            '    if (approximationValue && warmupDue && warmupStartedAt) {\n'
+            '      const approximationText = `En curso · ${formatElapsed(Date.now() - warmupStartedAt)}`;\n'
+            '      if (approximationValue.textContent !== approximationText) approximationValue.textContent = approximationText;\n'
+            '    }',
+        ),
+        (
+            '    button.hidden = false;\n'
+            '    button.disabled = complete || !globalWarmupComplete || preparing;\n'
+            '    button.textContent = label;\n'
+            "    button.setAttribute('aria-label', label);",
+            '    if (button.hidden) button.hidden = false;\n'
+            '    const buttonDisabled = complete || !globalWarmupComplete || preparing;\n'
+            '    if (button.disabled !== buttonDisabled) button.disabled = buttonDisabled;\n'
+            '    if (button.textContent !== label) button.textContent = label;\n'
+            "    if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);",
+        ),
+        (
+            '    if (item.skipExerciseButton) item.skipExerciseButton.disabled = !globalWarmupComplete || complete;',
+            '    if (item.skipExerciseButton) {\n'
+            '      const skipDisabled = !globalWarmupComplete || complete;\n'
+            '      if (item.skipExerciseButton.disabled !== skipDisabled) item.skipExerciseButton.disabled = skipDisabled;\n'
+            '    }',
+        ),
+    )
+    def replace_block(block: str, block_replacements: tuple[tuple[str, str], ...]) -> str:
+        for original, optimized in block_replacements:
+            if optimized not in block:
+                block = block.replace(original, optimized)
+        return block
+
+    source = re.sub(
+        r"(?ms)^    const renderExerciseTimer = \(.*?^    \};",
+        lambda match: replace_block(match.group(0), replacements[:9]),
+        source,
+        count=1,
+    )
+    source = re.sub(
+        r"(?ms)^  const updateCompleteButton = item => \{.*?^  \};",
+        lambda match: replace_block(match.group(0), replacements[9:]),
+        source,
+        count=1,
+    )
+    return source
+
+
 def apply_battery_motion(source: str, newline: str = "\n") -> str:
     """Pausa medios fuera de vista y cronómetros en segundo plano; conserva EOL."""
     source = source.replace("\r\n", "\n")
@@ -193,4 +306,6 @@ def apply_battery_motion(source: str, newline: str = "\n") -> str:
             count=1,
         )
     source = re.sub(r"(?m)^  document\.addEventListener\('visibilitychange', renderTimingDisplays\);\r?\n", "", source)
+    source = _defer_dynamic_exercise_images(source)
+    source = _avoid_redundant_timer_dom_writes(source)
     return source.replace("\n", newline) if newline == "\r\n" else source

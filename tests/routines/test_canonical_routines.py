@@ -1396,7 +1396,8 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("seriesIndex: index + 1", source)
                 self.assertIn("item.seriesKeys.forEach((seriesKey, index) =>", source)
                 self.assertIn("chip.dataset.setStatus = entry.setStatus", source)
-                self.assertIn("chip.dataset.seriesIndex = String(entry.seriesIndex)", source)
+                self.assertIn("chip.dataset.seriesIndex !== seriesIndex", source)
+                self.assertIn("chip.dataset.seriesIndex = seriesIndex", source)
                 for series_index in range(1, 6):
                     self.assertIn(f'data-series-index="{series_index}"', source)
                 self.assertIn('.exerciseTimerChip[data-kind="set"]{border-color:#45d8c4', source)
