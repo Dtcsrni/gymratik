@@ -85,6 +85,7 @@ button:not(:disabled):active,[role="button"]:not([aria-disabled="true"]):active{
 button:not(:disabled):focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-width:640px){.performanceEntry{gap:.45rem!important;padding:.55rem!important}.performanceField{padding:.5rem .58rem}.performanceRepsControl{grid-template-columns:48px minmax(0,1fr) 48px;gap:.35rem}.performanceRepsValue{min-height:48px}.performanceRepsNudge{min-width:48px;min-height:48px}.performanceClear{min-height:38px}}
 @media(max-width:360px){.performanceRepsControl{grid-template-columns:40px minmax(0,1fr) 40px;gap:.25rem}.performanceRepsNudge{min-width:40px;min-height:44px}.performanceFieldTitleRow{flex-wrap:wrap;justify-content:flex-start;gap:.25rem .4rem}.performanceFieldLabel{flex:1 1 120px;flex-wrap:wrap}.performanceRequired{margin-left:26px}}
+@media(max-width:640px){.performanceFieldTitleRow{min-height:48px}.performanceRepsControl{min-height:60px}.performanceRepsValue[data-selected="false"]{font-size:.72rem}.performanceRepsValue[data-selected="true"]{font-size:.88rem}}
 @media(prefers-reduced-motion:reduce){.performanceRepsNudge,.performanceRepsValue,.performanceClear,.performanceField input[type="range"]::-webkit-slider-thumb,.performanceField input[type="range"]::-moz-range-thumb{transition:none}button:not(:disabled):active,[role="button"]:not([aria-disabled="true"]):active{transform:none;filter:none}}
 </style>'''
 

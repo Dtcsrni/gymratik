@@ -3603,6 +3603,73 @@ def validate_exercise_motion_reduced_motion(page, routine_name: str) -> dict:
     return {"mediaPausedWithPoster": reduced, "mediaResumedAndAdvanced": resumed}
 
 
+def validate_repetition_selector_stability(browser) -> dict:
+    """Verifica que elegir repeticiones no desplace el control ni active Quitar."""
+    widths = (320, 340, 360, 375, 390, 412)
+    results = []
+    for routine_name, _sex, _variant in ROUTINES:
+        for width in widths:
+            context = browser.new_context(
+                viewport={"width": width, "height": 850},
+                device_scale_factor=2,
+                is_mobile=True,
+                has_touch=True,
+                service_workers="block",
+            )
+            context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
+            page = context.new_page()
+            page.goto(
+                f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(routine_name)}",
+                wait_until="domcontentloaded",
+            )
+            page.wait_for_function("document.querySelectorAll('article.card .performanceReps').length > 0")
+            page.wait_for_timeout(250)
+            measurements = page.evaluate("""() => [...document.querySelectorAll('article.card[data-exercise-index]')].flatMap(card => {
+              const field = card.querySelector('.performanceField:has(.performanceReps)');
+              const reps = field?.querySelector('.performanceReps');
+              const control = field?.querySelector('.performanceRepsControl');
+              const clear = field?.querySelector('.performanceFieldTitleRow .performanceClear');
+              if (!field || !reps || !control || !clear) return [];
+              const relativeBox = node => {
+                const rect = node.getBoundingClientRect();
+                const origin = field.getBoundingClientRect();
+                return {top: rect.top - origin.top, bottom: rect.bottom - origin.top, left: rect.left - origin.left, right: rect.right - origin.left, height: rect.height};
+              };
+              const before = {control: relativeBox(control), slider: relativeBox(reps), clear: relativeBox(clear), clearHidden: clear.hidden};
+              const minimum = Number(reps.min) || 1;
+              const maximum = Number(reps.max) || minimum + 8;
+              reps.value = String(Math.floor((minimum + maximum) / 2));
+              reps.dispatchEvent(new Event('input', {bubbles: true}));
+              const after = {control: relativeBox(control), slider: relativeBox(reps), clear: relativeBox(clear), clearHidden: clear.hidden};
+              const overlaps = after.clearHidden === false
+                && after.clear.left < after.slider.right && after.clear.right > after.slider.left
+                && after.clear.top < after.slider.bottom && after.clear.bottom > after.slider.top;
+              return [{exercise: card.dataset.exerciseIndex, before, after, overlaps}];
+            })""")
+            if not measurements:
+                context.close()
+                raise AssertionError(f"{routine_name} a {width}px: no se encontraron selectores de repeticiones")
+            for measurement in measurements:
+                slider_shift = abs(measurement["after"]["slider"]["top"] - measurement["before"]["slider"]["top"])
+                control_shift = abs(measurement["after"]["control"]["top"] - measurement["before"]["control"]["top"])
+                slider_height_change = abs(measurement["after"]["slider"]["height"] - measurement["before"]["slider"]["height"])
+                if slider_shift > 2 or control_shift > 2 or slider_height_change > 2:
+                    context.close()
+                    raise AssertionError(
+                        f"{routine_name} {width}px ejercicio {measurement['exercise']}: "
+                        f"el selector cambió de geometría al seleccionar repeticiones: {measurement}"
+                    )
+                if measurement["before"]["clearHidden"] is not True or measurement["after"]["clearHidden"] is not False:
+                    context.close()
+                    raise AssertionError(f"{routine_name} {width}px: el botón Quitar no cambió de estado como se esperaba: {measurement}")
+                if measurement["overlaps"]:
+                    context.close()
+                    raise AssertionError(f"{routine_name} {width}px ejercicio {measurement['exercise']}: Quitar invade el selector: {measurement}")
+            results.append({"routine": routine_name, "viewportWidth": width, "controls": len(measurements), "maxSelectorShiftPx": round(max(abs(item["after"]["slider"]["top"] - item["before"]["slider"]["top"]) for item in measurements), 2)})
+            context.close()
+    return {"viewportsPerRoutine": len(widths), "routineViewportChecks": results, "controlsChecked": sum(item["controls"] for item in results)}
+
+
 def main() -> None:
     global SCREENSHOT_DIR, PORT
     if hasattr(sys.stdout, "reconfigure"):
@@ -3621,6 +3688,7 @@ def main() -> None:
     parser.add_argument("--load-warning-only", action="store_true", help="valida solo la confirmación de cargas sospechosas kg/lb")
     parser.add_argument("--plate-picker-only", action="store_true", help="valida el layout móvil del selector de discos en las cuatro rutinas")
     parser.add_argument("--machine-pending-layer-only", action="store_true", help="valida en móvil que el selector de máquina ocupada quede por encima del velo ámbar")
+    parser.add_argument("--repetition-layout-only", action="store_true", help="verifica en los cuatro días que seleccionar repeticiones no mueva el selector hacia Quitar")
     args = parser.parse_args()
     SCREENSHOT_DIR = args.screenshot_dir
     server = create_isolated_server()
@@ -3631,6 +3699,11 @@ def main() -> None:
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="msedge", headless=True)
+            if args.repetition_layout_only:
+                result = validate_repetition_selector_stability(browser)
+                browser.close()
+                print(json.dumps({"status": "E2E_REPETITION_LAYOUT_OK", **result}, ensure_ascii=False, indent=2))
+                return
             if args.offline_only:
                 result = validate_installed_offline_package(browser)
                 browser.close()
