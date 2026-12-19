@@ -94,9 +94,9 @@ REST_COUNTDOWN_STYLE = '''<style data-fix="rest-countdown-activity-v1">
 .warmupVisual[data-media-state="FALLBACK_STATIC"] .warmupFallback,.gifFrame[data-media-state="FALLBACK_STATIC"] .gifFallback{display:block!important}
 .exerciseTracker{position:relative;z-index:2;pointer-events:auto}
 .exerciseTracker .completeSetButton{position:relative;z-index:4;pointer-events:auto}
-.exerciseTracker .skipExerciseButton{flex:0 0 auto;min-height:34px;margin-top:.1rem;padding:.35rem .55rem;border-color:rgba(255,179,132,.24);background:rgba(74,34,38,.22);color:rgba(255,213,197,.6);font-size:.64rem;opacity:.55;transition:opacity .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
-.exerciseTracker .skipExerciseButton:hover,.exerciseTracker .skipExerciseButton:focus-visible,.exerciseTracker .skipExerciseButton.is-holding{border-color:rgba(255,179,132,.78);background-color:rgba(74,34,38,.82);color:#ffe0d3;opacity:1}
-.exerciseTracker .skipExerciseButton:disabled{opacity:.3}
+.exerciseTracker .skipExerciseButton,.warmupTrackerActions .skipExerciseButton{flex:0 0 auto;min-height:48px;margin-top:.1rem;padding:.35rem .55rem;border-color:rgba(255,179,132,.24);background:rgba(74,34,38,.22);color:rgba(255,213,197,.6);font-size:.64rem;opacity:.55;transition:opacity .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
+.exerciseTracker .skipExerciseButton:hover,.exerciseTracker .skipExerciseButton:focus-visible,.exerciseTracker .skipExerciseButton.is-holding,.warmupTrackerActions .skipExerciseButton:hover,.warmupTrackerActions .skipExerciseButton:focus-visible,.warmupTrackerActions .skipExerciseButton.is-holding{border-color:rgba(255,179,132,.78);background-color:rgba(74,34,38,.82);color:#ffe0d3;opacity:1}
+.exerciseTracker .skipExerciseButton:disabled,.warmupTrackerActions .skipExerciseButton:disabled{opacity:.3}
 .exerciseTracker .holdFeedback{opacity:.5}
 .exerciseTracker .machinePendingToggle[aria-pressed="true"]{position:relative;z-index:5;pointer-events:auto!important;opacity:1!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2);animation:machineWaitingPulse 2.4s ease-in-out infinite}
 @keyframes machineWaitingPulse{0%,100%{box-shadow:0 0 0 1px rgba(255,209,102,.14),0 0 8px rgba(255,209,102,.12)}50%{box-shadow:0 0 0 4px rgba(255,209,102,.3),0 0 16px rgba(255,209,102,.28)}}
@@ -111,9 +111,11 @@ REST_COUNTDOWN_STYLE = '''<style data-fix="rest-countdown-activity-v1">
 .summaryToggle.isActive::before,.summaryToggle.isResting::before,.summaryToggle.isPreparing::before{content:"";width:.48rem;height:.48rem;flex:none;border-radius:50%;background:currentColor;box-shadow:0 0 .55rem currentColor;animation:activityFastPulse .68s ease-in-out infinite}
 .warmupTracker>.warmupProgressSegments{margin:.3rem 0 .45rem}
 .warmupInstructions{margin:.15rem 0 .4rem;color:#c5e3eb;font-size:.68rem;line-height:1.4}
+.exerciseTrackerExerciseName{display:flex;align-items:center;gap:.4rem;min-width:0;margin:.28rem 0 .45rem;padding:.38rem .55rem;border-left:3px solid #65f2dd;border-radius:.45rem;background:rgba(15,88,78,.2);color:#c9fff2;font-size:.72rem;font-weight:950;line-height:1.3;overflow-wrap:anywhere}
 .exerciseWarmupHint{flex:1 1 100%;margin:.25rem 0;padding:.5rem .65rem;border:1px solid rgba(255,210,119,.4);border-radius:.7rem;background:rgba(112,79,21,.2);color:#ffe4a4;font-size:.68rem;line-height:1.4}.exerciseWarmupHint[hidden]{display:none!important}.exerciseTracker.is-approximation{border-color:rgba(255,210,119,.68);box-shadow:0 0 0 1px rgba(255,210,119,.12)}.exerciseTracker .approximationProgress{display:flex;align-items:center;gap:.45rem;margin:.35rem 0;color:#ffd277;font-size:.68rem;font-weight:850}.approximationProgress[hidden]{display:none!important}.approximationProgressTrack{height:8px;flex:1;overflow:hidden;border:1px solid rgba(255,210,119,.38);border-radius:999px;background:rgba(6,25,37,.82)}.approximationProgressTrack>span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b98221,#ffd277);transition:width .25s ease}.approximationProgress[data-active=true] .approximationProgressTrack>span{width:48%;animation:restSlowPulse 2.4s ease-in-out infinite}.approximationProgress[data-complete=true] .approximationProgressTrack>span{width:100%}.performanceEntry.is-approximation{border-color:rgba(255,210,119,.48)!important;background:linear-gradient(145deg,rgba(65,48,22,.68),rgba(5,22,34,.96))!important}.performanceEntry.is-approximation .progressionCue{color:#ffe4a4!important}button.completeSetButton.is-approximation{border-color:#ffd277;background:linear-gradient(135deg,#9a6b17,#725019);color:#fff0bd;box-shadow:0 0 0 1px rgba(255,210,119,.2)}button.completeSetButton.is-approximation-active{animation:restSlowPulse 2.4s ease-in-out infinite}.exerciseTracker.is-approximation .exerciseWarmupHint{display:block}
 .warmupTrackerActions button[data-phase="preparing"],.warmupTrackerActions button[data-phase="cardio"],.warmupTrackerActions button[data-phase="mobility"]{border-color:rgba(114,220,255,.7);background:rgba(24,75,101,.7);color:#d8f5ff}
 .warmupTrackerActions button[data-phase="done"]{border-color:rgba(101,242,221,.65);background:rgba(19,73,72,.65);color:#b9fff1}
+.warmupTrackerActions [hidden]{display:none!important}.warmupTrackerActions .holdFeedback{flex:1 1 100%;margin:.05rem .15rem 0;color:#b4cbd3;font-size:.62rem;line-height:1.35}
 .summaryToggle.isResting{border:1px solid rgba(255,210,119,.78);background:linear-gradient(90deg,rgba(112,79,21,.96),rgba(83,61,29,.92));color:#ffe4a4;animation:restSlowPulse 2.4s ease-in-out infinite}
 .summaryToggle.isActive{border:1px solid rgba(101,242,221,.78);background:linear-gradient(90deg,rgba(19,105,91,.96),rgba(19,73,72,.92));color:#b9fff1;animation:activityFastPulse .68s ease-in-out infinite}
 .summaryToggle.isPreparing{border:1px solid rgba(114,220,255,.65);background:linear-gradient(90deg,rgba(24,75,101,.96),rgba(15,45,65,.92));color:#bfeeff}
@@ -139,28 +141,32 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .summaryActivityStatus.isActive .summaryActivityIndicator{background:#65f2dd;box-shadow:0 0 .55rem #65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
 .summaryActivityStatus.isPreparing .summaryActivityIndicator{background:#72dcff;box-shadow:0 0 .55rem #72dcff;animation:preparationPulse 1.3s ease-in-out infinite}
 .exerciseTimerChip.is-countdown-final,.summaryActivityStatus.is-countdown-final{animation:preparationPulse .65s ease-in-out infinite}
-.exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding{--hold-progress:0%;--hold-base-start:#159d83;--hold-base-end:#146d5e;position:relative;background-image:linear-gradient(90deg,rgba(124,255,227,.62),rgba(236,255,248,.7)),linear-gradient(135deg,var(--hold-base-start),var(--hold-base-end));background-position:left top,left top;background-repeat:no-repeat;background-size:var(--hold-progress,0%) 100%,100% 100%;filter:brightness(1.08);animation:holdPressPulse .65s ease-in-out infinite}
+.exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding,.warmupTrackerActions button.skipExerciseButton.is-holding{--hold-progress:0%;--hold-base-start:#159d83;--hold-base-end:#146d5e;position:relative;background-image:linear-gradient(90deg,rgba(124,255,227,.62),rgba(236,255,248,.7)),linear-gradient(135deg,var(--hold-base-start),var(--hold-base-end));background-position:left top,left top;background-repeat:no-repeat;background-size:var(--hold-progress,0%) 100%,100% 100%;filter:brightness(1.08);animation:holdPressPulse .65s ease-in-out infinite}
 .exerciseTracker button.completeSetButton.is-holding{transition:background-size 5s linear,border-color .18s ease,filter .18s ease}
 .exerciseTracker button.completeSetButton.is-resting.is-holding{--hold-base-start:#9a6b17;--hold-base-end:#725019}
 .exerciseTracker button.completeSetButton.is-approximation.is-holding{--hold-base-start:#9a6b17;--hold-base-end:#725019}
-.exerciseTracker button.skipExerciseButton.is-holding{--hold-base-start:#743e35;--hold-base-end:#4a2226;transition:background-size 10s linear,border-color .18s ease,filter .18s ease}
+.exerciseTracker button.skipExerciseButton.is-holding,.warmupTrackerActions button.skipExerciseButton.is-holding{--hold-base-start:#743e35;--hold-base-end:#4a2226;transition:background-size 10s linear,border-color .18s ease,filter .18s ease}
 @keyframes holdPressPulse{0%,100%{box-shadow:0 0 0 0 rgba(124,255,227,.08)}50%{box-shadow:0 0 0 3px rgba(124,255,227,.2)}}
-@media(prefers-reduced-motion:reduce){.exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding{animation:none}}
+@media(prefers-reduced-motion:reduce){.exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding,.warmupTrackerActions button.skipExerciseButton.is-holding{animation:none}}
 .exerciseArtworkCredit{display:inline-block;margin:.35rem .35rem 0;color:#a8d1df;font-size:.62rem;font-weight:750;text-underline-offset:2px}.exerciseArtworkCredit:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.exerciseTimerChip.is-countdown-final,.summaryActivityStatus.is-countdown-final{animation:none!important}}
-.summaryMascotWrap{position:relative;grid-column:3;grid-row:1/3;display:grid;width:68px;height:68px;place-items:center;align-self:center;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
-#summaryActivityMascot{display:block;width:70px;height:70px;object-fit:contain;transform-origin:50% 82%;transition:filter .2s ease;image-rendering:auto}
+.summaryMascotWrap{position:absolute!important;z-index:8;top:-48px;right:16px;display:grid;width:clamp(108px,29vw,118px);height:clamp(108px,29vw,118px);place-items:center;overflow:visible;pointer-events:none;border:0;border-radius:0;background:transparent;box-shadow:none}
+.summaryMascotWrap::before{position:absolute;inset:16%;z-index:0;border-radius:50%;content:"";opacity:0;pointer-events:none;transform:scale(.76);background:radial-gradient(ellipse,rgba(101,242,221,.24),rgba(101,242,221,.08) 48%,transparent 76%)}
+#summaryActivityMascot{position:relative;z-index:1;display:block;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;transform-origin:50% 84%;transition:filter .2s ease;image-rendering:auto}
+#summaryToggle.isActive .summaryMascotWrap::before{animation:mascotEffortAura 1.15s ease-in-out infinite}
+#summaryToggle.isResting .summaryMascotWrap::before{background:radial-gradient(ellipse,rgba(255,210,119,.28),rgba(255,210,119,.08) 48%,transparent 76%);animation:mascotRecoveryAura 3.6s ease-in-out infinite}
+.summaryMascotWrap[data-motion="paused"]::before{animation:none!important}
 #summaryToggle.isResting #summaryActivityMascot{filter:drop-shadow(0 0 8px rgba(255,210,119,.36))}
 #summaryToggle.isActive #summaryActivityMascot{filter:drop-shadow(0 0 8px rgba(101,242,221,.3))}
-#summaryActivityMascot[data-motion="start"]{animation:mascotIdleBreath 4s ease-in-out infinite}
-#summaryActivityMascot[data-motion="ready"]{animation:mascotReadyShift 2.8s ease-in-out infinite}
-#summaryActivityMascot[data-motion="preparing"]{animation:mascotPreparationBrace 1.8s cubic-bezier(.35,0,.2,1) infinite}
-#summaryActivityMascot[data-motion="approximation"]{animation:mascotWarmupFlow 2.1s ease-in-out infinite}
-#summaryActivityMascot[data-motion="strength"]{animation:mascotStrengthEffort 1.35s cubic-bezier(.35,0,.2,1) infinite}
-#summaryActivityMascot[data-motion="cardio"]{animation:mascotCardioCadence .68s cubic-bezier(.4,0,.6,1) infinite}
-#summaryActivityMascot[data-motion="mobility"]{animation:mascotMobilityFlow 2.4s cubic-bezier(.4,0,.6,1) infinite}
-#summaryActivityMascot[data-motion="rest"]{animation:mascotRecoveryBreath 3.6s ease-in-out infinite}
-#summaryActivityMascot[data-motion="celebration"]{animation:mascotApprovalCelebrate 1.8s cubic-bezier(.2,.8,.2,1) infinite;filter:drop-shadow(0 0 9px rgba(255,220,116,.85))}
+#summaryActivityMascot[data-motion="start"]{animation:mascotIdleBreath 3.2s ease-in-out infinite}
+#summaryActivityMascot[data-motion="ready"]{animation:mascotReadyShift 2.4s ease-in-out infinite}
+#summaryActivityMascot[data-motion="preparing"]{animation:mascotPreparationBrace 1.65s cubic-bezier(.35,0,.2,1) infinite}
+#summaryActivityMascot[data-motion="approximation"]{animation:mascotWarmupFlow 1.85s ease-in-out infinite}
+#summaryActivityMascot[data-motion="strength"]{animation:mascotStrengthEffort 1.12s cubic-bezier(.35,0,.2,1) infinite}
+#summaryActivityMascot[data-motion="cardio"]{animation:mascotCardioCadence .62s cubic-bezier(.4,0,.6,1) infinite}
+#summaryActivityMascot[data-motion="mobility"]{animation:mascotMobilityFlow 2.1s cubic-bezier(.4,0,.6,1) infinite}
+#summaryActivityMascot[data-motion="rest"]{animation:mascotRecoveryBreath 4s ease-in-out infinite}
+#summaryActivityMascot[data-motion="celebration"]{animation:mascotApprovalCelebrate 1.55s cubic-bezier(.2,.8,.2,1) infinite;filter:drop-shadow(0 0 9px rgba(255,220,116,.85))}
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"]){border:0;border-radius:0;background:transparent;box-shadow:none}
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::before,.summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::after{position:absolute;z-index:2;color:#ffe18a;font-size:14px;line-height:1;pointer-events:none;animation:mascotSparkle .9s ease-in-out infinite alternate}
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::before{content:"✦";top:-5px;right:-4px}
@@ -201,15 +207,17 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .exerciseTimerChip[hidden]{display:none}
 @keyframes timerActivityPulse{0%,100%{opacity:.72;transform:scale(.82)}50%{opacity:1;transform:scale(1.15)}}
 @keyframes timerActivitySweep{0%{transform:translateX(-100%);opacity:.15}50%{opacity:.9}100%{transform:translateX(100%);opacity:.15}}
-@keyframes mascotIdleBreath{0%,100%{transform:translateY(1px) rotate(-.5deg) scale(1)}50%{transform:translateY(-1px) rotate(.5deg) scale(1.025,1.012)}}
-@keyframes mascotReadyShift{0%,100%{transform:translateX(-1px) rotate(-1.2deg)}32%{transform:translateX(1px) rotate(1deg)}68%{transform:translateY(-1px) rotate(.2deg)}}
-@keyframes mascotPreparationBrace{0%,100%{transform:translateY(1px) rotate(0) scale(1)}32%{transform:translate(-2px,1px) rotate(-2.8deg) scale(1.015,.99)}58%{transform:translate(1px,-1px) rotate(1.2deg) scale(1.005,1.01)}}
-@keyframes mascotWarmupFlow{0%,100%{transform:rotate(-1.5deg) translateY(0)}28%{transform:rotate(2deg) translateY(-1px)}63%{transform:rotate(-2deg) translateY(-1px)}82%{transform:rotate(1deg)}}
-@keyframes mascotStrengthEffort{0%,100%{transform:translateY(1px) rotate(-.5deg) scale(1)}28%{transform:translateY(-2px) rotate(1deg) scale(1.035,.975)}55%{transform:translateY(0) rotate(-.7deg) scale(.99,1.015)}78%{transform:translateY(1px) scale(1.01,.995)}}
-@keyframes mascotCardioCadence{0%,100%{transform:translateY(1px) rotate(-2deg) scale(1,.99)}25%{transform:translateY(-3px) rotate(1.5deg) scale(.99,1.025)}50%{transform:translateY(0) rotate(-1deg) scale(1.015,.985)}75%{transform:translateY(-2px) rotate(2deg) scale(.99,1.015)}}
-@keyframes mascotMobilityFlow{0%,100%{transform:rotate(-4deg) translateX(-1px)}38%{transform:rotate(1deg) translateX(0)}70%{transform:rotate(4deg) translateX(1px)}}
-@keyframes mascotRecoveryBreath{0%,100%{transform:translateY(1px) rotate(.4deg) scale(1)}45%{transform:translateY(-1px) rotate(-.4deg) scale(1.02,1.015)}72%{transform:translateY(0) scale(1.008,.998)}}
-@keyframes mascotApprovalCelebrate{0%,100%{transform:translateY(0) rotate(-1deg) scale(1)}24%{transform:translateY(-4px) rotate(1.5deg) scale(1.045)}48%{transform:translateY(-1px) rotate(0) scale(1.015)}72%{transform:translateY(-2px) rotate(-1deg) scale(1.03)}}
+@keyframes mascotIdleBreath{0%,100%{transform:translateY(2px) rotate(-1deg) scale(.98)}42%{transform:translateY(-4px) rotate(1.8deg) scale(1.055,1.025)}70%{transform:translateY(-1px) rotate(-.4deg) scale(1.018,1.01)}}
+@keyframes mascotReadyShift{0%,100%{transform:translate(-2px,1px) rotate(-2.2deg)}32%{transform:translate(3px,-2px) rotate(2.4deg) scale(1.025)}68%{transform:translate(0,-3px) rotate(-.5deg) scale(1.04,1.02)}}
+@keyframes mascotPreparationBrace{0%,100%{transform:translateY(2px) rotate(0) scale(1,1)}28%{transform:translate(-3px,3px) rotate(-3.4deg) scale(1.045,.92)}56%{transform:translate(2px,-5px) rotate(1.8deg) scale(.99,1.07)}78%{transform:translateY(-1px) rotate(-1deg) scale(1.025,.99)}}
+@keyframes mascotWarmupFlow{0%,100%{transform:rotate(-2.5deg) translate(-2px,1px)}28%{transform:rotate(3.2deg) translate(2px,-4px) scale(1.035)}63%{transform:rotate(-3.4deg) translate(-2px,-2px) scale(.99,1.03)}82%{transform:rotate(2deg) translateY(-1px)}}
+@keyframes mascotStrengthEffort{0%,100%{transform:translateY(2px) rotate(-1.5deg) scale(1)}24%{transform:translateY(-9px) rotate(3deg) scale(1.075,.94)}48%{transform:translateY(-3px) rotate(-2.2deg) scale(.97,1.065)}72%{transform:translateY(-1px) rotate(1.4deg) scale(1.045,.985)}}
+@keyframes mascotCardioCadence{0%,100%{transform:translateY(2px) rotate(-3deg) scale(1,.97)}25%{transform:translateY(-8px) rotate(3deg) scale(.98,1.055)}50%{transform:translateY(-1px) rotate(-2.5deg) scale(1.04,.97)}75%{transform:translateY(-6px) rotate(3.5deg) scale(.98,1.04)}}
+@keyframes mascotMobilityFlow{0%,100%{transform:rotate(-7deg) translate(-3px,1px)}38%{transform:rotate(2deg) translate(1px,-3px) scale(1.035)}70%{transform:rotate(7deg) translate(3px,0) scale(.99,1.025)}}
+@keyframes mascotRecoveryBreath{0%,100%{transform:translateY(1px) rotate(.8deg) scale(.99,1)}42%{transform:translateY(-3px) rotate(-1deg) scale(1.055,1.035)}68%{transform:translateY(-1px) rotate(.3deg) scale(1.025,1.015)}}
+@keyframes mascotApprovalCelebrate{0%,100%{transform:translateY(1px) rotate(-2deg) scale(1)}22%{transform:translateY(-10px) rotate(3.4deg) scale(1.085,.95)}46%{transform:translateY(-3px) rotate(-2deg) scale(1.02,1.06)}70%{transform:translateY(-7px) rotate(2.8deg) scale(1.065,.98)}}
+@keyframes mascotEffortAura{0%,100%{opacity:.2;transform:scale(.72)}50%{opacity:.82;transform:scale(1.2)}}
+@keyframes mascotRecoveryAura{0%,100%{opacity:.16;transform:scale(.82)}50%{opacity:.58;transform:scale(1.08)}}
 @keyframes mascotToastApproval{0%,100%{transform:translateY(1px) rotate(-1deg)}35%{transform:translateY(-2px) rotate(1deg)}68%{transform:translateY(0) rotate(-.4deg)}}
 @keyframes mascotSparkle{from{opacity:.45;transform:scale(.7) rotate(-18deg)}to{opacity:1;transform:scale(1.15) rotate(18deg)}}
 .summaryExercise{position:relative;overflow:hidden;min-height:52px;transition:background-color .2s ease,border-color .2s ease,transform .18s ease}
@@ -223,8 +231,8 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .summaryExercise.isResting{box-shadow:0 0 0 1px rgba(255,210,119,.24),0 0 14px rgba(255,210,119,.12)}
 .summaryProgressTrack{height:7px;overflow:hidden;border:1px solid rgba(114,220,255,.18);border-radius:999px;background:rgba(4,20,31,.78)}
 .summaryProgressTrack>span{display:block;width:100%;height:100%;transform:scaleX(var(--summary-progress,0));transform-origin:left;border-radius:inherit;background:linear-gradient(90deg,#159bb3,#35d6a4,#a0d95c);transition:transform .5s cubic-bezier(.2,.75,.25,1)}
-#floatingSessionSummary{position:fixed!important;right:max(.65rem,env(safe-area-inset-right))!important;bottom:max(.65rem,env(safe-area-inset-bottom))!important;z-index:40;width:min(420px,calc(100vw - 1.3rem))!important;max-height:min(42dvh,380px)!important;border:1px solid rgba(114,220,255,.42)!important;border-radius:1rem!important;background:rgba(6,24,37,.97)!important;box-shadow:0 18px 54px rgba(0,0,0,.42),0 0 30px rgba(71,202,216,.14)!important;backdrop-filter:blur(18px)!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
-#summaryToggle{display:grid!important;grid-template-columns:auto minmax(0,1fr) clamp(50px,14vw,68px) auto!important;grid-template-rows:auto auto;flex:none!important;min-height:78px!important;gap:.22rem .55rem!important;padding:.55rem .7rem!important;background:linear-gradient(105deg,rgba(14,73,90,.98),rgba(37,42,75,.98))!important;font-size:.84rem!important;line-height:1.22!important}
+#floatingSessionSummary{position:fixed!important;right:max(.65rem,env(safe-area-inset-right))!important;bottom:max(.65rem,env(safe-area-inset-bottom))!important;z-index:40;width:min(420px,calc(100vw - 1.3rem))!important;max-height:min(42dvh,380px)!important;border:1px solid rgba(114,220,255,.42)!important;border-radius:1rem!important;background:rgba(6,24,37,.97)!important;box-shadow:0 18px 54px rgba(0,0,0,.42),0 0 30px rgba(71,202,216,.14)!important;backdrop-filter:blur(18px)!important;overflow:visible!important;display:flex!important;flex-direction:column!important}
+#summaryToggle{position:relative!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) clamp(104px,29vw,118px) auto!important;grid-template-rows:auto auto;flex:none!important;min-height:78px!important;gap:.22rem .55rem!important;padding:.55rem .7rem!important;overflow:visible!important;background:linear-gradient(105deg,rgba(14,73,90,.98),rgba(37,42,75,.98))!important;font-size:.84rem!important;line-height:1.22!important}
 #summaryActivityIcon{grid-column:1;grid-row:1/3;align-self:center}
 #summaryToggle #summaryHeadline{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 #summaryActivityHeadline{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bfdce5;font-size:.72rem;font-weight:750;line-height:1.2}
@@ -234,9 +242,10 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 #summaryToggle.isPreparing #summaryActivityHeadline::before{background:#72dcff;animation:preparationPulse 1.3s ease-in-out infinite}
 #summaryToggle .summaryMascotWrap{grid-column:3;grid-row:1/3}
 #summaryToggle .summaryChevron{grid-column:4;grid-row:1/3;align-self:center;margin-left:0!important;font-size:1.1rem!important}
-#summaryToggle[aria-expanded="true"]{grid-template-rows:auto;min-height:50px!important}
+#summaryToggle[aria-expanded="true"]{grid-template-columns:auto minmax(0,1fr) 88px auto!important;grid-template-rows:auto;min-height:50px!important}
 #summaryToggle[aria-expanded="true"] #summaryActivityHeadline{display:none}
 #summaryToggle[aria-expanded="true"] #summaryActivityIcon,#summaryToggle[aria-expanded="true"] .summaryMascotWrap,#summaryToggle[aria-expanded="true"] .summaryChevron{grid-row:1}
+#summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-32px;right:14px;width:86px;height:86px}
 #summaryToggle.isResting{border:1px solid rgba(255,210,119,.82)!important;background:linear-gradient(105deg,rgba(112,79,21,.98),rgba(83,61,29,.96))!important;color:#ffe4a4!important}
 #summaryToggle.isActive{border:1px solid rgba(101,242,221,.82)!important;background:linear-gradient(105deg,rgba(19,105,91,.98),rgba(19,73,72,.96))!important;color:#b9fff1!important}
 #summaryToggle.isPreparing{border:1px solid rgba(114,220,255,.72)!important;background:linear-gradient(105deg,rgba(24,75,101,.98),rgba(15,45,65,.96))!important;color:#d8f5ff!important}
@@ -260,9 +269,9 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .summaryExercise.isCurrent{scroll-margin-block:8px}
 .summaryActivityStatus:not(.isIdle){animation:summaryStatusIn .24s ease-out both}
 @keyframes summaryStatusIn{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
-@media(max-width:640px){#floatingSessionSummary{right:max(.55rem,env(safe-area-inset-right))!important;bottom:max(.55rem,env(safe-area-inset-bottom))!important;width:min(420px,calc(100vw - 1.1rem))!important;max-height:min(44dvh,400px)!important}#summaryToggle{grid-template-columns:auto minmax(0,1fr) 64px auto!important;min-height:68px!important}.sessionSummaryList{max-height:min(28dvh,180px)!important}.summaryExercise{min-height:44px!important;padding:.42rem .6rem .68rem!important}.summaryExercise::before,.summaryExercise::after{right:.6rem;bottom:.34rem;height:4px}.summaryExerciseName{font-size:.74rem!important}.summaryMascotWrap{width:62px;height:62px;border-radius:.88rem}#summaryActivityMascot{width:58px;height:58px}}
-@media(max-width:640px){#summaryToggle[aria-expanded="true"]{grid-template-columns:auto minmax(0,1fr) 58px auto!important;grid-template-rows:auto auto!important;min-height:58px!important}#summaryToggle[aria-expanded="true"] #summaryActivityHeadline{display:block!important;font-size:.62rem!important;line-height:1.1!important}#summaryToggle[aria-expanded="true"] .summaryMascotWrap{width:54px!important;height:54px!important}#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:50px!important;height:50px!important}#summaryToggle[aria-expanded="true"] + #summaryBody{max-height:none!important;padding:.32rem .48rem .42rem!important;gap:.28rem!important}#summaryToggle[aria-expanded="true"] + #summaryBody .summaryTotals{display:none!important}#summaryToggle[aria-expanded="true"] + #summaryBody .summaryActivityStatus{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}#summaryToggle[aria-expanded="true"] + #summaryBody #summaryElapsed{display:none!important}}
-@media(max-width:380px){.summaryMascotWrap{width:54px;height:54px}#summaryActivityMascot{width:50px;height:50px}#summaryToggle{grid-template-columns:auto minmax(0,1fr) 54px auto!important;gap:.2rem .38rem!important;padding:.48rem .5rem!important}}
+@media(max-width:640px){#floatingSessionSummary{right:max(.55rem,env(safe-area-inset-right))!important;bottom:max(.55rem,env(safe-area-inset-bottom))!important;width:min(420px,calc(100vw - 1.1rem))!important;max-height:min(44dvh,400px)!important}#summaryToggle{grid-template-columns:auto minmax(0,1fr) clamp(104px,29vw,118px) auto!important;min-height:78px!important}.sessionSummaryList{max-height:min(28dvh,180px)!important}.summaryExercise{min-height:44px!important;padding:.42rem .6rem .68rem!important}.summaryExercise::before,.summaryExercise::after{right:.6rem;bottom:.34rem;height:4px}.summaryExerciseName{font-size:.74rem!important}}
+@media(max-width:640px){#summaryToggle[aria-expanded="true"]{grid-template-columns:auto minmax(0,1fr) 86px auto!important;grid-template-rows:auto auto!important;min-height:58px!important}#summaryToggle[aria-expanded="true"] #summaryActivityHeadline{display:block!important;font-size:.62rem!important;line-height:1.1!important}#summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-28px!important;right:12px!important;width:82px!important;height:82px!important}#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:80px!important;height:80px!important}#summaryToggle[aria-expanded="true"] + #summaryBody{max-height:none!important;padding:.32rem .48rem .42rem!important;gap:.28rem!important}#summaryToggle[aria-expanded="true"] + #summaryBody .summaryTotals{display:none!important}#summaryToggle[aria-expanded="true"] + #summaryBody .summaryActivityStatus{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}#summaryToggle[aria-expanded="true"] + #summaryBody #summaryElapsed{display:none!important}}
+@media(max-width:380px){#summaryToggle:not([aria-expanded="true"]){grid-template-columns:auto minmax(0,1fr) 112px auto!important;gap:.2rem .38rem!important;padding:.48rem .5rem!important}.summaryMascotWrap{top:-42px;right:8px;width:112px;height:112px}#summaryActivityMascot{width:108px;height:108px}#summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-24px;right:10px;width:76px;height:76px}#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:74px;height:74px}}
 @media(max-height:680px){#floatingSessionSummary{max-height:min(62dvh,380px)!important}.sessionSummaryList{max-height:min(28dvh,180px)!important}}
 @media(min-width:341px) and (max-width:640px) and (min-height:600px) and (max-height:680px){#floatingSessionSummary{max-height:min(58dvh,380px)!important}}
 @media(max-height:420px) and (max-width:900px){#floatingSessionSummary{max-height:min(62.5dvh,225px)!important}.sessionSummaryList{max-height:min(24dvh,90px)!important;gap:.12rem!important}.summaryToggle[aria-expanded=true]{min-height:48px!important}.summaryActivityStatus{min-height:32px!important;padding:.24rem .45rem!important;font-size:.65rem!important}.summaryBody{gap:.18rem!important;padding:.2rem .4rem .28rem!important}.summaryTotals,.summaryTotals span{min-height:20px!important}.summaryTotals span{padding:.12rem .42rem!important;font-size:.58rem!important}.summaryExercise{min-height:24px!important;padding:.06rem .35rem .28rem!important}.summaryExerciseName,.summaryExerciseState{font-size:.58rem!important}}
@@ -718,6 +727,7 @@ REST_TIMING_DISPLAY_CONTRACT = '''  const renderTimingDisplays = () => {
         const mascotAsset = ['male', 'female'].includes(mascotVariant) ? `../../../data/profile/mascot-motion/states-v1/${mascotVariant}-${poseState}.png` : `../../../data/profile/mascot-motion/${mascotVariant}-${fallbackState}-still.webp`;
         mascot.hidden = false;
         mascot.dataset.motion = document.hidden ? 'paused' : mascotMode;
+        mascot.closest('.summaryMascotWrap')?.setAttribute('data-motion', document.hidden ? 'paused' : mascotMode);
         mascot.dataset.poseState = poseState;
         const mascotDescription = mascotMode === 'celebration' ? 'aprobando y celebrando la rutina completada' : mascotMode === 'start' ? 'animando el inicio de la rutina' : mascotMode === 'ready' ? 'lista para continuar' : mascotMode === 'rest' ? 'descansando' : mascotMode === 'cardio' ? 'haciendo cardio' : mascotMode === 'mobility' ? 'en movilidad' : mascotMode === 'preparing' ? 'preparándose para entrenar' : mascotMode === 'approximation' ? 'calentando con una serie de aproximación' : 'entrenando fuerza';
         mascot.alt = `${mascotVariant === 'female' ? 'Ratona' : mascotVariant === 'male' ? 'Ratón' : 'Mascotas Gymratik'} ${mascotDescription}`;
@@ -989,6 +999,8 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
   const warmupMobilityEl = document.getElementById('warmupMobilityElapsed');
   const warmupTotalEl = document.getElementById('warmupTotalElapsed');
   const warmupActionButton = document.getElementById('warmupAction');
+  const warmupCardioSkipButton = document.getElementById('skipWarmupCardio');
+  const warmupCardioSkipStatus = document.getElementById('warmupCardioSkipStatus');
   const warmupProgress = document.getElementById('warmupProgress');
   const getWarmupTiming = () => {
     const root = getTimingState();
@@ -997,6 +1009,9 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
   };
   const warmupPreparationRemaining = () => Math.max(0, warmupPreparationEndsAt - Date.now());
   const WARMUP_CARDIO_MIN_MS = 16 * 60 * 1000;
+  const WARMUP_CARDIO_SKIP_HOLD_MS = 10000;
+  let warmupCardioSkipTimer = 0;
+  let warmupCardioSkipPointerType = '';
   const warmupCardioRemaining = (warmup = getWarmupTiming(), now = Date.now()) =>
     Math.max(0, WARMUP_CARDIO_MIN_MS - Math.max(0, now - (Number(warmup.cardioStartedAt) || now)));
   const renderWarmupTiming = () => {
@@ -1009,6 +1024,7 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
     const segment = (start, end) => start ? formatElapsed((end || now) - start) : '—';
     const phaseLabels = { idle: 'Pendiente', preparing: 'Preparación', cardio: 'Cardio', mobility: 'Movilidad', done: 'Completado' };
     const phaseText = preparing ? `Preparación · ${formatElapsed(warmupPreparationRemaining())}`
+      : warmup.phase === 'mobility' && warmup.cardioSkipped ? 'Movilidad · cardio omitido'
       : cardioLocked ? `Cardio moderado · mínimo en ${formatCountdown(cardioRemaining)}`
       : warmup.phase === 'cardio' ? 'Cardio mínimo completado · movilidad disponible'
       : phaseLabels[warmup.phase] || phaseLabels.idle;
@@ -1024,7 +1040,7 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
         segment.classList.toggle('is-next', index >= completedPhases && warmup.phase !== 'done');
       });
     }
-    if (warmupCardioEl) warmupCardioEl.textContent = segment(warmup.cardioStartedAt, warmup.cardioEndedAt);
+    if (warmupCardioEl) warmupCardioEl.textContent = warmup.cardioSkipped ? 'Omitido' : segment(warmup.cardioStartedAt, warmup.cardioEndedAt);
     if (warmupMobilityEl) warmupMobilityEl.textContent = segment(warmup.mobilityStartedAt, warmup.mobilityEndedAt);
     if (warmupTotalEl) warmupTotalEl.textContent = segment(warmup.startedAt, warmup.endedAt);
     if (warmupPhaseEl) warmupPhaseEl.textContent = phaseText;
@@ -1038,6 +1054,16 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
         : warmup.phase === 'mobility' ? '✓ Finalizar calentamiento'
         : '✓ Calentamiento completo';
       warmupActionButton.setAttribute('aria-label', warmupActionButton.textContent);
+    }
+    if (warmupCardioSkipButton) {
+      const cardioActive = warmup.phase === 'cardio';
+      warmupCardioSkipButton.hidden = !cardioActive;
+      warmupCardioSkipButton.disabled = !cardioActive;
+      warmupCardioSkipButton.setAttribute('aria-label', 'Omitir cardio manteniendo pulsado 10 segundos');
+      if (warmupCardioSkipStatus) {
+        warmupCardioSkipStatus.hidden = !cardioActive;
+        if (!warmupCardioSkipTimer) warmupCardioSkipStatus.textContent = cardioActive ? 'Mantén 10 segundos para omitir' : '';
+      }
     }
     const warmupComplete = warmup.phase === 'done';
     if (warmupTracker) warmupTracker.dataset.warmupComplete = warmupComplete ? 'true' : 'false';
@@ -1203,6 +1229,49 @@ PREPARATION_TIMING_CONTRACT = r'''  // Cada aproximación y serie efectiva inici
       exerciseItems.forEach(updateCompleteButton);
     }
   });
+  const cancelWarmupCardioSkip = event => {
+    if (event?.type === 'pointerleave' && warmupCardioSkipPointerType === 'touch' && warmupCardioSkipTimer) return;
+    if (event?.type === 'pointerup' || event?.type === 'pointercancel' || event?.type === 'keyup' || event?.type === 'blur') warmupCardioSkipPointerType = '';
+    if (warmupCardioSkipTimer) window.clearTimeout(warmupCardioSkipTimer);
+    warmupCardioSkipTimer = 0;
+    warmupCardioSkipButton?.classList.remove('is-holding');
+    warmupCardioSkipButton?.style.setProperty('--hold-progress', '0%');
+    if (warmupCardioSkipStatus && getWarmupTiming().phase === 'cardio') warmupCardioSkipStatus.textContent = 'Mantén 10 segundos para omitir';
+  };
+  const startWarmupCardioSkip = event => {
+    if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
+    if (event.type === 'keydown') event.preventDefault();
+    if (event.type === 'pointerdown') warmupCardioSkipPointerType = event.pointerType || '';
+    const warmup = getWarmupTiming();
+    if (!warmupCardioSkipButton || warmup.phase !== 'cardio' || warmupCardioSkipTimer) return;
+    warmupCardioSkipButton.style.setProperty('--hold-progress', '0%');
+    warmupCardioSkipButton.classList.add('is-holding');
+    void warmupCardioSkipButton.offsetWidth;
+    requestAnimationFrame(() => warmupCardioSkipButton.style.setProperty('--hold-progress', '100%'));
+    if (warmupCardioSkipStatus) warmupCardioSkipStatus.textContent = 'Mantén…';
+    warmupCardioSkipTimer = window.setTimeout(() => {
+      warmupCardioSkipTimer = 0;
+      warmupCardioSkipButton.classList.remove('is-holding');
+      warmupCardioSkipButton.style.setProperty('--hold-progress', '0%');
+      const current = getWarmupTiming();
+      if (current.phase !== 'cardio') return;
+      const timestamp = Date.now();
+      current.cardioSkipped = true;
+      current.cardioSkippedAt = timestamp;
+      current.cardioEndedAt = timestamp;
+      current.phase = 'mobility';
+      playFeedback('mobility');
+      current.mobilityStartedAt = timestamp;
+      if (warmupCardioSkipStatus) warmupCardioSkipStatus.textContent = 'Cardio omitido';
+      save();
+      renderWarmupTiming();
+      renderTimingDisplays();
+      exerciseItems.forEach(updateCompleteButton);
+    }, WARMUP_CARDIO_SKIP_HOLD_MS);
+  };
+  warmupCardioSkipButton?.addEventListener('pointerdown', startWarmupCardioSkip);
+  warmupCardioSkipButton?.addEventListener('keydown', startWarmupCardioSkip);
+  ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => warmupCardioSkipButton?.addEventListener(type, cancelWarmupCardioSkip));
   renderWarmupTiming();
   window.gymratikMascotVariant = 'neutral';
   const updateActivityMascotProfile = profile => {
@@ -1391,6 +1460,7 @@ def apply_warmup_load_selector_contract(source: str) -> str:
           repsSelected: item.performanceReps.dataset.selected === 'true',
           load: item.performanceLoadExact,
           loadSelected: item.performanceLoadSelected,
+          platePickerExactLoadKg: item.platePickerExactLoadKg,
           unit: item.performanceLoadUnit,
           unitTouched: item.performanceLoadUnitTouched
         };
@@ -1422,6 +1492,7 @@ def apply_warmup_load_selector_contract(source: str) -> str:
           item.performanceReps.dataset.selected = String(normal.repsSelected);
           item.performanceLoadExact = normal.load;
           item.performanceLoadSelected = normal.loadSelected;
+          item.platePickerExactLoadKg = normal.platePickerExactLoadKg ?? null;
           item.performanceLoadUnit = normal.unit;
           item.performanceLoadUnitTouched = normal.unitTouched;
           renderPerformanceReps();
@@ -1651,9 +1722,20 @@ def standardize_shared_session_contract(source: str) -> str:
         "approximationProgress.hidden = !warmupDue && !completed;",
         "approximationProgress.hidden = !warmupDue;",
     )
+    if "let exerciseName = tracker.querySelector('.exerciseTrackerExerciseName');" not in source:
+        exercise_name_anchor = "    if (!item) return;\n    const warmup = tracker.querySelector('.warmupSet');"
+        exercise_name_replacement = "    if (!item) return;\n    let exerciseName = tracker.querySelector('.exerciseTrackerExerciseName');\n    if (!exerciseName) { exerciseName = document.createElement('p'); exerciseName.className = 'exerciseTrackerExerciseName'; exerciseName.setAttribute('role', 'heading'); exerciseName.setAttribute('aria-level', '3'); tracker.querySelector('.exerciseTrackerHead')?.after(exerciseName); }\n    exerciseName.textContent = `Ejercicio ${String(item.index + 1).padStart(2, '0')} · ${item.title}`;\n    exerciseName.setAttribute('aria-label', `Registro de series para ${item.title}`);\n    const warmup = tracker.querySelector('.warmupSet');"
+        if exercise_name_anchor not in source:
+            raise ValueError("No se localizó la cabecera del control para mostrar el nombre del ejercicio junto a sus series")
+        source = source.replace(exercise_name_anchor, exercise_name_replacement, 1)
     source = source.replace(
         "    const warmup = tracker.querySelector('.warmupSet');\n    const done = item.seriesKeys.filter(key => state[key] === true).length;",
         "    const warmup = tracker.querySelector('.warmupSet');\n    const warmupTiming = state.__timing?.exercises?.[String(item.index + 1)];\n    const warmupHint = tracker.querySelector('.exerciseWarmupHint');\n    const warmupDue = Boolean(warmup && getWarmupTiming().phase === 'done' && state[warmup.dataset.key] !== true);\n    if (warmupHint) warmupHint.hidden = !warmupDue;\n    tracker.classList.toggle('is-approximation', warmupDue);\n    let approximationProgress = tracker.querySelector('.approximationProgress');\n    if (warmup && !approximationProgress) { approximationProgress = document.createElement('div'); approximationProgress.className = 'approximationProgress'; approximationProgress.setAttribute('role', 'progressbar'); approximationProgress.setAttribute('aria-label', 'Serie de aproximación'); approximationProgress.setAttribute('aria-valuemin', '0'); approximationProgress.setAttribute('aria-valuemax', '1'); approximationProgress.innerHTML = '<span class=\"approximationProgressLabel\">Aproximación</span><span class=\"approximationProgressTrack\" aria-hidden=\"true\"><span></span></span><span class=\"approximationProgressValue\">Pendiente</span>'; tracker.querySelector('.exerciseTrackerHead')?.after(approximationProgress); }\n    if (approximationProgress) { const completed = Boolean(warmup && state[warmup.dataset.key] === true); const active = Boolean(warmupDue && warmupTiming?.warmupStartedAt); approximationProgress.hidden = !warmupDue; approximationProgress.dataset.active = String(active); approximationProgress.dataset.complete = String(completed); approximationProgress.setAttribute('aria-valuenow', String(completed ? 1 : 0)); const value = approximationProgress.querySelector('.approximationProgressValue'); if (value) value.textContent = completed ? `Registrada · ${formatElapsed(Number(warmupTiming?.warmupDurationMs) || 0)}` : active ? `En curso · ${formatElapsed(Date.now() - Number(warmupTiming.warmupStartedAt))}` : 'Pendiente'; }\n    const done = item.seriesKeys.filter(key => state[key] === true).length;",
+        1,
+    )
+    source = source.replace(
+        "tracker.querySelector('.exerciseTrackerHead')?.after(approximationProgress);",
+        "(tracker.querySelector('.exerciseTrackerExerciseName') || tracker.querySelector('.exerciseTrackerHead'))?.after(approximationProgress);",
         1,
     )
     source = source.replace(
@@ -2599,6 +2681,18 @@ def standardize_shared_session_contract(source: str) -> str:
     ):
         source = source.replace(old_condition, "if (event.type === 'pointerleave' && longPressPointerType === 'touch' && longPressTimer) return;", 1)
     source = apply_warmup_load_selector_contract(source)
+    source = standardize_warmup_cardio_minimum(source)
+    if 'id="skipWarmupCardio"' not in source:
+        warmup_actions = '<div class="warmupTrackerActions"><button type="button" id="warmupAction" aria-describedby="warmupInstructions">▶ Iniciar calentamiento</button><button type="button" id="skipWarmupCardio" class="skipExerciseButton" aria-describedby="warmupCardioSkipStatus" hidden>Omitir cardio · mantén 10 s</button><span class="holdFeedback" id="warmupCardioSkipStatus" role="status" aria-live="polite" hidden></span></div>'
+        source, warmup_actions_count = re.subn(
+            r'<div class="warmupTrackerActions">.*?</div>',
+            lambda _: warmup_actions,
+            source,
+            count=1,
+            flags=re.S,
+        )
+        if warmup_actions_count != 1:
+            raise ValueError("No se encontró el control de avance del calentamiento para añadir la omisión de cardio")
     newline = "\r\n" if "\r\n" in source else "\n"
     return apply_battery_motion(source, newline)
 
@@ -2898,9 +2992,9 @@ SUMMARY_NAVIGATION_STYLE = '''<style data-enhancement="summary-free-navigation-v
 .sessionSummaryList{max-height:min(24dvh,168px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important;scrollbar-gutter:stable}
 #floatingSessionSummary .sessionSummaryList{max-height:150px!important}
 #floatingSessionSummary{overflow:visible!important}
-#summaryToggle{position:relative!important;grid-template-columns:auto minmax(0,1fr) 96px auto!important;min-height:68px!important;overflow:visible!important}
-.summaryMascotWrap{position:absolute!important;z-index:3;top:-14px;right:24px;width:96px!important;height:96px!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}.summaryMascotWrap #summaryActivityMascot{width:94px!important;height:94px!important;object-fit:contain!important}
-@media(max-width:380px){#summaryToggle{grid-template-columns:auto minmax(0,1fr) 72px auto!important}.summaryMascotWrap{top:-12px;right:18px;width:86px!important;height:86px!important}.summaryMascotWrap #summaryActivityMascot{width:84px!important;height:84px!important}}
+#summaryToggle{position:relative!important;grid-template-columns:auto minmax(0,1fr) clamp(104px,29vw,118px) auto!important;min-height:78px!important;overflow:visible!important}
+.summaryMascotWrap{position:absolute!important;z-index:8;top:-48px;right:16px;width:clamp(108px,29vw,118px)!important;height:clamp(108px,29vw,118px)!important;overflow:visible!important;pointer-events:none;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}.summaryMascotWrap #summaryActivityMascot{width:calc(100% - 4px)!important;height:calc(100% - 4px)!important;object-fit:contain!important}
+@media(max-width:380px){#summaryToggle:not([aria-expanded="true"]){grid-template-columns:auto minmax(0,1fr) 112px auto!important}.summaryMascotWrap{top:-42px;right:8px;width:112px!important;height:112px!important}.summaryMascotWrap #summaryActivityMascot{width:108px!important;height:108px!important}}
  @media(max-width:380px) and (max-height:600px){#floatingSessionSummary{max-height:min(38dvh,216px)!important}#floatingSessionSummary .sessionSummaryList{max-height:min(17dvh,96px)!important}}
 @media(max-height:420px) and (max-width:900px){#floatingSessionSummary .sessionSummaryList{max-height:78px!important;gap:.12rem!important}}
 </style>'''
@@ -3221,6 +3315,9 @@ def standardize_warmup_cardio_minimum(source: str) -> str:
             "  const warmupPreparationRemaining = () => Math.max(0, warmupPreparationEndsAt - Date.now());",
             "  const warmupPreparationRemaining = () => Math.max(0, warmupPreparationEndsAt - Date.now());\n"
             "  const WARMUP_CARDIO_MIN_MS = 16 * 60 * 1000;\n"
+            "  const WARMUP_CARDIO_SKIP_HOLD_MS = 10000;\n"
+            "  let warmupCardioSkipTimer = 0;\n"
+            "  let warmupCardioSkipPointerType = '';\n"
             "  const warmupCardioRemaining = (warmup = getWarmupTiming(), now = Date.now()) =>\n"
             "    Math.max(0, WARMUP_CARDIO_MIN_MS - Math.max(0, now - (Number(warmup.cardioStartedAt) || now)));",
         ),
@@ -3235,6 +3332,7 @@ def standardize_warmup_cardio_minimum(source: str) -> str:
             "    const segment = (start, end) => start ? formatElapsed((end || now) - start) : '—';\n"
             "    const phaseLabels = { idle: 'Pendiente', preparing: 'Preparación', cardio: 'Cardio', mobility: 'Movilidad', done: 'Completado' };\n"
             "    const phaseText = preparing ? `Preparación · ${formatElapsed(warmupPreparationRemaining())}`\n"
+            "      : warmup.phase === 'mobility' && warmup.cardioSkipped ? 'Movilidad · cardio omitido'\n"
             "      : cardioLocked ? `Cardio moderado · mínimo en ${formatCountdown(cardioRemaining)}`\n"
             "      : warmup.phase === 'cardio' ? 'Cardio mínimo completado · movilidad disponible'\n"
             "      : phaseLabels[warmup.phase] || phaseLabels.idle;",
@@ -3265,15 +3363,107 @@ def standardize_warmup_cardio_minimum(source: str) -> str:
         ),
         (
             "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor; el mismo botón inicia, avanza y finaliza el calentamiento.",
+            "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor. Completa el mínimo recomendado de 16 minutos de cardio o mantén pulsado «Omitir cardio» durante 10 segundos; un toque no lo omite. Después completa movilidad para habilitar los ejercicios.",
+        ),
+        (
             "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor. Completa al menos 16 minutos de cardio; el botón permanecerá bloqueado hasta entonces. El mismo botón inicia el calentamiento y finaliza después de ambas fases.",
+            "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor. Completa el mínimo recomendado de 16 minutos de cardio o mantén pulsado «Omitir cardio» durante 10 segundos; un toque no lo omite. Después completa movilidad para habilitar los ejercicios.",
         ),
     )
-    for old, new in replacements:
+    cardio_skip_instruction = "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor. Completa el mínimo recomendado de 16 minutos de cardio o mantén pulsado «Omitir cardio» durante 10 segundos; un toque no lo omite. Después completa movilidad para habilitar los ejercicios."
+    legacy_locked_instruction = "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor. Completa al menos 16 minutos de cardio; el botón permanecerá bloqueado hasta entonces. El mismo botón inicia el calentamiento y finaliza después de ambas fases."
+    if cardio_skip_instruction not in source and legacy_locked_instruction in source:
+        source = source.replace(legacy_locked_instruction, cardio_skip_instruction, 1)
+    for replacement_index, (old, new) in enumerate(replacements, start=1):
         if new in source:
             continue
         if old not in source:
-            raise ValueError("No se pudo actualizar el contrato de cardio mínimo de 16 minutos")
+            raise ValueError(f"No se pudo actualizar el contrato de cardio mínimo de 16 minutos (reemplazo {replacement_index})")
         source = source.replace(old, new, 1)
+
+    cardio_skip_insertions = (
+        (
+            "const warmupCardioSkipButton = document.getElementById('skipWarmupCardio');",
+            "  const warmupActionButton = document.getElementById('warmupAction');\n",
+            "  const warmupActionButton = document.getElementById('warmupAction');\n  const warmupCardioSkipButton = document.getElementById('skipWarmupCardio');\n  const warmupCardioSkipStatus = document.getElementById('warmupCardioSkipStatus');\n",
+        ),
+        (
+            "const WARMUP_CARDIO_SKIP_HOLD_MS = 10000;",
+            "  const WARMUP_CARDIO_MIN_MS = 16 * 60 * 1000;\n",
+            "  const WARMUP_CARDIO_MIN_MS = 16 * 60 * 1000;\n  const WARMUP_CARDIO_SKIP_HOLD_MS = 10000;\n  let warmupCardioSkipTimer = 0;\n  let warmupCardioSkipPointerType = '';\n",
+        ),
+        (
+            "if (warmupCardioSkipButton) {",
+            "    const warmupComplete = warmup.phase === 'done';\n",
+            "    if (warmupCardioSkipButton) {\n      const cardioActive = warmup.phase === 'cardio';\n      warmupCardioSkipButton.hidden = !cardioActive;\n      warmupCardioSkipButton.disabled = !cardioActive;\n      warmupCardioSkipButton.setAttribute('aria-label', 'Omitir cardio manteniendo pulsado 10 segundos');\n      if (warmupCardioSkipStatus) {\n        warmupCardioSkipStatus.hidden = !cardioActive;\n        if (!warmupCardioSkipTimer) warmupCardioSkipStatus.textContent = cardioActive ? 'Mantén 10 segundos para omitir' : '';\n      }\n    }\n    const warmupComplete = warmup.phase === 'done';\n",
+        ),
+    )
+    for marker, anchor, replacement in cardio_skip_insertions:
+        if marker in source:
+            continue
+        if anchor not in source:
+            raise ValueError("No se pudo conectar el control para omitir cardio al seguimiento del calentamiento")
+        source = source.replace(anchor, replacement, 1)
+
+    if "warmup.phase === 'mobility' && warmup.cardioSkipped" not in source:
+        source = source.replace(
+            "      : cardioLocked ? `Cardio moderado · mínimo en ${formatCountdown(cardioRemaining)}`",
+            "      : warmup.phase === 'mobility' && warmup.cardioSkipped ? 'Movilidad · cardio omitido'\n      : cardioLocked ? `Cardio moderado · mínimo en ${formatCountdown(cardioRemaining)}`",
+            1,
+        )
+    source = source.replace(
+        "if (warmupCardioEl) warmupCardioEl.textContent = segment(warmup.cardioStartedAt, warmup.cardioEndedAt);",
+        "if (warmupCardioEl) warmupCardioEl.textContent = warmup.cardioSkipped ? 'Omitido' : segment(warmup.cardioStartedAt, warmup.cardioEndedAt);",
+        1,
+    )
+    if "const cancelWarmupCardioSkip = event =>" not in source:
+        cardio_skip_handlers = r'''  const cancelWarmupCardioSkip = event => {
+    if (event?.type === 'pointerleave' && warmupCardioSkipPointerType === 'touch' && warmupCardioSkipTimer) return;
+    if (event?.type === 'pointerup' || event?.type === 'pointercancel' || event?.type === 'keyup' || event?.type === 'blur') warmupCardioSkipPointerType = '';
+    if (warmupCardioSkipTimer) window.clearTimeout(warmupCardioSkipTimer);
+    warmupCardioSkipTimer = 0;
+    warmupCardioSkipButton?.classList.remove('is-holding');
+    warmupCardioSkipButton?.style.setProperty('--hold-progress', '0%');
+    if (warmupCardioSkipStatus && getWarmupTiming().phase === 'cardio') warmupCardioSkipStatus.textContent = 'Mantén 10 segundos para omitir';
+  };
+  const startWarmupCardioSkip = event => {
+    if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
+    if (event.type === 'keydown') event.preventDefault();
+    if (event.type === 'pointerdown') warmupCardioSkipPointerType = event.pointerType || '';
+    const warmup = getWarmupTiming();
+    if (!warmupCardioSkipButton || warmup.phase !== 'cardio' || warmupCardioSkipTimer) return;
+    warmupCardioSkipButton.style.setProperty('--hold-progress', '0%');
+    warmupCardioSkipButton.classList.add('is-holding');
+    void warmupCardioSkipButton.offsetWidth;
+    requestAnimationFrame(() => warmupCardioSkipButton.style.setProperty('--hold-progress', '100%'));
+    if (warmupCardioSkipStatus) warmupCardioSkipStatus.textContent = 'Mantén…';
+    warmupCardioSkipTimer = window.setTimeout(() => {
+      warmupCardioSkipTimer = 0;
+      warmupCardioSkipButton.classList.remove('is-holding');
+      warmupCardioSkipButton.style.setProperty('--hold-progress', '0%');
+      const current = getWarmupTiming();
+      if (current.phase !== 'cardio') return;
+      const timestamp = Date.now();
+      current.cardioSkipped = true;
+      current.cardioSkippedAt = timestamp;
+      current.cardioEndedAt = timestamp;
+      current.phase = 'mobility';
+      playFeedback('mobility');
+      current.mobilityStartedAt = timestamp;
+      save();
+      renderWarmupTiming();
+      renderTimingDisplays();
+      exerciseItems.forEach(updateCompleteButton);
+    }, WARMUP_CARDIO_SKIP_HOLD_MS);
+  };
+  warmupCardioSkipButton?.addEventListener('pointerdown', startWarmupCardioSkip);
+  warmupCardioSkipButton?.addEventListener('keydown', startWarmupCardioSkip);
+  ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach(type => warmupCardioSkipButton?.addEventListener(type, cancelWarmupCardioSkip));
+'''
+        cardio_listener_anchor = "  renderWarmupTiming();\n  window.gymratikMascotVariant = 'neutral';"
+        if cardio_listener_anchor not in source:
+            raise ValueError("No se encontró el inicio de la actualización de la mascota para conectar el gesto de cardio")
+        source = source.replace(cardio_listener_anchor, cardio_skip_handlers + cardio_listener_anchor, 1)
 
     warmup_match = re.search(r'<section class="warmupGuide".*?</section>', source, flags=re.S)
     if not warmup_match:
@@ -3508,7 +3698,7 @@ def standardize_muscle_visuals(source: str) -> str:
     source = standardize_series_celebrations(source)
     source = re.sub(
         r'<div class="warmupTrackerActions">.*?</div>',
-        '<div class="warmupTrackerActions"><button type="button" id="warmupAction" aria-describedby="warmupInstructions">▶ Iniciar calentamiento</button></div>',
+        '<div class="warmupTrackerActions"><button type="button" id="warmupAction" aria-describedby="warmupInstructions">▶ Iniciar calentamiento</button><button type="button" id="skipWarmupCardio" class="skipExerciseButton" aria-describedby="warmupCardioSkipStatus" hidden>Omitir cardio · mantén 10 s</button><span class="holdFeedback" id="warmupCardioSkipStatus" role="status" aria-live="polite" hidden></span></div>',
         source,
         count=1,
         flags=re.S,
@@ -3528,7 +3718,7 @@ def standardize_muscle_visuals(source: str) -> str:
     if 'id="warmupInstructions"' not in source:
         source = source.replace(
             '<div class="warmupTracker" id="warmupTracker" aria-label="Seguimiento del calentamiento">',
-            '<div class="warmupTracker" id="warmupTracker" aria-label="Seguimiento del calentamiento"><p class="warmupInstructions" id="warmupInstructions">Sigue las actividades, tiempos y técnica indicados arriba para este día. Completa primero el bloque de cardio o activación y luego la movilidad; trabaja con control, sin llegar fatigado y sin dolor. El mismo botón inicia, avanza de fase y finaliza el calentamiento.</p>',
+            '<div class="warmupTracker" id="warmupTracker" aria-label="Seguimiento del calentamiento"><p class="warmupInstructions" id="warmupInstructions">Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor. El cardio se puede omitir manteniendo pulsado su control durante 10 segundos.</p>',
             1,
         )
     if 'id="warmupProgress"' not in source:
@@ -3837,7 +4027,7 @@ def standardize_visual_language(source: str) -> str:
 
     source = source.replace(
         "Sigue las actividades, tiempos y técnica indicados arriba para este día. Completa primero el bloque de cardio o activación y luego la movilidad; trabaja con control, sin llegar fatigado y sin dolor. El mismo botón inicia, avanza de fase y finaliza el calentamiento.",
-        "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor; el mismo botón inicia, avanza y finaliza el calentamiento.",
+        "Sigue cardio y movilidad en ese orden. Mantén un ritmo cómodo, sin fatiga ni dolor. Completa el mínimo recomendado de 16 minutos de cardio o mantén pulsado «Omitir cardio» durante 10 segundos; un toque no lo omite. Después completa movilidad para habilitar los ejercicios.",
     )
     source = source.replace(
         "Antes de las 4 series efectivas, realiza 1 serie de calentamiento con carga ligera y recorrido completo. Después ajusta el asiento",

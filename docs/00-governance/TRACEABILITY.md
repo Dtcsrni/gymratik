@@ -56,6 +56,8 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-TRN-023 | RISK-004 | SDD-001 | TST-TRN-023 | Implemented (static contract; mobile timer interaction pending) |
 | FUN-TRN-024 | RISK-004 | SDD-001 | TST-TRN-024 | Verified (4-day synthetic E2E; physical device pending) |
 | FUN-TRN-025 | RISK-004 | SDD-001 | TST-TRN-025 | Verified (4-day synthetic E2E; physical device pending) |
+| FUN-TRN-026 | RISK-004 | SDD-001 | TST-TRN-026 | Implemented; 4-day synthetic browser E2E passed; physical device check pending |
+| FUN-TRN-027 | RISK-004 | SDD-001 | TST-TRN-027 | Implemented; 28 exercise labels verified in 4-day synthetic E2E; physical device check pending |
 | NFR-PRF-001 | RISK-004, RISK-011 | SDD-004 | TST-PERF-001, [auditoría 2026-12-04](../05-quality/evidence/performance-audit-2026-12-04.md) | Parcial; estático aprobado, navegador/dispositivo pendiente |
 | NFR-REL-001 | RISK-004 | ADR-013, ADR-015 | TST-PWA-012 | Partial |
 | NFR-REL-002 | RISK-004 | ADR-015 | TST-PWA-013 | Partial |

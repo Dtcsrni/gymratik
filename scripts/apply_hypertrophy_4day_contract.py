@@ -273,17 +273,17 @@ def update_sections(source: str, day: int, count: int, distribution: tuple[int, 
     return source
 
 
-INTERACTION_REDESIGN = r'''<style data-enhancement="exercise-focus-occupied-quote-v9">
+INTERACTION_REDESIGN = r'''<style data-enhancement="exercise-focus-occupied-quote-v11">
 /* Separa visualmente cada ejercicio y reserva el ámbar para una máquina ocupada. */
 main.cards article.card[data-exercise-index]{--exercise-accent:#72dcff;position:relative;border:1px solid color-mix(in srgb,var(--exercise-accent) 30%,transparent);transition:border-color .24s ease,box-shadow .24s ease,transform .24s ease}
 main.cards article.card[data-exercise-index]:focus-within,main.cards article.card[data-exercise-index].is-exercise-focused{border-color:var(--exercise-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--exercise-accent) 22%,transparent),0 18px 42px rgba(0,0,0,.24)}
 main.cards article.card[data-exercise-index] .num{background:color-mix(in srgb,var(--exercise-accent) 20%,#071b28)!important;border-color:var(--exercise-accent)!important;color:#f3fcff!important}
 main.cards article.card[data-exercise-index] .exTitle{ text-wrap:balance }
 main.cards article.card[data-exercise-index][data-machine-occupied="true"]{isolation:isolate;border:2px solid #ffd166!important;background:linear-gradient(145deg,rgba(102,74,22,.68),rgba(36,31,19,.94))!important;box-shadow:0 0 0 2px rgba(255,209,102,.18),0 16px 42px rgba(0,0,0,.22)!important}
-main.cards article.card[data-machine-occupied="true"]::after{position:absolute;z-index:1;inset:0;border-radius:inherit;background:rgba(255,196,67,.12);backdrop-filter:blur(1.2px);-webkit-backdrop-filter:blur(1.2px);content:"";pointer-events:none}
+main.cards article.card[data-machine-occupied="true"]::after{position:absolute;z-index:0;inset:0;border-radius:inherit;background:rgba(255,196,67,.1);content:"";pointer-events:none}
 main.cards article.card[data-machine-occupied="true"]>:not(.exerciseTracker),main.cards article.card[data-machine-occupied="true"] .exerciseTracker> :not(.exerciseSetButtons),main.cards article.card[data-machine-occupied="true"] .exerciseSetButtons>:not(.machinePendingToggle){filter:blur(1.7px) saturate(.55)!important;opacity:.52!important;pointer-events:none!important;user-select:none!important}
-main.cards article.card[data-machine-occupied="true"] .exerciseTracker{position:relative;z-index:2;border-color:#ffd166!important;background:linear-gradient(145deg,rgba(105,75,19,.56),rgba(43,35,18,.72))!important;box-shadow:inset 0 0 0 1px rgba(255,209,102,.2),0 0 18px rgba(255,209,102,.1)!important}
-main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{position:relative;z-index:5;pointer-events:auto!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2)}
+main.cards article.card[data-machine-occupied="true"] .exerciseTracker{position:relative;z-index:4!important;isolation:isolate;border-color:#ffd166!important;background:linear-gradient(145deg,rgba(105,75,19,.56),rgba(43,35,18,.72))!important;box-shadow:inset 0 0 0 1px rgba(255,209,102,.2),0 0 18px rgba(255,209,102,.1)!important}
+main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{position:relative;z-index:12!important;isolation:isolate;transform:translateZ(0);filter:none!important;opacity:1!important;pointer-events:auto!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2)}
 .floatingSessionSummary .summaryFocusBadge{display:none;min-width:0;max-width:100%;margin:.1rem 0;padding:.22rem .35rem;border:1px solid rgba(255,209,102,.68);border-radius:.38rem;background:rgba(107,75,18,.82);color:#fff0bf;font-size:.57rem;font-weight:950;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .floatingSessionSummary.is-exercise-focused .summaryFocusBadge{display:block;animation:exerciseFocusReveal .34s cubic-bezier(.2,.8,.2,1) both}
 .floatingSessionSummary.is-exercise-focused .summaryToggle{box-shadow:inset 3px 0 #ffd166,0 0 16px rgba(255,209,102,.2);animation:exerciseBarPulse 1.25s ease-in-out infinite alternate}
@@ -391,7 +391,7 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
 @media(max-width:380px){.sessionCompletionPanel:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(5.5rem,6.1rem)!important;padding:.58rem!important}.sessionCompletionPanel .motivationPhotoWrap{width:100%!important;min-height:5.7rem!important}.sessionCompletionPanel .motivationPhotoWrap.hasMascot .motivationPortrait{width:min(5.8rem,23vw)!important;height:min(5.8rem,23vw)!important}.sessionCompletionPanel .sessionRecapGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sessionCompletionPanel #session-completion-title{font-size:1.08rem!important}.sessionCompletionPanel #motivationMessage{font-size:.85rem!important}}
 @media(prefers-reduced-motion:reduce){.floatingSessionSummary.is-exercise-focused .summaryFocusBadge,.floatingSessionSummary.is-exercise-focused .summaryToggle,.summaryExercise.isCurrent,.sessionRecap,.sessionRecapMetric,.sessionFunFact,.motivationPhotoWrap.hasMascot .motivationPortrait,.motivationPhotoWrap.hasMascot::before,.motivationPhotoWrap::after,.muscleAnatomyFigure img,.muscleAnatomyFigure::after{animation:none!important}.motivationPhotoWrap.hasMascot .motivationPortrait{will-change:auto}.muscleAnatomyFigure img,.muscleAnatomyFigure::after{will-change:auto}.sessionRingProgress,.sessionMuscleBar span{transition:none!important}main.cards article.card[data-exercise-index]{transition:none}}
 </style>
-<script data-enhancement="exercise-focus-occupied-quote-v9">
+<script data-enhancement="exercise-focus-occupied-quote-v11">
 (() => {
   const cards = [...document.querySelectorAll('main.cards article.card[data-exercise-index]')];
   const summary = document.querySelector('.floatingSessionSummary');
@@ -495,20 +495,20 @@ MOBILE_SUMMARY_REDESIGN = r'''<style data-enhancement="mobile-summary-layout-v1"
   main.cards article.card .zone{display:inline-flex!important;align-self:flex-start!important;max-width:100%!important;margin:9px 0 0!important;padding:.34rem .58rem!important;border:1px solid rgba(114,220,255,.28)!important;border-radius:999px!important;background:rgba(14,57,75,.84)!important;color:#d5f5ff!important;font-size:.72rem!important;line-height:1.2!important;font-weight:850!important;overflow-wrap:anywhere!important}
   main.cards article.card .chipRow{display:none!important}
   #floatingSessionSummary{overflow:visible!important}
-  #summaryToggle{grid-template-columns:auto minmax(0,1fr) 88px auto!important;grid-template-rows:auto auto!important;min-height:78px!important;gap:.12rem .42rem!important;padding:.36rem .52rem!important;overflow:visible!important}
+   #summaryToggle{grid-template-columns:auto minmax(0,1fr) clamp(104px,29vw,118px) auto!important;grid-template-rows:auto auto!important;min-height:78px!important;gap:.12rem .42rem!important;padding:.36rem .52rem!important;overflow:visible!important}
   #summaryToggle #summaryHeadline{grid-column:2;grid-row:1;font-size:.7rem!important;line-height:1.15!important}
   #summaryToggle #summaryActivityHeadline{grid-column:2;grid-row:2;display:block!important;font-size:.62rem!important;line-height:1.1!important}
-  #summaryToggle .summaryMascotWrap{grid-column:3;grid-row:1/3!important;width:96px!important;height:96px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;transform:translateY(-10px)}
-  #summaryToggle #summaryActivityMascot{width:94px!important;height:94px!important;object-fit:contain!important}
+   #summaryToggle .summaryMascotWrap{position:absolute!important;z-index:8!important;top:-48px!important;right:16px!important;width:clamp(108px,29vw,118px)!important;height:clamp(108px,29vw,118px)!important;grid-column:3;grid-row:1/3!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important;transform:none!important}
+   #summaryToggle #summaryActivityMascot{width:calc(100% - 4px)!important;height:calc(100% - 4px)!important;object-fit:contain!important}
   #summaryToggle .summaryChevron{grid-column:4;grid-row:1/3!important;font-size:.85rem!important}
   #summaryToggle.isResting{background:linear-gradient(105deg,rgba(112,79,21,.94),rgba(83,61,29,.94))!important}
   #summaryToggle.isActive{background:linear-gradient(105deg,rgba(19,105,91,.94),rgba(19,73,72,.94))!important}
   #summaryToggle.isPreparing{background:linear-gradient(105deg,rgba(24,75,101,.94),rgba(15,45,65,.94))!important}
   #summaryToggle.isComplete{background:linear-gradient(105deg,rgba(112,79,21,.94),rgba(72,51,80,.94))!important}
-  #summaryToggle[aria-expanded="true"]{grid-template-rows:auto auto!important;min-height:54px!important}
+   #summaryToggle[aria-expanded="true"]{grid-template-columns:auto minmax(0,1fr) 86px auto!important;grid-template-rows:auto auto!important;min-height:58px!important}
   #summaryToggle[aria-expanded="true"] #summaryActivityHeadline{display:block!important}
-  #summaryToggle[aria-expanded="true"] .summaryMascotWrap{width:96px!important;height:96px!important}
-  #summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:94px!important;height:94px!important}
+   #summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-28px!important;right:12px!important;width:82px!important;height:82px!important}
+   #summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:80px!important;height:80px!important}
   #summaryToggle[aria-expanded="true"] ~ #summaryBody{display:flex!important;max-height:min(35dvh,190px)!important;min-height:0!important;padding:.28rem .42rem .36rem!important;gap:.2rem!important;overflow:hidden!important}
   #summaryToggle[aria-expanded="true"] ~ #summaryBody .summaryTotals,
   #summaryToggle[aria-expanded="true"] ~ #summaryBody .summaryActivityStatus,
@@ -525,7 +525,7 @@ MOBILE_SUMMARY_REDESIGN = r'''<style data-enhancement="mobile-summary-layout-v1"
   main.cards article.card .phaseRow .source{min-width:0!important;max-width:100%!important;word-break:normal!important;overflow-wrap:anywhere!important;hyphens:auto}
   main.cards article.card .phaseRow .swap{justify-self:center!important;align-self:center!important;margin:.1rem 0!important;transform:rotate(90deg)!important}
 }
-@media(max-width:380px){#summaryToggle{grid-template-columns:auto minmax(0,1fr) 72px auto!important}#summaryToggle .summaryMascotWrap,#summaryToggle[aria-expanded="true"] .summaryMascotWrap{width:86px!important;height:86px!important}#summaryToggle #summaryActivityMascot,#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:84px!important;height:84px!important}}
+@media(max-width:380px){#summaryToggle:not([aria-expanded="true"]){grid-template-columns:auto minmax(0,1fr) 112px auto!important}.summaryMascotWrap{top:-42px!important;right:8px!important;width:112px!important;height:112px!important}#summaryToggle #summaryActivityMascot{width:108px!important;height:108px!important}#summaryToggle[aria-expanded="true"]{grid-template-columns:auto minmax(0,1fr) 76px auto!important}#summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-24px!important;right:10px!important;width:76px!important;height:76px!important}#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:74px!important;height:74px!important}}
 @media(max-width:360px){.performanceRepsControl{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:.25rem!important}.performanceRepsNudge{min-width:40px!important;min-height:44px!important}.performanceFieldTitleRow{flex-wrap:wrap!important;justify-content:flex-start!important;gap:.25rem .4rem!important}.performanceFieldLabel{flex:1 1 120px!important;flex-wrap:wrap!important}.performanceRequired{margin-left:26px!important}}
 @media(prefers-reduced-motion:reduce){#floatingSessionSummary,#summaryToggle{scroll-behavior:auto!important;transition:none!important}}
 </style>'''
@@ -534,9 +534,9 @@ MOBILE_SUMMARY_REDESIGN = r'''<style data-enhancement="mobile-summary-layout-v1"
 UNIFORM_MOBILE_EXERCISE_LAYOUT = r'''<style data-enhancement="uniform-mobile-exercise-layout-v1">
 /* Flujo móvil uniforme: encabezado, referencia visual y controles. */
 #floatingSessionSummary{overflow:visible!important}
-#summaryToggle{position:relative!important;grid-template-columns:auto minmax(0,1fr) 68px auto!important;min-height:68px!important;overflow:visible!important}
-#summaryToggle .summaryMascotWrap{position:absolute!important;z-index:3;top:-14px;right:24px;width:96px!important;height:96px!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-#summaryToggle #summaryActivityMascot{width:94px!important;height:94px!important;object-fit:contain!important}
+#summaryToggle{position:relative!important;grid-template-columns:auto minmax(0,1fr) clamp(104px,29vw,118px) auto!important;min-height:78px!important;overflow:visible!important}
+#summaryToggle .summaryMascotWrap{position:absolute!important;z-index:8!important;top:-48px!important;right:16px!important;width:clamp(108px,29vw,118px)!important;height:clamp(108px,29vw,118px)!important;overflow:visible!important;pointer-events:none!important;transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#summaryToggle #summaryActivityMascot{width:calc(100% - 4px)!important;height:calc(100% - 4px)!important;object-fit:contain!important}
 #summaryToggle .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"]){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 #summaryToggle{isolation:isolate}
 #summaryToggle>*{position:relative;z-index:1}
@@ -583,7 +583,7 @@ UNIFORM_MOBILE_EXERCISE_LAYOUT = r'''<style data-enhancement="uniform-mobile-exe
   main.cards article.card .exerciseTracker{margin:0!important}
   main.cards article.card .techAccordion{margin:0!important}
 }
-@media(max-width:380px){#summaryToggle{grid-template-columns:auto minmax(0,1fr) 72px auto!important}#summaryToggle .summaryMascotWrap{top:-12px;right:18px;width:86px!important;height:86px!important}#summaryToggle #summaryActivityMascot{width:84px!important;height:84px!important}}
+@media(max-width:380px){#summaryToggle:not([aria-expanded="true"]){grid-template-columns:auto minmax(0,1fr) 112px auto!important}#summaryToggle .summaryMascotWrap{top:-42px!important;right:8px!important;width:112px!important;height:112px!important}#summaryToggle #summaryActivityMascot{width:108px!important;height:108px!important}#summaryToggle[aria-expanded="true"]{grid-template-columns:auto minmax(0,1fr) 76px auto!important}#summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-24px!important;right:10px!important;width:76px!important;height:76px!important}#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:74px!important;height:74px!important}}
 @media(max-width:380px){main.cards article.card{gap:8px!important;padding:12px!important}main.cards article.card>.coach{gap:7px!important;padding:10px!important}}
 @media(prefers-reduced-motion:reduce){main.cards article.card{scroll-behavior:auto}}
 </style>'''
@@ -914,7 +914,7 @@ def apply_interaction_redesign(source: str) -> str:
             flags=re.I | re.S,
         )
     source = re.sub(r'(<meta\b(?=[^>]*\bname=["\']viewport["\'])[^>]*\bcontent=["\'])([^"\']*)(["\'][^>]*>)', lambda m: m.group(1) + re.sub(r',?\s*(?:maximum-scale|user-scalable)=[^,]+', '', m.group(2)) + ', maximum-scale=1, user-scalable=no' + m.group(3), source, count=1, flags=re.I)
-    if 'data-enhancement="exercise-focus-occupied-quote-v9"' not in source:
+    if 'data-enhancement="exercise-focus-occupied-quote-v11"' not in source:
         source = source.replace('</body>', INTERACTION_REDESIGN + '\n</body>', 1)
     if 'performancePanel.__routineItem = item;' not in source:
         source = source.replace(
@@ -1111,7 +1111,7 @@ def apply_interaction_redesign(source: str) -> str:
         "    state = {};\n    delete document.getElementById('finishDay')?.dataset.saveFailed;\n    save();",
         1,
     )
-    source = re.sub(r'\n{3,}(?=<style data-enhancement="exercise-focus-occupied-quote-v9">)', '\n\n', source)
+    source = re.sub(r'\n{3,}(?=<style data-enhancement="exercise-focus-occupied-quote-v11">)', '\n\n', source)
     if 'data-enhancement="mobile-summary-layout-v1"' not in source:
         source = source.replace('</body>', MOBILE_SUMMARY_REDESIGN + '\n</body>', 1)
     else:
@@ -1242,7 +1242,6 @@ def apply() -> list[str]:
         updated = apply_uniform_mobile_exercise_layout(updated)
         updated = standardize_quote_portrait_loading(updated)
         updated = apply_warmup_load_selector_contract(updated)
-        updated = apply_plate_picker_contract(updated)
         updated = standardize_shared_session_contract(updated)
         updated = standardize_exercise_history_visuals(updated)
         updated = standardize_completed_session_footer(updated)
@@ -1257,6 +1256,7 @@ def apply() -> list[str]:
                 "record.exerciseId === String(item.index + 1)",
                 "record.exerciseId === (item.historyExerciseId || String(item.index + 1))",
             )
+        updated = apply_plate_picker_contract(updated)
         files[day].write_text(updated, encoding="utf-8", newline="\n")
         changed.append(filename)
     return changed

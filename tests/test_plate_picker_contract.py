@@ -34,6 +34,7 @@ class PlatePickerContractTests(unittest.TestCase):
             "platePickerPanel.addEventListener('close'",
             "platePickerToggle.focus({preventScroll:true})",
             "grid-template-areas:\"header\" \"catalog\" \"selection\" \"actions\"",
+            ".platePicker:not([open]){display:none!important}",
             ".platePicker .platePickerUnits{grid-area:catalog;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))",
             "grid-template-columns:repeat(3,minmax(0,1fr))!important",
             "@keyframes platePickerSheetEnter",

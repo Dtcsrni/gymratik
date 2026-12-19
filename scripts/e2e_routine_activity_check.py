@@ -610,6 +610,38 @@ def assert_animation_changes(page, image) -> None:
     raise AssertionError(f"La animación CSS no cambia de pose entre fotogramas: {image.evaluate(diagnostic)}; muestras={motion_samples}")
 
 
+def assert_summary_mascot_layout(page, routine_name: str) -> dict:
+    state = page.evaluate("""() => {
+      const summary=document.querySelector('#floatingSessionSummary');
+      const toggle=document.querySelector('#summaryToggle');
+      const wrap=document.querySelector('.summaryMascotWrap');
+      const image=document.querySelector('#summaryActivityMascot');
+      if(!summary||!toggle||!wrap||!image) return {missing:true};
+      const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+      const imageRect=rect(image), toggleRect=rect(toggle);
+      let clippingAncestor=null;
+      for(let node=wrap.parentElement;node;node=node.parentElement){
+        const style=getComputedStyle(node), bounds=node.getBoundingClientRect();
+        const clipsX=['hidden','clip','auto','scroll'].includes(style.overflowX);
+        const clipsY=['hidden','clip','auto','scroll'].includes(style.overflowY);
+        if((clipsX&&(imageRect.left<bounds.left-1||imageRect.right>bounds.right+1))||(clipsY&&(imageRect.top<bounds.top-1||imageRect.bottom>bounds.bottom+1))){
+          clippingAncestor={id:node.id,className:String(node.className),overflowX:style.overflowX,overflowY:style.overflowY,bounds:rect(node)};break;
+        }
+      }
+      return {
+        image:imageRect,toggle:toggleRect,cssWidth:parseFloat(getComputedStyle(image).width),
+        overflow:{summary:getComputedStyle(summary).overflow,toggle:getComputedStyle(toggle).overflow,wrap:getComputedStyle(wrap).overflow},
+        extendsAbove:toggleRect.top-imageRect.top,clippingAncestor,
+        insideViewport:imageRect.left>=-1&&imageRect.right<=innerWidth+1&&imageRect.top>=0&&imageRect.bottom<=innerHeight+1
+      };
+    }""")
+    if state.get("missing") or state["cssWidth"] < 100 or state["extendsAbove"] < 20:
+        raise AssertionError(f"{routine_name}: la mascota no tiene el tama\xf1o o salida visual esperados sobre la barra: {state}")
+    if any(value != "visible" for value in state["overflow"].values()) or state["clippingAncestor"] or not state["insideViewport"]:
+        raise AssertionError(f"{routine_name}: la mascota queda recortada por la barra, un ancestro o el viewport: {state}")
+    return state
+
+
 def assert_series_segment_fill_stable(page, routine_name: str) -> str:
     segment = page.locator("article.card .seriesProgressSegment.is-current")
     transform = segment.evaluate("element => getComputedStyle(element, '::after').transform")
@@ -880,10 +912,12 @@ def install_test_clock(page) -> None:
 
 
 def advance_test_clock(page, duration_ms: int) -> None:
-    """Advance test timers without waiting for wall time on supported targets."""
+    """Advance test time; fast-forward long gaps without replaying every animation frame."""
     physical_advance = getattr(page, "_gt6_test_clock_advance", None)
     if physical_advance:
         physical_advance(duration_ms)
+    elif duration_ms >= 30_000:
+        page.clock.fast_forward(duration_ms)
     else:
         page.clock.run_for(duration_ms)
 
@@ -892,9 +926,13 @@ def complete_cardio_minimum(page, warmup, routine_name: str) -> None:
     """Verify early transition is rejected and the 16-minute boundary unlocks mobility."""
     if warmup.get_attribute("data-phase") != "cardio" or not warmup.is_disabled():
         raise AssertionError(f"{routine_name}: cardio debe mantener bloqueado el avance antes de 16 minutos")
+    skip = page.locator("#skipWarmupCardio")
+    if not skip.is_visible() or skip.is_disabled():
+        raise AssertionError(f"{routine_name}: la opción independiente para omitir cardio no está disponible")
     warmup.dispatch_event("click")
+    click_control(skip)
     if warmup.get_attribute("data-phase") != "cardio":
-        raise AssertionError(f"{routine_name}: un clic sintético avanzó antes del mínimo de cardio")
+        raise AssertionError(f"{routine_name}: un clic en avanzar u omitir evitó la espera o el gesto de 10 s")
     advance_test_clock(page, 15 * 60 * 1000)
     if not warmup.is_disabled():
         raise AssertionError(f"{routine_name}: el avance se habilitó antes de 16 minutos")
@@ -907,6 +945,75 @@ def complete_cardio_minimum(page, warmup, routine_name: str) -> None:
     click_control(warmup)
     if warmup.get_attribute("data-phase") != "done":
         raise AssertionError(f"{routine_name}: no se pudo finalizar el calentamiento tras cardio y movilidad")
+
+
+def complete_cardio_minimum_with_elapsed_state(page, warmup, routine_name: str):
+    """Advance only the persisted cardio timestamp; keep the 16-minute rule intact."""
+    if warmup.get_attribute("data-phase") != "cardio" or not warmup.is_disabled():
+        raise AssertionError(f"{routine_name}: el fixture debe estar en cardio bloqueado antes de adelantar el reloj")
+    routine_id = re.search(r"Rutina_Dia_(\d+)_", routine_name).group(1)
+    storage_key = f"fitlovers-day{routine_id}-series-v1"
+    page.evaluate(
+        "key => { const state=JSON.parse(localStorage.getItem(key)||'{}'); const cardio=state.__timing?.warmup; if (!cardio || cardio.phase!=='cardio') throw new Error('No hay cardio activo para adelantar en el fixture E2E'); cardio.cardioStartedAt=Date.now()-16*60*1000-1000; localStorage.setItem(key,JSON.stringify(state)); }",
+        storage_key,
+    )
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function(
+        "() => { const button=document.querySelector('#warmupAction'); const skip=document.querySelector('#skipWarmupCardio'); return button?.dataset.phase==='cardio' && !button.disabled && skip?.hidden===false; }",
+        timeout=5_000,
+    )
+    return page.locator("#warmupAction")
+
+
+def validate_cardio_skip_keyboard(browser, name: str) -> dict[str, bool]:
+    """Verify the shared 10 s hold using Space, including early-release cancellation."""
+    context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True, service_workers="block")
+    context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
+    page = context.new_page()
+    install_test_clock(page)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(name)}", wait_until="domcontentloaded")
+        page.wait_for_selector("#warmupAction")
+        action = page.locator("#warmupAction")
+        click_control(action)
+        advance_test_clock(page, 16_000)
+        skip = page.locator("#skipWarmupCardio")
+        if not skip.is_visible() or action.get_attribute("data-phase") != "cardio":
+            raise AssertionError(f"{name}: no se pudo enfocar el control de omisión al entrar en cardio")
+        skip.focus()
+        if page.evaluate("() => document.activeElement?.id") != "skipWarmupCardio":
+            raise AssertionError(f"{name}: el control de omisión de cardio no recibió el foco de teclado")
+        page.keyboard.down("Space")
+        advance_test_clock(page, 5_000)
+        if action.get_attribute("data-phase") != "cardio":
+            raise AssertionError(f"{name}: se omitió cardio antes de soltar Space a los 5 s")
+        page.keyboard.up("Space")
+        if action.get_attribute("data-phase") != "cardio":
+            state = page.evaluate("() => ({phase:document.querySelector('#warmupAction')?.dataset.phase,focused:document.activeElement?.id,holding:document.querySelector('#skipWarmupCardio')?.classList.contains('is-holding'),progress:document.querySelector('#skipWarmupCardio')?.style.getPropertyValue('--hold-progress'),status:document.querySelector('#warmupCardioSkipStatus')?.textContent})")
+            raise AssertionError(f"{name}: soltar a los 5 s omitió el cardio: {state}")
+        if skip.evaluate("element => element.style.getPropertyValue('--hold-progress')") != "0%":
+            raise AssertionError(f"{name}: soltar el teclado no reinició el llenado del control")
+        skip.focus()
+        page.keyboard.down("Space")
+        advance_test_clock(page, 10_000)
+        if action.get_attribute("data-phase") != "mobility":
+            raise AssertionError(f"{name}: mantener Space durante 10 s no omitió cardio")
+        saved = page.evaluate("() => { const key=Object.keys(localStorage).find(item=>/^fitlovers-day\\d+-series-v1$/.test(item)); const state=key?JSON.parse(localStorage.getItem(key)||'{}'):{}; return {warmup:state.__timing?.warmup, cardio:document.querySelector('#warmupCardioElapsed')?.textContent, phase:document.querySelector('#warmupPhase')?.textContent}; }")
+        page.keyboard.up("Space")
+        if not saved["warmup"].get("cardioSkipped") or not saved["warmup"].get("cardioSkippedAt"):
+            raise AssertionError(f"{name}: la omisión de cardio no se persistió: {saved}")
+        if saved["cardio"] != "Omitido" or "cardio omitido" not in saved["phase"].lower():
+            raise AssertionError(f"{name}: la interfaz no identificó el cardio omitido: {saved}")
+        click_control(action)
+        if action.get_attribute("data-phase") != "done":
+            raise AssertionError(f"{name}: la movilidad no pudo finalizar tras omitir cardio")
+        if errors:
+            raise AssertionError(f"{name}: errores JavaScript durante la omisión por teclado: {errors}")
+        return {"earlyReleaseCancelled": True, "keyboardHoldSkipped": True, "skipPersisted": True, "mobilityStillRequired": True}
+    finally:
+        context.close()
 
 
 def validate_missing_performance_confirmation(browser, name: str) -> dict[str, bool]:
@@ -1009,10 +1116,21 @@ def validate_suspicious_load_confirmation(browser, name: str) -> dict[str, bool]
     page.wait_for_function("""() => document.querySelector('article.card[data-exercise-index] .performanceLoadValue')?.dataset.selected === 'true'""")
     load = card.locator("input.performanceLoad")
     warmup = page.locator("#warmupAction")
-    click_control(warmup)
-    advance_test_clock(page, 16_000)
-    click_control(warmup)
-    click_control(warmup)
+    phase = warmup.get_attribute("data-phase")
+    if phase in ("start", "idle"):
+        click_control(warmup)
+        advance_test_clock(page, 16_000)
+        phase = warmup.get_attribute("data-phase")
+    if phase == "cardio":
+        complete_cardio_minimum(page, warmup, name)
+    elif phase == "mobility":
+        click_control(warmup)
+    elif phase != "done":
+        context.close()
+        raise AssertionError(f"{name}: fase inesperada al preparar el escenario de carga sospechosa: {phase!r}")
+    if warmup.get_attribute("data-phase") != "done":
+        context.close()
+        raise AssertionError(f"{name}: no se pudo completar el calentamiento del escenario de carga sospechosa")
     button = card.locator(".completeSetButton")
     click_control(button)
     advance_test_clock(page, 16_000)
@@ -1195,10 +1313,22 @@ def validate_real_skip_hold_animation(browser, name: str) -> dict:
         page.wait_for_timeout(16_000)
         if warmup.get_attribute("data-phase") != "cardio":
             raise AssertionError(f"{name}: preparación inicial no terminó antes de medir el gesto real")
-        click_control(warmup)
+        cardio_skip = page.locator("#skipWarmupCardio")
+        if not cardio_skip.is_visible() or warmup.is_disabled() is False:
+            raise AssertionError(f"{name}: el botón de cardio debe ofrecer omisión mientras bloquea el avance normal")
+        dispatch_touch_hold(page, cardio_skip, 900, virtual_clock=False)
+        if warmup.get_attribute("data-phase") != "cardio" or cardio_skip.evaluate("element => element.classList.contains('is-holding') || element.style.getPropertyValue('--hold-progress') !== '0%'"):
+            raise AssertionError(f"{name}: un gesto corto no canceló el progreso de omisión de cardio")
+        cardio_probe = dispatch_touch_hold(page, cardio_skip, 10_100, virtual_clock=False, progress_probe_at_ms=1_500)
+        cardio_contract = assert_hold_fill_progress(cardio_probe, name, 0, "omitir cardio", 10_000)
+        if warmup.get_attribute("data-phase") != "mobility":
+            raise AssertionError(f"{name}: mantener 10 s no omitió cardio")
+        cardio_state = page.evaluate("() => { const key=Object.keys(localStorage).find(item=>/^fitlovers-day\\d+-series-v1$/.test(item)); return key ? JSON.parse(localStorage.getItem(key)||'{}').__timing?.warmup : null; }")
+        if not cardio_state or not cardio_state.get("cardioSkipped") or page.locator("#warmupCardioElapsed").inner_text().strip() != "Omitido":
+            raise AssertionError(f"{name}: cardio omitido no quedó marcado y persistido: {cardio_state}")
         click_control(warmup)
         if warmup.get_attribute("data-phase") != "done":
-            raise AssertionError(f"{name}: calentamiento no terminó antes de medir el gesto real")
+            raise AssertionError(f"{name}: no se pudo completar movilidad después de omitir cardio")
         # Let the ready-state banner and its layout transition settle so the
         # pointer stays over the same button while the browser animates its fill.
         page.wait_for_timeout(2_500)
@@ -1207,12 +1337,12 @@ def validate_real_skip_hold_animation(browser, name: str) -> dict:
         if button.is_disabled():
             raise AssertionError(f"{name}: el botón de omitir no se habilitó después del calentamiento")
         probe = dispatch_touch_hold(page, button, 9_000, virtual_clock=False, progress_probe_at_ms=1_500)
-        result = assert_hold_fill_progress(probe, name, 1, "saltar ejercicio con reloj real", 10_000)
+        exercise_contract = assert_hold_fill_progress(probe, name, 1, "saltar ejercicio con reloj real", 10_000)
         if "exerciseSkipped" in (button.locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' exerciseTracker ')]").get_attribute("class") or ""):
             raise AssertionError(f"{name}: el gesto real omitió el ejercicio antes de alcanzar 10 s")
         if errors:
             raise AssertionError(f"{name}: errores JavaScript durante el gesto real: {errors}")
-        return result
+        return {"cardioSkipHoldFillCheck": cardio_contract, "exerciseSkipHoldFillCheck": exercise_contract, "cardioSkipPersisted": True, "earlyReleaseCancelled": True}
     finally:
         context.close()
 
@@ -1239,6 +1369,7 @@ def validate_real_rest_hold_animation(browser, name: str) -> dict:
         page.wait_for_timeout(16_000)
         if warmup.get_attribute("data-phase") != "cardio":
             raise AssertionError(f"{name}: preparación inicial no terminó antes de medir el descanso real")
+        warmup = complete_cardio_minimum_with_elapsed_state(page, warmup, name)
         click_control(warmup)
         click_control(warmup)
         if warmup.get_attribute("data-phase") != "done":
@@ -1308,6 +1439,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
         click_control(page.locator("#summaryToggle"))
     if page.locator("#summaryBody").is_visible() or not page.locator(".summaryMascotWrap").is_visible():
         raise AssertionError(f"{name}: la mascota de inicio debe permanecer visible con el resumen plegado")
+    assert_summary_mascot_layout(page, name)
     assert_animation_changes(page, page.locator("#summaryActivityMascot"))
 
     images = assert_image_inventory(page, name)
@@ -1348,6 +1480,25 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
         )
     battery_motion["exerciseGifs"] = exercise_motion
     exercise_count = cards.count()
+    exercise_name_checks = []
+    for index in range(exercise_count):
+        card = cards.nth(index)
+        tracker = card.locator(".exerciseTracker")
+        label = tracker.locator(".exerciseTrackerExerciseName")
+        series_button = tracker.locator(".completeSetButton")
+        title = card.locator(".exTitle").inner_text().strip()
+        if label.count() != 1 or not label.is_visible():
+            raise AssertionError(f"{name}: falta el nombre contextual junto al control de series del ejercicio {index + 1}")
+        label_text = label.inner_text().strip()
+        if title.casefold() not in label_text.casefold():
+            raise AssertionError(f"{name}: nombre contextual incorrecto para el ejercicio {index + 1}: título={title!r}, etiqueta={label_text!r}")
+        follows = label.evaluate(
+            "(element, button) => element.closest('.exerciseTracker') === button.closest('.exerciseTracker') && Boolean(element.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)",
+            series_button.element_handle(),
+        )
+        if not follows:
+            raise AssertionError(f"{name}: el nombre del ejercicio {index + 1} no precede a sus controles de serie en el mismo bloque")
+        exercise_name_checks.append({"exercise": index + 1, "label": label_text, "nearSetControl": True})
     machine_pending_visuals = []
     reps_inputs = page.locator("input.performanceReps")
     load_inputs = page.locator("input.performanceLoad")
@@ -1494,6 +1645,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
         raise AssertionError(f"{name}: el calentamiento no terminó la preparación de 16 s")
     exercise_gif = assert_mascot(page, variant, "cardio")
     assert_animation_changes(page, page.locator("#summaryActivityMascot"))
+    warmup = complete_cardio_minimum_with_elapsed_state(page, warmup, name)
     click_control(warmup)
     if warmup.get_attribute("data-phase") != "mobility":
         raise AssertionError(f"{name}: el botón no avanzó de cardio a movilidad")
@@ -1555,6 +1707,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
     click_control(page.locator("#summaryToggle"))
     if page.locator("#summaryBody").is_visible() or not page.locator(".summaryMascotWrap").is_visible():
         raise AssertionError(f"{name}: la mascota activa desaparece al plegar el resumen")
+    assert_summary_mascot_layout(page, name)
     if page.locator("#summaryActivityMascot").evaluate("element => getComputedStyle(element).animationName") != "mascotStrengthEffort":
         raise AssertionError(f"{name}: la mascota dejó de animarse cuando el resumen está plegado")
     click_control(page.locator("#summaryToggle"))
@@ -1727,6 +1880,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
         "profileSex": sex or "empty",
         "variant": variant,
         "exercises": exercise_count,
+        "exerciseNamesNearSeries": exercise_name_checks,
         "images": images,
         "resourceQuality": resource_quality,
         "cardioMascotAsset": exercise_gif,
@@ -1826,6 +1980,60 @@ def validate_weekly_progress_rollover(page, name: str) -> dict[str, bool]:
     return {"previousWeekCompletionRolledToZero": True, "previousWeekIncompleteSessionRolledToZero": True, "activeSessionPreservedWithinWeek": True, "completedLegacySessionWithoutEndTimestampRolledToZero": True, "currentWeekCompletionPreserved": retained_current_week, "cancelledResetIsNoOp": True, "confirmedResetOnlyClearsCurrentRoutine": True, "resetPreservesProfileHistoryArchiveAndOtherRoutine": True, "resetButtonVisibleAtRoutineEnd": True, "resetButtonNotCoveredByFloatingSummary": True}
 
 
+def validate_machine_pending_layer(browser, name: str, sex: str) -> dict:
+    """Verifica el botón ocupado y la mascota sin depender del flujo de calentamiento."""
+    context = browser.new_context(
+        viewport={"width": 412, "height": 915},
+        device_scale_factor=2,
+        is_mobile=True,
+        has_touch=True,
+    )
+    context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1', 'true')")
+    page = context.new_page()
+    try:
+        page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(name)}", wait_until="domcontentloaded")
+        page.wait_for_function("() => [...document.querySelectorAll('link[rel=stylesheet]')].every(link => link.sheet)")
+        if sex:
+            page.evaluate("sex => window.TrainingProgressStore.saveProfile({sex})", sex)
+        if page.locator("#summaryToggle").get_attribute("aria-expanded") == "true":
+            click_control(page.locator("#summaryToggle"))
+        mascot_layouts = []
+        for width, height in RESPONSIVE_VIEWPORTS:
+            page.set_viewport_size({"width": width, "height": height})
+            mascot_layouts.append({"viewport": [width, height], **assert_summary_mascot_layout(page, name)})
+        page.set_viewport_size({"width": 412, "height": 915})
+        assert_animation_changes(page, page.locator("#summaryActivityMascot"))
+
+        card = page.locator("article.card[data-exercise-index]").first
+        button = card.locator(".machinePendingToggle")
+        button.scroll_into_view_if_needed()
+        if button.get_attribute("aria-pressed") != "false":
+            raise AssertionError(f"{name}: el primer ejercicio no inicia con máquina disponible")
+        click_control(button)
+        page.wait_for_function("element => element.closest('article.card')?.dataset.machineOccupied === 'true'", arg=button.element_handle())
+        layer_state = card.evaluate("""element => {
+          const tracker=element.querySelector('.exerciseTracker');
+          const button=element.querySelector('.machinePendingToggle');
+          const style=getComputedStyle(button), trackerStyle=getComputedStyle(tracker);
+          const rect=button.getBoundingClientRect();
+          const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+          return {
+            trackerZ:Number(trackerStyle.zIndex),overlayZ:Number(getComputedStyle(element,'::after').zIndex),
+            buttonZ:Number(style.zIndex),filter:style.filter,opacity:Number(style.opacity),pointerEvents:style.pointerEvents,
+            animation:style.animationName,duration:style.animationDuration,hitTargetIsButton:hit===button||button.contains(hit)
+          };
+        }""")
+        if layer_state["trackerZ"] <= layer_state["overlayZ"] or layer_state["buttonZ"] < 12:
+            raise AssertionError(f"{name}: el botón ocupado queda debajo del velo ámbar: {layer_state}")
+        if layer_state["filter"] != "none" or layer_state["opacity"] < .99 or layer_state["pointerEvents"] != "auto" or not layer_state["hitTargetIsButton"]:
+            raise AssertionError(f"{name}: el botón ocupado no es totalmente visible e interactivo: {layer_state}")
+        if layer_state["animation"] != "machineWaitingPulse" or layer_state["duration"] != "2.4s":
+            raise AssertionError(f"{name}: el botón ocupado perdió su pulso de espera uniforme: {layer_state}")
+        return {"routine":name,"mascot":{"widthPx":page.locator('#summaryActivityMascot').evaluate("element => getComputedStyle(element).width"),"animation":page.locator('#summaryActivityMascot').evaluate("element => getComputedStyle(element).animationName"),"responsiveLayouts":mascot_layouts},"occupiedButton":layer_state}
+    finally:
+        context.close()
+
+
 def validate_approximation_moves_to_first_available(browser, name: str, sex: str) -> None:
     """La aproximación pertenece al primer ejercicio libre, no al índice 1 fijo."""
     context = browser.new_context(
@@ -1850,8 +2058,7 @@ def validate_approximation_moves_to_first_available(browser, name: str, sex: str
         warmup = page.locator("#warmupAction")
         click_control(warmup)
         advance_test_clock(page, 16_000)
-        click_control(warmup)
-        click_control(warmup)
+        complete_cardio_minimum(page, warmup, name)
         if warmup.get_attribute("data-phase") != "done":
             raise AssertionError(f"{name}: no se completó la preparación general de la regresión")
         advance_test_clock(page, 2_600)
@@ -1864,6 +2071,8 @@ def validate_approximation_moves_to_first_available(browser, name: str, sex: str
           const tracker = card.querySelector('.exerciseTracker');
           const toggle = card.querySelector('.machinePendingToggle');
           const style = getComputedStyle(toggle);
+          const rect = toggle.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
           return {
             trackerZ: Number(getComputedStyle(tracker).zIndex),
             overlayZ: Number(getComputedStyle(card, '::after').zIndex),
@@ -1872,13 +2081,14 @@ def validate_approximation_moves_to_first_available(browser, name: str, sex: str
             animation: style.animationName,
             duration: style.animationDuration,
             toggleZ: Number(style.zIndex),
+            hitTargetIsToggle: hit === toggle || toggle.contains(hit),
           };
         }""")
         if layer_state["trackerZ"] <= layer_state["overlayZ"]:
             raise AssertionError(f"{name}: el selector de máquina pendiente queda debajo del velo ámbar: {layer_state}")
         if layer_state["toggleFilter"] != "none" or layer_state["toggleOpacity"] < 0.99:
             raise AssertionError(f"{name}: el selector de máquina pendiente no permanece nítido y visible: {layer_state}")
-        if layer_state["animation"] != "machineWaitingPulse" or layer_state["duration"] != "2.4s" or layer_state["toggleZ"] < 5:
+        if layer_state["animation"] != "machineWaitingPulse" or layer_state["duration"] != "2.4s" or layer_state["toggleZ"] < 12 or not layer_state["hitTargetIsToggle"]:
             raise AssertionError(f"{name}: el estado ocupado carece del pulso uniforme sobre el velo: {layer_state}")
         first_marker = first.locator(".warmupSet")
         second_marker = second.locator(".warmupSet")
@@ -1922,8 +2132,7 @@ def validate_active_exercise_switch_decision(browser, name: str, sex: str) -> di
         warmup = page.locator("#warmupAction")
         click_control(warmup)
         advance_test_clock(page, 16_000)
-        click_control(warmup)
-        click_control(warmup)
+        complete_cardio_minimum(page, warmup, name)
         if warmup.get_attribute("data-phase") != "done":
             context.close()
             raise AssertionError(f"{name}: no se completó el calentamiento para probar el cambio de ejercicio")
@@ -2061,14 +2270,12 @@ def validate_primary_set_buttons(browser, name: str, sex: str, exercise_limit: i
             context.close()
             raise AssertionError(f"{name}: no se pudo completar el calentamiento antes del botón del ejercicio {index + 1}")
         assert_mascot(page, mascot_variant, "cardio")
-        click_control(warmup)
-        assert_mascot(page, mascot_variant, "mobility")
-        click_control(warmup)
+        complete_cardio_minimum(page, warmup, name)
         if warmup.get_attribute("data-phase") != "done":
             context.close()
             raise AssertionError(f"{name}: el calentamiento no finalizó antes del ejercicio {index + 1}")
-        # The synthetic clock does not advance while the three warm-up controls
-        # are tapped; let the short "session just started" banner expire.
+        # Let the short "session just started" banner expire after the timed
+        # cardio and mobility transitions.
         advance_test_clock(page, 2_600)
         assert_mascot(page, mascot_variant, "ready")
 
@@ -2227,8 +2434,7 @@ def validate_primary_set_buttons(browser, name: str, sex: str, exercise_limit: i
     warmup = page.locator("#warmupAction")
     click_control(warmup)
     advance_test_clock(page, 16_000)
-    click_control(warmup)
-    click_control(warmup)
+    complete_cardio_minimum(page, warmup, name)
     card = page.locator("article.card[data-exercise-index]").first
     button = card.locator(".completeSetButton")
     select_valid_performance(card)
@@ -3236,38 +3442,39 @@ def validate_plate_picker_layout(browser, routines=ROUTINES) -> list[dict]:
             toggle.evaluate("element => { element.disabled=false; element.click(); }")
             panel = page.locator(".platePicker").first
             panel.wait_for(state="visible", timeout=10_000)
+            panel.evaluate("async element => { await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))); }")
             if panel.locator(".platePickerUnit").count() != 2:
                 context.close()
                 raise AssertionError(f"{name}: el selector no muestra ambos grupos de discos")
-            page.wait_for_function("() => { const actions=document.querySelector('.platePickerActions')?.getBoundingClientRect(), bar=document.querySelector('#floatingSessionSummary')?.getBoundingClientRect(); return !actions || !bar || actions.bottom <= bar.top - 8; }", timeout=5_000)
             metrics = panel.evaluate("""panel => {
               const rect = element => { const r=element.getBoundingClientRect(); return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}; };
               const groups=[...panel.querySelectorAll('.platePickerUnit')].map(group => {
                 const grid=group.querySelector('.platePickerGrid');
-                const items=[...group.querySelectorAll('.platePickerItem')].map(item => { const face=item.querySelector('.platePickerDiscFace'); const value=face?.querySelector('.platePickerDiscValue'); const unit=face?.querySelector('.platePickerDiscUnit'); const weight=Number(item.dataset.weight); const unitCode=item.dataset.unit; return {box:rect(item),face:rect(face),value:rect(value),unit:rect(unit),valueText:value?.textContent,unitText:unit?.textContent,kilograms:weight*(unitCode==='lb'?0.45359237:1),faceReadable:Boolean(value?.textContent&&unit?.textContent&&getComputedStyle(value).whiteSpace==='nowrap'&&getComputedStyle(unit).whiteSpace==='nowrap'&&value.scrollWidth<=value.clientWidth+1)}; });
-                return {title:group.querySelector('h4').textContent,box:rect(group),grid:rect(grid),items};
+                const items=[...group.querySelectorAll('.platePickerItem')].map(item => { const face=item.querySelector('.platePickerDiscFace'); const value=face?.querySelector('.platePickerDiscValue'); const unit=face?.querySelector('.platePickerDiscUnit'); const weight=Number(item.dataset.weight); const unitCode=item.dataset.unit; const valueStyle=value&&getComputedStyle(value),unitStyle=unit&&getComputedStyle(unit); const readable=Boolean(value?.textContent&&unit?.textContent&&valueStyle.whiteSpace==='nowrap'&&unitStyle.whiteSpace==='nowrap'&&value.scrollWidth<=value.clientWidth+1); return {box:rect(item),face:rect(face),value:rect(value),unit:rect(unit),valueText:value?.textContent,unitText:unit?.textContent,valueLayout:value&&{whiteSpace:valueStyle.whiteSpace,clientWidth:value.clientWidth,scrollWidth:value.scrollWidth,fontSize:valueStyle.fontSize},unitLayout:unit&&{whiteSpace:unitStyle.whiteSpace,clientWidth:unit.clientWidth,scrollWidth:unit.scrollWidth},kilograms:weight*(unitCode==='lb'?0.45359237:1),faceReadable:readable}; });
+                return {title:group.querySelector('.platePickerUnitTitle')?.textContent||'',box:rect(group),grid:rect(grid),items};
               });
               const overlap=(a,b)=>a.x < b.right-1 && a.right > b.x+1 && a.y < b.bottom-1 && a.bottom > b.y+1;
               const itemOverlap=groups.some(group=>group.items.some((item,i)=>group.items.slice(i+1).some(next=>overlap(item.box,next.box))));
               const actions=panel.querySelector('.platePickerActions');
               const bar=document.querySelector('#floatingSessionSummary');
               const units=panel.querySelector('.platePickerUnits');
-              return {panelWidth:rect(panel).width,panelHeight:rect(panel).height,panelScrollHeight:panel.scrollHeight,scrollWidth:panel.scrollWidth,clientWidth:panel.clientWidth,actions:rect(actions),actionButtons:[...actions.querySelectorAll('button')].map(rect),sessionBar:bar?rect(bar):null,groupsScrollHeight:units.scrollHeight,groupsClientHeight:units.clientHeight,groups,itemOverlap};
+              const actionButtons=[...actions.querySelectorAll('button')].map(button=>{const box=rect(button),hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);return {...box,hittable:hit===button||button.contains(hit)}});
+              return {modal:panel.open&&panel.matches(':modal'),panelWidth:rect(panel).width,panelHeight:rect(panel).height,panelScrollHeight:panel.scrollHeight,scrollWidth:panel.scrollWidth,clientWidth:panel.clientWidth,actions:rect(actions),actionButtons,sessionBar:bar?rect(bar):null,groupsScrollHeight:units.scrollHeight,groupsClientHeight:units.clientHeight,groups,itemOverlap};
             }""")
-            if metrics["scrollWidth"] > metrics["clientWidth"] + 1 or metrics["itemOverlap"]:
+            if not metrics["modal"] or metrics["scrollWidth"] > metrics["clientWidth"] + 1 or metrics["itemOverlap"]:
                 context.close()
-                raise AssertionError(f"{name} a {width}px: desbordamiento o discos superpuestos: {metrics}")
+                raise AssertionError(f"{name} a {width}px: el selector no abrió como diálogo modal o hay discos superpuestos: {metrics}")
             weighted_discs = sorted((item for group in metrics["groups"] for item in group["items"]), key=lambda item: item["kilograms"])
             if any(next_item["face"]["width"] + .5 < item["face"]["width"] for item, next_item in zip(weighted_discs, weighted_discs[1:])) or weighted_discs[-1]["face"]["width"] <= weighted_discs[0]["face"]["width"]:
                 context.close()
                 raise AssertionError(f"{name} a {width}px: el tamaño visual no crece con el peso equivalente: {metrics}")
             compact_phone = width >= 390 and height >= 800
-            max_panel_height = min(height * (.52 if compact_phone else .62), 480 if compact_phone else 560)
+            max_panel_height = min(height * (.64 if compact_phone else .88), 600 if compact_phone else 780)
             panel_top = panel.evaluate("element => element.getBoundingClientRect().top")
             panel_bottom = panel.evaluate("element => element.getBoundingClientRect().bottom")
-            if metrics["panelHeight"] > max_panel_height + 1 or metrics["actions"]["y"] < panel_top - 1 or metrics["actions"]["bottom"] > panel_bottom + 1 or metrics["sessionBar"] and metrics["actions"]["bottom"] > metrics["sessionBar"]["y"] - 7 or any(button["height"] < 44 for button in metrics["actionButtons"]):
+            if metrics["panelHeight"] > max_panel_height + 1 or metrics["actions"]["y"] < panel_top - 1 or metrics["actions"]["bottom"] > panel_bottom + 1 or any(button["height"] < 44 or button["y"] < 0 or button["bottom"] > height + 1 or not button["hittable"] for button in metrics["actionButtons"]):
                 context.close()
-                raise AssertionError(f"{name} a {width}px: el panel o sus acciones exceden el espacio táctil disponible: {metrics}")
+                raise AssertionError(f"{name} a {width}px: el modal o sus acciones quedan recortados o detrás de otra capa: {metrics}")
             for group in metrics["groups"]:
                 if group["box"]["width"] < metrics["panelWidth"] * .85 or group["grid"]["width"] < metrics["panelWidth"] * .8:
                     context.close()
@@ -3278,22 +3485,35 @@ def validate_plate_picker_layout(browser, routines=ROUTINES) -> list[dict]:
                         raise AssertionError(f"{name} a {width}px: valor/unidad del disco no es legible o no cabe: {metrics}")
             transfer_result = None
             if name == routines[0][0] and width == 412:
-                panel.locator('.platePickerOption[aria-label="Agregar disco de 25 kg"]').click()
-                panel.locator('.platePickerOption[aria-label="Agregar disco de 45 lb"]').click()
+                panel.locator('.platePickerOption[aria-label="Añadir disco de 25 kg"]').click()
+                panel.locator('.platePickerOption[aria-label="Añadir disco de 45 lb"]').click()
                 total_text = panel.locator('.platePickerTotal').inner_text()
-                if '45.41 kg' not in total_text or '100.12 lb' not in total_text:
+                conversion_text = panel.locator('.platePickerConversion').inner_text()
+                if total_text != '45.41 kg' or '45.41 kg' not in conversion_text or '100.12 lb' not in conversion_text:
                     context.close()
-                    raise AssertionError(f"La suma mixta no coincide: {total_text}")
+                    raise AssertionError(f"La suma mixta no coincide: total={total_text}; conversión={conversion_text}")
                 load_unit = page.locator('article.card[data-exercise-index] .performanceLoadUnit').first
                 load_unit.evaluate("element => { element.disabled=false; element.value='lb'; element.dispatchEvent(new Event('change',{bubbles:true})); }")
-                page.wait_for_function("() => document.querySelector('.platePickerTransfer')?.textContent.includes('100.12 lb')", timeout=3_000)
+                page.wait_for_timeout(100)
+                transfer_text = panel.locator('.platePickerActionPrimary').inner_text()
+                selected_unit = load_unit.input_value()
+                if selected_unit != 'lb' or '100.12 lb' not in transfer_text:
+                    context.close()
+                    raise AssertionError(f"El selector no refleja la unidad elegida: unidad={selected_unit}; acción={transfer_text}")
                 panel.locator('.platePickerActionPrimary').click()
                 load_output = page.locator('article.card[data-exercise-index] .performanceLoadValue').first.inner_text()
                 load_value = page.locator('article.card[data-exercise-index] .performanceLoad').first.input_value()
                 if load_output != '100.12 lb' or abs(float(load_value) - 100.116) > .02:
                     context.close()
                     raise AssertionError(f"La carga aplicada no conserva la suma mixta: {load_output} / {load_value}")
+                page.wait_for_function("() => { const dialog=document.querySelector('.platePicker'); const toggle=document.querySelector('.platePickerToggle'); return dialog && !dialog.open && getComputedStyle(dialog).display==='none' && toggle?.getAttribute('aria-expanded')==='false' && document.activeElement===toggle; }", timeout=3_000)
                 transfer_result = {"mixedPlates": total_text, "loadSelector": load_output, "rangeValue": load_value}
+            elif width == 320:
+                page.keyboard.press("Escape")
+                page.wait_for_function("() => { const dialog=document.querySelector('.platePicker'); const toggle=document.querySelector('.platePickerToggle'); return dialog && !dialog.open && getComputedStyle(dialog).display==='none' && toggle?.getAttribute('aria-expanded')==='false' && document.activeElement===toggle; }", timeout=3_000)
+            else:
+                panel.get_by_role('button', name='Cerrar', exact=True).click()
+                page.wait_for_function("() => { const dialog=document.querySelector('.platePicker'); const toggle=document.querySelector('.platePickerToggle'); return dialog && !dialog.open && getComputedStyle(dialog).display==='none' && toggle?.getAttribute('aria-expanded')==='false' && document.activeElement===toggle; }", timeout=3_000)
             if SCREENSHOT_DIR is not None:
                 SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
                 panel.evaluate("element => { element.scrollTop=0; element.querySelector('.platePickerUnits').scrollTop=0; }")
@@ -3419,8 +3639,7 @@ def main() -> None:
             if args.machine_pending_layer_only:
                 checked = []
                 for name, sex, _variant in ROUTINES:
-                    validate_approximation_moves_to_first_available(browser, name, sex)
-                    checked.append(name)
+                    checked.append(validate_machine_pending_layer(browser, name, sex))
                 browser.close()
                 print(json.dumps({"status": "E2E_MACHINE_PENDING_LAYER_OK", "routines": checked}, ensure_ascii=False, indent=2))
                 return
@@ -3471,19 +3690,28 @@ def main() -> None:
             else:
                 quote_card = None
                 responsive = None if args.functional_only else validate_responsive_layout(browser)
+            cardio_skip_keyboard = None
             if not args.responsive_only and not args.resources_only:
                 routines = ROUTINES if args.day is None else [ROUTINES[args.day - 1]]
+                if args.day is None or args.day == 1:
+                    print("Sintético: omisión de cardio por teclado y cancelación temprana", flush=True)
+                    cardio_skip_keyboard = validate_cardio_skip_keyboard(browser, routines[0][0])
                 for name, sex, variant in routines:
                     print(f"Sintético: E2E funcional {name}", flush=True)
                     day_result = validate_day(browser, name, sex, variant)
+                    print(f"Sintético: inventario, recursos, calentamiento, series y persistencia validados para {name}", flush=True)
                     hold_browser = playwright.chromium.launch(channel="msedge", headless=True)
                     try:
-                        day_result["realExerciseSkipHoldFillCheck"] = validate_real_skip_hold_animation(hold_browser, name)
+                        day_result["realSkipHoldFillChecks"] = validate_real_skip_hold_animation(hold_browser, name)
+                        print(f"Sintético: omisión con relleno real validada para {name}", flush=True)
                         day_result["realRestHoldFillCheck"] = validate_real_rest_hold_animation(hold_browser, name)
+                        print(f"Sintético: descanso con relleno real validado para {name}", flush=True)
                     finally:
                         hold_browser.close()
                     day_result.update(validate_primary_set_buttons(browser, name, sex))
+                    print(f"Sintético: botones de serie y cambios de ejercicio validados para {name}", flush=True)
                     day_result.update(validate_every_effective_series(browser, name, sex))
+                    print(f"Sintético: series efectivas validadas para {name}", flush=True)
                     day_result.update(validate_completed_session_celebration(browser, name, sex, variant))
                     results.append(day_result)
                     print(f"Sintético: día validado {name}", flush=True)
@@ -3497,7 +3725,7 @@ def main() -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=3)
-    print(json.dumps({"status": "E2E_ROUTINES_OK", "days": len(results), "results": results, "suspiciousLoad": suspicious_load, "platePicker": plate_picker if args.resources_only else None, "coverAnimation": cover_animation, "quoteCard": quote_card, "responsive": responsive, "offlinePackage": offline}, ensure_ascii=False, indent=2))
+    print(json.dumps({"status": "E2E_ROUTINES_OK", "days": len(results), "results": results, "cardioSkipKeyboard": cardio_skip_keyboard, "suspiciousLoad": suspicious_load, "platePicker": plate_picker if args.resources_only else None, "coverAnimation": cover_animation, "quoteCard": quote_card, "responsive": responsive, "offlinePackage": offline}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
