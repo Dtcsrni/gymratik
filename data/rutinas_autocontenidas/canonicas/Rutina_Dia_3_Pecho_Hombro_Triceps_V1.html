@@ -4432,27 +4432,35 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
           const name = document.createElement('span'); name.className = 'exerciseTimerLabel';
           const value = document.createElement('strong'); value.className = 'exerciseTimerValue';
           chip.append(name, value);
+          chip.timerLabelNode = name;
+          chip.timerValueNode = value;
           item.timerChips.set(entry.key, chip);
         }
         if (chip.parentElement !== display) display.append(chip);
-        chip.dataset.kind = entry.kind;
-        if (entry.setStatus) chip.dataset.setStatus = entry.setStatus;
-        else delete chip.dataset.setStatus;
+        if (chip.dataset.kind !== entry.kind) chip.dataset.kind = entry.kind;
+        if (entry.setStatus) {
+          if (chip.dataset.setStatus !== entry.setStatus) chip.dataset.setStatus = entry.setStatus;
+        } else if (chip.dataset.setStatus !== undefined) delete chip.dataset.setStatus;
         chip.classList.toggle('is-countdown-final', entry.countdownFinal === true);
-        if (entry.seriesIndex) chip.dataset.seriesIndex = String(entry.seriesIndex);
-        else delete chip.dataset.seriesIndex;
-        chip.querySelector('.exerciseTimerLabel').textContent = entry.label;
-        chip.querySelector('.exerciseTimerValue').textContent = entry.value;
-        chip.setAttribute('aria-label', `${entry.label}: ${entry.value}`);
-        if (Number.isFinite(entry.progress)) chip.style.setProperty('--timer-progress', String(Math.max(0, Math.min(1, entry.progress))));
-        else chip.style.removeProperty('--timer-progress');
+        if (entry.seriesIndex) {
+          const seriesIndex = String(entry.seriesIndex);
+          if (chip.dataset.seriesIndex !== seriesIndex) chip.dataset.seriesIndex = seriesIndex;
+        } else if (chip.dataset.seriesIndex !== undefined) delete chip.dataset.seriesIndex;
+        if (chip.timerLabelNode.textContent !== entry.label) chip.timerLabelNode.textContent = entry.label;
+        if (chip.timerValueNode.textContent !== entry.value) chip.timerValueNode.textContent = entry.value;
+        const timerAriaLabel = `${entry.label}: ${entry.value}`;
+        if (chip.getAttribute('aria-label') !== timerAriaLabel) chip.setAttribute('aria-label', timerAriaLabel);
+        if (Number.isFinite(entry.progress)) {
+          const timerProgress = String(Math.max(0, Math.min(1, entry.progress)));
+          if (chip.style.getPropertyValue('--timer-progress') !== timerProgress) chip.style.setProperty('--timer-progress', timerProgress);
+        } else if (chip.style.getPropertyValue('--timer-progress')) chip.style.removeProperty('--timer-progress');
       });
       for (const [key, chip] of item.timerChips) {
         if (visibleKeys.has(key)) continue;
         chip.remove();
         item.timerChips.delete(key);
       }
-      display.setAttribute('aria-label', label);
+      if (display.getAttribute('aria-label') !== label) display.setAttribute('aria-label', label);
     };
     const renderTimerEntries = (item, timing, row, now, restActive, restRemaining, recommendation, seriesActive, preparing) => {
       const entries = [];
@@ -5261,11 +5269,14 @@ Aceptar: marcar máquina ocupada. Cancelar: descartar solo la serie en curso. La
     const warmupDue = globalWarmupComplete && !exerciseWarmupComplete;
     item.setPerformanceLoadMode?.(warmupDue);
     const warmupHint = item.tracker.querySelector('.exerciseWarmupHint');
-    if (warmupHint) warmupHint.hidden = !warmupDue;
+    if (warmupHint && warmupHint.hidden !== !warmupDue) warmupHint.hidden = !warmupDue;
     item.tracker.classList.toggle('is-approximation', warmupDue);
     item.tracker.closest('article.card')?.querySelector('.performanceEntry')?.classList.toggle('is-approximation', warmupDue);
     const approximationValue = item.tracker.querySelector('.approximationProgressValue');
-    if (approximationValue && warmupDue && warmupStartedAt) approximationValue.textContent = `En curso · ${formatElapsed(Date.now() - warmupStartedAt)}`;
+    if (approximationValue && warmupDue && warmupStartedAt) {
+      const approximationText = `En curso · ${formatElapsed(Date.now() - warmupStartedAt)}`;
+      if (approximationValue.textContent !== approximationText) approximationValue.textContent = approximationText;
+    }
     const preparing = isSeriesPreparing(item);
     const resting = Boolean(!state.__timing?.sessionEndedAt && timing?.restStartedAt && Date.now() - timing.restStartedAt < getRestRecommendation(item).minMs);
     const restRemaining = resting ? Math.max(0, getRestRecommendation(item).minMs - (Date.now() - timing.restStartedAt)) : 0;
@@ -5284,16 +5295,20 @@ Aceptar: marcar máquina ocupada. Cancelar: descartar solo la serie en curso. La
       : seriesActive ? `Completar serie ${nextIndex + 1} de ${item.seriesKeys.length}`
       : resting && restRemaining > 0 ? `Descanso · ${formatElapsed(restRemaining)} · mantén 5 s para continuar`
       : `Iniciar serie ${nextIndex + 1} de ${item.seriesKeys.length}`;
-    button.hidden = false;
-    button.disabled = complete || !globalWarmupComplete || preparing;
-    button.textContent = label;
-    button.setAttribute('aria-label', label);
+    if (button.hidden) button.hidden = false;
+    const buttonDisabled = complete || !globalWarmupComplete || preparing;
+    if (button.disabled !== buttonDisabled) button.disabled = buttonDisabled;
+    if (button.textContent !== label) button.textContent = label;
+    if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
     button.classList.toggle('is-resting', resting && restRemaining > 0);
     button.classList.toggle('is-series-active', seriesActive && !preparing);
     button.classList.toggle('is-preparing', preparing);
     button.classList.toggle('is-approximation', warmupDue);
     button.classList.toggle('is-approximation-active', Boolean(warmupStartedAt && warmupDue));
-    if (item.skipExerciseButton) item.skipExerciseButton.disabled = !globalWarmupComplete || complete;
+    if (item.skipExerciseButton) {
+      const skipDisabled = !globalWarmupComplete || complete;
+      if (item.skipExerciseButton.disabled !== skipDisabled) item.skipExerciseButton.disabled = skipDisabled;
+    }
   };
   const updateSummary = () => {
     const rows = exerciseItems.map(snapshot);
@@ -8584,10 +8599,11 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::before,.summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::after{position:absolute;z-index:2;color:#ffe18a;font-size:14px;line-height:1;pointer-events:none;animation:mascotSparkle .9s ease-in-out infinite alternate}
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::before{content:"✦";top:-5px;right:-4px}
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::after{content:"✧";bottom:-3px;left:-4px;animation-delay:.3s}
-.exerciseTiming{display:flex;flex-wrap:wrap;align-items:center;gap:.42rem;margin:.4rem 0 .5rem;padding:.42rem .46rem;border:1px solid rgba(114,220,255,.24);border-radius:.9rem;background:linear-gradient(105deg,rgba(5,23,35,.92),rgba(8,31,44,.82));color:#e2f4fa;font-size:.68rem;line-height:1.15}
-.exerciseTimerChip{position:relative;display:inline-flex;align-items:center;gap:.4rem;min-height:32px;max-width:100%;overflow:hidden;padding:.38rem .58rem;border:1px solid rgba(111,205,237,.58);border-radius:999px;background:linear-gradient(125deg,rgba(17,62,83,.98),rgba(12,45,66,.98));color:#f2fbff;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.exerciseTimerLabel{color:#d0e8f2;font-size:.58rem;font-weight:900;letter-spacing:.055em;text-transform:uppercase}
-.exerciseTimerValue{color:#fff;font-size:.72rem;font-weight:950}
+.exerciseTiming{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:.42rem;margin:.4rem 0 .5rem;padding:.42rem .46rem;border:1px solid rgba(114,220,255,.24);border-radius:.9rem;background:linear-gradient(105deg,rgba(5,23,35,.92),rgba(8,31,44,.82));color:#e2f4fa;font-size:.68rem;line-height:1.15}
+.exerciseTimerChip{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-self:stretch;gap:.2rem .4rem;width:100%;min-width:0;max-width:none;min-height:38px;box-sizing:border-box;overflow:hidden;padding:.38rem .58rem;border:1px solid rgba(111,205,237,.58);border-radius:999px;background:linear-gradient(125deg,rgba(17,62,83,.98),rgba(12,45,66,.98));color:#f2fbff;font-variant-numeric:tabular-nums;white-space:normal;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.exerciseTimerLabel{min-width:0;color:#d0e8f2;font-size:.58rem;font-weight:900;letter-spacing:.055em;line-height:1.15;text-transform:uppercase;overflow-wrap:anywhere}
+.exerciseTimerValue{min-width:0;color:#fff;font-size:.72rem;font-weight:950;line-height:1.15;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.exerciseTimerChip:last-child:nth-child(odd){grid-column:1/-1}
 .exerciseTimerChip[data-kind="set"]{border-color:#45d8c4;background:linear-gradient(125deg,rgba(10,83,78,.98),rgba(11,57,66,.98));box-shadow:inset 0 1px 0 rgba(227,255,250,.14),0 0 12px rgba(69,216,196,.12)}
 .exerciseTimerChip[data-kind="set"] .exerciseTimerLabel{color:#baf7ea}
 .exerciseTimerChip[data-kind="set"] .exerciseTimerValue{color:#a8ffe8}
@@ -8611,7 +8627,8 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .exerciseTimerChip[data-kind="preparation"]{border-color:#bba0ff;background:linear-gradient(125deg,rgba(62,43,113,.98),rgba(37,37,83,.98))}
 .exerciseTimerChip[data-kind="preparation"] .exerciseTimerValue{color:#e1d6ff}
 .exerciseTimerChip[data-kind="active-set"]{border-color:#62ffe0;background:linear-gradient(105deg,rgba(11,112,97,.98),rgba(10,62,71,.98));box-shadow:0 0 16px rgba(101,242,221,.2)}
-.exerciseTimerChip[data-kind="active-set"]::before,.exerciseTimerChip[data-kind="active-rest"]::before{width:.42rem;height:.42rem;flex:none;border-radius:50%;background:#65f2dd;content:"";box-shadow:0 0 .5rem currentColor;animation:timerActivityPulse .82s ease-in-out infinite}
+.exerciseTimerChip[data-kind="active-set"]::before,.exerciseTimerChip[data-kind="active-rest"]::before{position:absolute;top:.45rem;left:.52rem;width:.42rem;height:.42rem;border-radius:50%;background:#65f2dd;content:"";box-shadow:0 0 .5rem currentColor;animation:timerActivityPulse .82s ease-in-out infinite}
+.exerciseTimerChip[data-kind="active-set"] .exerciseTimerLabel,.exerciseTimerChip[data-kind="active-rest"] .exerciseTimerLabel{padding-left:.72rem}
 .exerciseTimerChip[data-kind="active-set"]::after{position:absolute;right:0;bottom:0;left:0;height:2px;background:linear-gradient(90deg,transparent,#65f2dd,transparent);content:"";animation:timerActivitySweep 2.3s ease-in-out infinite}
 .exerciseTimerChip[data-kind="active-rest"]{border-color:#ffd277;background:linear-gradient(105deg,rgba(139,91,14,.98),rgba(83,55,19,.98));box-shadow:0 0 14px rgba(255,210,119,.2)}
 .exerciseTimerChip[data-kind="active-rest"]::after{position:absolute;right:0;bottom:0;left:0;height:2px;transform:scaleX(var(--timer-progress,0));transform-origin:left;background:linear-gradient(90deg,#b98221,#ffd277);content:"";transition:transform .35s linear}
@@ -8685,10 +8702,12 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 @media(max-width:640px){#floatingSessionSummary{right:max(.55rem,env(safe-area-inset-right))!important;bottom:max(.55rem,env(safe-area-inset-bottom))!important;width:min(420px,calc(100vw - 1.1rem))!important;max-height:min(44dvh,400px)!important}#summaryToggle{grid-template-columns:auto minmax(0,1fr) clamp(104px,29vw,118px) auto!important;min-height:78px!important}.sessionSummaryList{max-height:min(28dvh,180px)!important}.summaryExercise{min-height:44px!important;padding:.42rem .6rem .68rem!important}.summaryExercise::before,.summaryExercise::after{right:.6rem;bottom:.34rem;height:4px}.summaryExerciseName{font-size:.74rem!important}}
 @media(max-width:640px){#summaryToggle[aria-expanded="true"]{grid-template-columns:auto minmax(0,1fr) 86px auto!important;grid-template-rows:auto auto!important;min-height:58px!important}#summaryToggle[aria-expanded="true"] #summaryActivityHeadline{display:block!important;font-size:.62rem!important;line-height:1.1!important}#summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-28px!important;right:12px!important;width:82px!important;height:82px!important}#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:80px!important;height:80px!important}#summaryToggle[aria-expanded="true"] + #summaryBody{max-height:none!important;padding:.32rem .48rem .42rem!important;gap:.28rem!important}#summaryToggle[aria-expanded="true"] + #summaryBody .summaryTotals{display:none!important}#summaryToggle[aria-expanded="true"] + #summaryBody .summaryActivityStatus{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}#summaryToggle[aria-expanded="true"] + #summaryBody #summaryElapsed{display:none!important}}
 @media(max-width:380px){#summaryToggle:not([aria-expanded="true"]){grid-template-columns:auto minmax(0,1fr) 112px auto!important;gap:.2rem .38rem!important;padding:.48rem .5rem!important}.summaryMascotWrap{top:-42px;right:8px;width:112px;height:112px}#summaryActivityMascot{width:108px;height:108px}#summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-24px;right:10px;width:76px;height:76px}#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:74px;height:74px}}
+@media(max-width:640px){.exerciseTimerChip{grid-template-columns:minmax(0,1fr);align-content:center;gap:.08rem;min-height:44px;padding:.32rem .42rem}.exerciseTimerLabel,.exerciseTimerValue{max-width:100%;white-space:normal;overflow-wrap:anywhere}.exerciseTimerValue{justify-self:end}}
 @media(max-height:680px){#floatingSessionSummary{max-height:min(62dvh,380px)!important}.sessionSummaryList{max-height:min(28dvh,180px)!important}}
 @media(min-width:341px) and (max-width:640px) and (min-height:600px) and (max-height:680px){#floatingSessionSummary{max-height:min(58dvh,380px)!important}}
 @media(max-height:420px) and (max-width:900px){#floatingSessionSummary{max-height:min(62.5dvh,225px)!important}.sessionSummaryList{max-height:min(24dvh,90px)!important;gap:.12rem!important}.summaryToggle[aria-expanded=true]{min-height:48px!important}.summaryActivityStatus{min-height:32px!important;padding:.24rem .45rem!important;font-size:.65rem!important}.summaryBody{gap:.18rem!important;padding:.2rem .4rem .28rem!important}.summaryTotals,.summaryTotals span{min-height:20px!important}.summaryTotals span{padding:.12rem .42rem!important;font-size:.58rem!important}.summaryExercise{min-height:24px!important;padding:.06rem .35rem .28rem!important}.summaryExerciseName,.summaryExerciseState{font-size:.58rem!important}}
-@media(max-width:380px){.exerciseTiming{gap:.28rem;padding:.3rem}.exerciseTimerChip{min-height:28px;padding:.3rem .42rem;gap:.28rem}.exerciseTimerLabel{font-size:.52rem}.exerciseTimerValue{font-size:.65rem}}
+@media(max-width:380px){.exerciseTiming{gap:.28rem;padding:.3rem}.exerciseTimerChip{min-height:44px;padding:.3rem .36rem;gap:.08rem}.exerciseTimerLabel{font-size:.52rem}.exerciseTimerValue{font-size:.65rem}}
+@media(max-height:420px) and (max-width:900px){#floatingSessionSummary #summaryToggle[aria-expanded="true"]~.summaryFocusBadge{display:none!important}.exerciseTiming{gap:.08rem!important;padding:.06rem .28rem!important}.exerciseTimerChip{grid-template-columns:minmax(0,1fr) auto!important;align-content:center!important;gap:.06rem!important;min-height:14px!important;padding:.02rem .28rem!important}.exerciseTimerLabel,.exerciseTimerValue{font-size:.6rem!important;line-height:1.05!important;white-space:nowrap!important;overflow-wrap:normal!important}.exerciseTimerValue{justify-self:end!important}}
 @media(prefers-reduced-motion:reduce){.exerciseTimerChip[data-kind="active-set"]::before,.exerciseTimerChip[data-kind="active-rest"]::before,.exerciseTimerChip[data-kind="active-set"]::after,.summaryActivityStatus:not(.isIdle),.summaryActivityStatus.isResting .summaryActivityIndicator,.summaryActivityStatus.isActive .summaryActivityIndicator,.summaryActivityStatus.isPreparing .summaryActivityIndicator,.summaryActivityStatus.isApproximation .summaryActivityIndicator,#summaryActivityMascot,.summaryMascotWrap::before,.summaryMascotWrap::after,.summaryExercise::after,.summaryProgressTrack>span,.summaryExercise,.warmupProgressSegment.is-current,.seriesProgressSegment.is-current,.warmupProgressSegment.is-current::after,.seriesProgressSegment.is-current::after,.approximationProgress[data-active=true] .approximationProgressTrack>span{animation:none!important;transition:none!important}#floatingSessionSummary,#summaryToggle{scroll-behavior:auto}}
 @keyframes activityFillGlow{from{opacity:1}to{opacity:1}}
 @keyframes progressActiveSweep{from{background-position:100% 0}to{background-position:-120% 0}}

@@ -3670,6 +3670,81 @@ def validate_repetition_selector_stability(browser) -> dict:
     return {"viewportsPerRoutine": len(widths), "routineViewportChecks": results, "controlsChecked": sum(item["controls"] for item in results)}
 
 
+def validate_timer_badge_grid(browser) -> dict:
+    """Comprueba dos columnas alineadas y sin recorte para las pills temporales."""
+    viewports = ((320, 850), (360, 850), (412, 850), (640, 360), (768, 850))
+    results = []
+    for routine_name, _sex, _variant in ROUTINES:
+        for width, height in viewports:
+            context = browser.new_context(
+                viewport={"width": width, "height": height},
+                device_scale_factor=2,
+                is_mobile=width <= 640,
+                has_touch=width <= 640,
+                service_workers="block",
+            )
+            context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
+            page = context.new_page()
+            page.goto(
+                f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(routine_name)}",
+                wait_until="domcontentloaded",
+            )
+            page.wait_for_function("document.querySelectorAll('article.card .exerciseTiming .exerciseTimerChip').length > 0")
+            page.wait_for_timeout(250)
+            measurements = page.evaluate("""() => [...document.querySelectorAll('article.card .exerciseTiming')].map((display, index) => {
+              const chips = [...display.querySelectorAll('.exerciseTimerChip:not([hidden])')];
+              const examples = [
+                ['S1 · 12R · 270 LB', '05:25', 'active-set'],
+                ['DESCANSO LISTO', 'Continuar cuando quieras', 'rest'],
+                ['PREPARACIÓN', '00:05', 'preparation'],
+                ['EJERCICIO', '02:44:01', 'exercise'],
+              ];
+              chips.slice(0, examples.length).forEach((chip, chipIndex) => {
+                const [labelText, valueText, kind] = examples[chipIndex];
+                chip.dataset.kind = kind;
+                chip.querySelector('.exerciseTimerLabel').textContent = labelText;
+                chip.querySelector('.exerciseTimerValue').textContent = valueText;
+              });
+              const style = getComputedStyle(display);
+              const columns = style.gridTemplateColumns.trim().split(/\\s+/).filter(Boolean);
+              const box = element => {
+                const rect = element.getBoundingClientRect();
+                return {x: rect.x, top: rect.top, width: rect.width, height: rect.height};
+              };
+              const boxes = chips.map(box);
+              const alignedPairs = [];
+              for (let chipIndex = 0; chipIndex + 1 < boxes.length; chipIndex += 2) {
+                alignedPairs.push({topDelta: Math.abs(boxes[chipIndex].top - boxes[chipIndex + 1].top), widthDelta: Math.abs(boxes[chipIndex].width - boxes[chipIndex + 1].width), heightDelta: Math.abs(boxes[chipIndex].height - boxes[chipIndex + 1].height)});
+              }
+              const lastChip = chips.at(-1);
+              const lastSpansRow = Boolean(lastChip && chips.length % 2 === 1 && boxes.at(-1).width > (boxes[0]?.width || 0) * 1.8);
+              const textOverflow = chips.flatMap(chip => ['.exerciseTimerLabel', '.exerciseTimerValue'].map(selector => {
+                const text = chip.querySelector(selector);
+                return text && text.scrollWidth > text.clientWidth + 1 ? {text: text.textContent, scrollWidth: text.scrollWidth, clientWidth: text.clientWidth} : null;
+              })).filter(Boolean);
+              return {exercise: index + 1, chipCount: chips.length, columns, boxes, alignedPairs, lastSpansRow, textOverflow, containerOverflow: display.scrollWidth > display.clientWidth + 1};
+            })""")
+            if not measurements:
+                context.close()
+                raise AssertionError(f"{routine_name} a {width}px: no se encontraron contenedores de pills")
+            for measurement in measurements:
+                if len(measurement["columns"]) != 2:
+                    context.close()
+                    raise AssertionError(f"{routine_name} {width}px ejercicio {measurement['exercise']}: el grid no tiene dos columnas: {measurement}")
+                if measurement["chipCount"] == 0 or measurement["containerOverflow"] or measurement["textOverflow"]:
+                    context.close()
+                    raise AssertionError(f"{routine_name} {width}px ejercicio {measurement['exercise']}: pill vacía o contenido recortado: {measurement}")
+                if any(max(pair.values()) > 1 for pair in measurement["alignedPairs"]):
+                    context.close()
+                    raise AssertionError(f"{routine_name} {width}px ejercicio {measurement['exercise']}: pills desalineadas: {measurement}")
+                if measurement["chipCount"] % 2 == 1 and not measurement["lastSpansRow"]:
+                    context.close()
+                    raise AssertionError(f"{routine_name} {width}px ejercicio {measurement['exercise']}: la última pill no aprovecha la fila: {measurement}")
+            results.append({"routine": routine_name, "viewport": f"{width}x{height}", "exerciseDisplays": len(measurements), "chipsChecked": sum(item["chipCount"] for item in measurements)})
+            context.close()
+    return {"viewportsPerRoutine": len(viewports), "routineViewportChecks": results, "exerciseDisplaysChecked": sum(item["exerciseDisplays"] for item in results), "chipsChecked": sum(item["chipsChecked"] for item in results)}
+
+
 def main() -> None:
     global SCREENSHOT_DIR, PORT
     if hasattr(sys.stdout, "reconfigure"):
@@ -3689,6 +3764,7 @@ def main() -> None:
     parser.add_argument("--plate-picker-only", action="store_true", help="valida el layout móvil del selector de discos en las cuatro rutinas")
     parser.add_argument("--machine-pending-layer-only", action="store_true", help="valida en móvil que el selector de máquina ocupada quede por encima del velo ámbar")
     parser.add_argument("--repetition-layout-only", action="store_true", help="verifica en los cuatro días que seleccionar repeticiones no mueva el selector hacia Quitar")
+    parser.add_argument("--badge-grid-only", action="store_true", help="verifica que las pills del cronómetro ocupen dos columnas alineadas en los cuatro días")
     args = parser.parse_args()
     SCREENSHOT_DIR = args.screenshot_dir
     server = create_isolated_server()
@@ -3703,6 +3779,11 @@ def main() -> None:
                 result = validate_repetition_selector_stability(browser)
                 browser.close()
                 print(json.dumps({"status": "E2E_REPETITION_LAYOUT_OK", **result}, ensure_ascii=False, indent=2))
+                return
+            if args.badge_grid_only:
+                result = validate_timer_badge_grid(browser)
+                browser.close()
+                print(json.dumps({"status": "E2E_BADGE_GRID_OK", **result}, ensure_ascii=False, indent=2))
                 return
             if args.offline_only:
                 result = validate_installed_offline_package(browser)
