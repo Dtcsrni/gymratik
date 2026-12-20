@@ -1,13 +1,27 @@
 # Changelog
 
-Los cambios notables se documentarán siguiendo Keep a Changelog y versionado semántico una vez exista software distribuible.
+Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según la [política SDD-005](docs/03-architecture/SDD-005-pwa-semver-release-policy.md).
 
-## [Unreleased] - 2026-12-06
+## [Unreleased]
+
+## [0.8.0] - 2026-12-19
+
+### Added
+
+- El cardio puede omitirse con la pulsación prolongada estandarizada y conserva su estado; completar el calentamiento exige 16 minutos antes de movilidad.
+- El selector visual permite añadir, quitar y combinar discos de kg/lb antes de aplicar la carga.
 
 ### Changed
 
+- Los cuatro días muestran los grupos musculares en sus nombres; las pills de series ocupan dos columnas y el selector móvil conserva su posición.
+- El peso muerto rumano en Smith mantiene la animación sin las tarjetas de atribución bajo el ejercicio; el crédito de las imágenes estáticas queda en el pie de la portada.
 - Las rutinas canónicas v4 bloquean el avance de cardio a movilidad hasta completar 16 minutos y muestran la cuenta regresiva; el progreso de fuerza e historial conservan sus claves.
 - El encabezado de calentamiento muestra su duración mínima combinada de cardio y movilidad, y aclara que el contador no mide actividad física ni calorías.
+
+### Fixed
+
+- Se estandarizaron los controles de serie, descanso y omisión de ejercicio entre las rutinas.
+- Se conservan las referencias de movimiento del Día 1 al regenerar las rutinas canónicas.
 
 ## [0.7.26] - 2026-11-17
 

@@ -13,14 +13,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Validate repository contracts and documentation
         run: python scripts/validate_repository.py
+      - name: Validate SemVer release against integration base
+        env:
+          VERSION_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: python scripts/validate_semver_policy.py --base-ref "$VERSION_BASE_REF"
+      - name: Test SemVer policy and exercise credit placement
+        run: python -m unittest tests.test_semver_policy tests.test_media_credit_ui
       - name: Test canonical routine generation and script integrity
         run: python tests/routines/test_canonical_routines.py
       - name: Verify generated PWA service worker
         run: |
           python scripts/build_pwa_service_worker.py
-          git diff --exit-code -- sw.js
+          git diff --exit-code -- index.html release-manifest.json sw.js

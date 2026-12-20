@@ -61,6 +61,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-PRF-001 | RISK-004, RISK-011 | SDD-004 | TST-PERF-001, [auditoría 2026-12-04](../05-quality/evidence/performance-audit-2026-12-04.md) | Parcial; estático aprobado, navegador/dispositivo pendiente |
 | NFR-REL-001 | RISK-004 | ADR-013, ADR-015 | TST-PWA-012 | Partial |
 | NFR-REL-002 | RISK-004 | ADR-015 | TST-PWA-013 | Partial |
+| NFR-REL-003 | RISK-011 | SDD-005 | TST-PWA-037 | Implemented; CI validation pending |
 | NFR-AVA-001 | RISK-011 | ADR-017 | TST-PWA-014 | Partial; navegador físico pendiente |
 | NFR-REC-001 | RISK-014 | ADR-015 | TST-PWA-015 | Partial |
 | NFR-SEC-002 | RISK-003 | SDD-004 | TST-PWA-020 | Partial |
@@ -80,5 +81,6 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | SDD-001 · Rutinas canónicas | Cuatro rutinas y contratos compartidos | [TDD-002](../05-quality/TDD-002-integridad-rutinas-canonicas.md), [E2E v2 por día](../05-quality/evidence/routine-v2-e2e-2026-10-27.json), [evidencia histórica por ejercicio/serie](../05-quality/evidence/pwa-exercise-verification-2026-10-09.md) | Verified (v2 functional local synthetic; responsive/offline/physical/public pending) |
 | SDD-003 · Medios y procedencia | Recursos visuales locales de rutinas | [TDD-004](../05-quality/TDD-004-medios-formato-y-correspondencia.md), [evidencia visual](../05-quality/evidence/pwa-exercise-verification-2026-10-09.md) | PWA runtime verified; provenance pending |
 | [SDD-004](../03-architecture/SDD-004-generacion-validacion-publicacion-pwa.md) · PWA local/offline | FUN-PWA-*, FUN-PRO-*, FUN-TRN-010..014 y NFR activos | [TDD-005](../05-quality/TDD-005-pwa-perfil-e2e.md) | In progress |
+| [SDD-005](../03-architecture/SDD-005-pwa-semver-release-policy.md) · versión y changelog SemVer | NFR-REL-003 | [TDD-005](../05-quality/TDD-005-pwa-perfil-e2e.md), `scripts/validate_semver_policy.py` | Implemented; CI validation pending |
 
 Los diseños Android, sincronización de backend, nutrición/IA e integraciones permanecen diferidos; consulta [DEFERRED_SCOPE.md](../01-requirements/DEFERRED_SCOPE.md). Los ADR históricos se conservan como decisiones previas, no amplían el alcance activo.
