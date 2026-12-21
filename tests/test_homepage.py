@@ -284,6 +284,22 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn("updateNoticeTitle.textContent = 'Actualización lista';", self.html)
         self.assertIn("updateNoticeProgressText.textContent = 'Actualización completada.';", self.html)
 
+    def test_share_invitation_personalizes_name_and_offers_native_and_copy_paths(self):
+        self.assertIn('id="shareAppButton"', self.html)
+        self.assertIn('class="share-invite-promo"', self.html)
+        self.assertIn(".share-invite-promo:hover,.share-invite-promo:focus-within", self.html)
+        self.assertIn("share-invite-promo .button::after", self.html)
+        self.assertIn("share-invite-promo,.share-invite-promo .button::after { animation:none!important; }", self.html)
+        self.assertIn('id="shareInviteDialog"', self.html)
+        self.assertIn('id="shareInviteName"', self.html)
+        self.assertIn('id="shareInviteMessage"', self.html)
+        self.assertIn("¡Hola, ${recipientName}! Te comparto Gymratik", self.html)
+        self.assertIn("new URL('./', window.location.href).href", self.html)
+        self.assertIn("navigator.share({ title: 'Gymratik · Entrenamiento', text: payload.text, url: payload.url })", self.html)
+        self.assertIn("if (!navigator.clipboard?.writeText)", self.html)
+        self.assertIn("await navigator.clipboard.writeText(payload.message)", self.html)
+        self.assertIn("shareInviteName.value = '';", self.html)
+
     def test_browser_context_invites_installation_and_hides_profile_and_history(self):
         self.assertTrue((ROOT / "install-gate.js").is_file())
         self.assertIn('src="./install-gate.js"', self.html)

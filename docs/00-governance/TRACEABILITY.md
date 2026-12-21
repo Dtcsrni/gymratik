@@ -18,6 +18,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-PWA-012 | RISK-011 | ADR-019 | TST-PWA-034 | Partial |
 | FUN-PWA-013 | RISK-004, RISK-011 | ADR-020 | TST-PWA-035 | Partial |
 | FUN-PWA-014 | RISK-011 | ADR-026 | TST-PWA-036 | Partial |
+| FUN-PWA-015 | RISK-011 | SDD-004 | TST-PWA-039 | Implemented; CI validation pending |
 | FUN-PRO-001 | RISK-004 | ADR-013 | TST-PRO-001 | Partial |
 | FUN-PRO-002 | RISK-004, RISK-014 | ADR-015 | TST-PRO-002 | Partial |
 | FUN-PRO-003 | RISK-004 | ADR-013 | TST-PRO-003 | Partial |

@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-21
+
+### Added
+
+- La portada permite personalizar una invitación con el nombre de la persona y compartirla desde la hoja nativa o copiar el mensaje y el enlace.
+
 ## [0.8.1] - 2026-12-21
 
 ### Fixed

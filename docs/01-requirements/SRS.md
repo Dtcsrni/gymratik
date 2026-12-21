@@ -55,6 +55,8 @@ La compatibilidad efectiva depende del navegador y el sistema operativo. Las pru
 - **FUN-PWA-013 · P0:** la versión recién activada deberá validar el inicio y la escritura/lectura local sin modificar datos de entrenamiento; ante un fallo crítico durante las 24 horas de estabilización, la aplicación volverá a la caché completa previa y ofrecerá reintentar la versión nueva.
   - Aceptación: las pruebas fuerzan errores de inicio y persistencia, verifican que se sirve íntegra la versión previa, que IndexedDB conserva sus stores y registros, que el usuario ve la opción de reintento, y que un error tras 24 horas no cambia la versión ni borra datos.
 - **FUN-PWA-014 · P1:** cada cambio publicado desde `main` deberá comprobar que GitHub Pages sirve la misma versión y manifiesto del commit publicado, junto con el Service Worker, la portada y todas las rutas precargadas.
+- **FUN-PWA-015 · P1:** desde la portada, la persona usuaria podrá preparar una invitación a Gymratik personalizada con el nombre del destinatario y compartirla con el enlace de la aplicación.
+  - Aceptación: el diálogo solicita un nombre, muestra el texto y el enlace antes de enviarlos, abre la hoja nativa mediante Web Share cuando está disponible y ofrece copiar mensaje y URL en otros navegadores. El nombre del destinatario solo se usa en esa invitación y no se guarda.
   - Aceptación: al hacer push a `main`, la verificación compara `app-version.json` y el manifiesto completos con el commit exacto, contrasta versión/build ID del Service Worker y versión visible, consulta todas las rutas únicas del manifiesto, y falla tras un periodo acotado si la publicación aún no converge.
 
 ### 4.2 Perfil, sesiones e historial local
