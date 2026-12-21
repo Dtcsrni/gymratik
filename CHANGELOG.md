@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-21
+
+### Fixed
+
+- La tarjeta de actualización indica cuándo Gymratik está descargando recursos, muestra su progreso accesible y confirma al terminar.
+
 ## [0.8.0] - 2026-12-19
 
 ### Added

@@ -156,7 +156,7 @@ La rutina canónica no cambia automáticamente según el objetivo del perfil, el
 
 - **NFR-REL-001 · P0:** una serie confirmada deberá sobrevivir a una recarga o cierre ordinario de la pestaña mientras el almacenamiento del origen siga disponible.
 - **NFR-REL-002 · P0:** reintentar la persistencia de la misma acción no duplicará la sesión o serie.
-- **NFR-REL-003 · P0:** cada cambio de runtime PWA deberá incrementar `app-version.json` según SemVer y registrar el lanzamiento con fecha/categoría en `CHANGELOG.md`; la portada, Service Worker y `release-manifest.json` deberán coincidir. Cambios solo de documentación o pruebas no exigen incremento.
+- **NFR-REL-003 · P0:** cada cambio de runtime PWA deberá incrementar `app-version.json` según SemVer y registrar el lanzamiento con fecha/categoría en `CHANGELOG.md`; la portada, Service Worker y `release-manifest.json` deberán coincidir. Durante una descarga, el aviso visible deberá indicar que Gymratik se está actualizando y mostrar el progreso de recursos con semántica accesible; al terminar, comunicará que la actualización está lista. Cambios solo de documentación o pruebas no exigen incremento.
 - **NFR-AVA-001 · P0:** la portada, rutinas y datos locales ya guardados deberán seguir disponibles sin conexión después de completar la preparación offline.
 - **NFR-REC-001 · P0:** la exportación e importación v3 deberán validarse con restauración de un fixture sintético antes de considerar fiable el flujo de respaldo.
 

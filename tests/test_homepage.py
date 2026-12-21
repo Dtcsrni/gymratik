@@ -275,6 +275,15 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn(".app-splash.update-detected .splash-mascot-poses", self.html)
         self.assertIn("prefers-reduced-motion:reduce", self.html)
 
+    def test_update_notice_reports_precache_progress_and_completion(self):
+        self.assertIn('id="updateNoticeProgress" class="update-notice-progress" role="progressbar"', self.html)
+        self.assertIn('aria-label="Progreso de actualización"', self.html)
+        self.assertIn("updateNoticeTitle.textContent = 'Actualizando Gymratik';", self.html)
+        self.assertIn("updateNoticeProgress.setAttribute('aria-valuenow', String(percent));", self.html)
+        self.assertIn("updateNoticeProgressText.textContent = `${completed} de ${total} recursos (${percent}%).`;", self.html)
+        self.assertIn("updateNoticeTitle.textContent = 'Actualización lista';", self.html)
+        self.assertIn("updateNoticeProgressText.textContent = 'Actualización completada.';", self.html)
+
     def test_browser_context_invites_installation_and_hides_profile_and_history(self):
         self.assertTrue((ROOT / "install-gate.js").is_file())
         self.assertIn('src="./install-gate.js"', self.html)
