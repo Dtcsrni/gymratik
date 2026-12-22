@@ -146,6 +146,148 @@ def standardize_completed_session_footer(source: str) -> str:
     return source
 
 
+def standardize_central_progress_restore(source: str) -> str:
+    script_start = source.find('<script data-enhancement="series-counter-v6">')
+    script_end = source.find('</script>', script_start)
+    if script_start < 0 or script_end < 0:
+        raise ValueError("No se encontró el controlador común de series para restaurar el progreso central")
+    script = source[script_start:script_end]
+    script = script.replace('<script data-enhancement="series-counter-v6">\n(async () => {', '<script data-enhancement="series-counter-v6">\n(() => {', 1)
+
+    gate_marker = "  const exerciseCards = [...document.querySelectorAll('article.card[data-exercise-index]')];\n"
+    gate_replacement = gate_marker + "  if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = true; });\n"
+    if gate_marker in script and "exerciseCards.forEach(card => { card.inert = true; });" not in script:
+        script = script.replace(gate_marker, gate_replacement, 1)
+    elif "exerciseCards.forEach(card => { card.inert = true; });" not in script:
+        raise ValueError("No se encontró el contenedor de ejercicios para bloquear la interacción durante la restauración")
+
+    routine_marker = "  const routineId = storageKey.match(/day\\d+/)?.[0] || 'day1';\n"
+    script = script.replace("  let routineHydrationComplete = false;\n", "")
+    script = re.sub(r"  const storedRoutineStatePromise = window\.GymratikInstallGate.*?Promise\.resolve\(null\);\n", "", script, flags=re.S)
+    routine_recovery = """  const routineId = storageKey.match(/day\\d+/)?.[0] || 'day1';
+  let routineHydrationComplete = false;
+  const storedRoutineStatePromise = window.GymratikInstallGate?.isInstalled()
+    && window.TrainingProgressStore?.getRoutineState
+    ? window.TrainingProgressStore.getRoutineState(routineId).catch(() => null)
+    : Promise.resolve(null);
+"""
+    if routine_marker in script:
+        script = script.replace(routine_marker, routine_recovery, 1)
+    elif "const storedRoutineStatePromise =" not in script:
+        raise ValueError("No se encontró el identificador de la rutina para restaurar progreso")
+
+    save_marker = "state.__routineWeek = routineWeekKey(Date.now());\n    try { localStorage.setItem(storageKey, JSON.stringify(state)); }"
+    save_replacement = "state.__routineWeek = routineWeekKey(Date.now());\n    if (routineHydrationComplete) state.__progressUpdatedAt = Date.now();\n    try { localStorage.setItem(storageKey, JSON.stringify(state)); }"
+    if save_marker in script:
+        script = script.replace(save_marker, save_replacement, 1)
+    else:
+        guarded_update = "if (routineHydrationComplete) state.__progressUpdatedAt = Date.now();"
+        script = re.sub(
+            r"(?:if \(routineHydrationComplete\) )+state\.__progressUpdatedAt = Date\.now\(\);",
+            guarded_update,
+            script,
+        )
+        if "state.__progressUpdatedAt = Date.now();" in script and guarded_update not in script:
+            script = script.replace("state.__progressUpdatedAt = Date.now();", guarded_update, 1)
+        elif guarded_update not in script:
+            raise ValueError("No se encontró el guardado local compartido de la rutina")
+
+    publish_marker = "    if (!window.GymratikInstallGate?.isInstalled()) return;\n    return window.TrainingProgressStore?.capture({"
+    publish_replacement = "    if (!window.GymratikInstallGate?.isInstalled()) return;\n    if (!routineHydrationComplete) return;\n    return window.TrainingProgressStore?.capture({"
+    if publish_marker in script:
+        script = script.replace(publish_marker, publish_replacement, 1)
+    elif "if (!routineHydrationComplete) return;" not in script:
+        raise ValueError("No se encontró la publicación compartida de progreso")
+
+    startup_start = script.find("  const persistedRoutineState = await storedRoutineStatePromise;")
+    if startup_start >= 0:
+        startup_end = script.find("  let lastApproximationTargetIndex = null;", startup_start)
+        if startup_end < 0:
+            raise ValueError("No se encontró el final de la inicialización de temporizadores")
+        script = script[:startup_start] + script[startup_end:]
+    elif "const persistedRoutineState = await storedRoutineStatePromise;" in script:
+        raise ValueError("La restauración no debe suspender la inicialización del controlador de rutina")
+
+    hydration_marker = "  updateSummary();\n  updateSessionCompletion(false);\n})();"
+    hydration_handler = """  updateSummary();
+  updateSessionCompletion(false);
+  storedRoutineStatePromise.then(persistedRoutineState => {
+    if (persistedRoutineState) {
+      const countCompleted = snapshot => Object.keys(snapshot || {}).filter(key => /^e\\d+s\\d+$/.test(key) && snapshot[key] === true).length;
+      const localCompleted = countCompleted(state);
+      const storedCompleted = countCompleted(persistedRoutineState);
+      const skippedCount = snapshot => Object.values(snapshot?.__skippedExercises || {}).filter(value => value === true).length;
+      const hasRoutineProgress = (snapshot, count) => count > 0 || skippedCount(snapshot) > 0
+        || Number(snapshot?.__timing?.sessionStartedAt) > 0
+        || snapshot?.__timing?.warmup?.phase === 'done';
+      const localTimestamp = Number(state.__progressUpdatedAt) || 0;
+      const storedTimestamp = Number(persistedRoutineState.__progressUpdatedAt) || 0;
+      const useStoredState = hasRoutineProgress(persistedRoutineState, storedCompleted)
+        && (!hasRoutineProgress(state, localCompleted)
+          || storedTimestamp > localTimestamp
+          || (storedTimestamp === localTimestamp && storedCompleted > localCompleted));
+      if (useStoredState) {
+        state = persistedRoutineState;
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+        catch (error) { window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } })); }
+      }
+    }
+    routineHydrationComplete = true;
+    if (resetPreviousWeekProgress()) save();
+    migrateTimingState();
+    publishProgress();
+    syncApproximationTargetMarkers();
+    renderWarmupTiming();
+    exerciseItems.forEach(item => updateTracker(item.tracker, false));
+    exerciseItems.forEach(updateCompleteButton);
+    updateSummary();
+    updateSessionCompletion(false);
+    renderTimingDisplays();
+    syncTimingInterval();
+    if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = false; });
+  }).catch(error => {
+    routineHydrationComplete = true;
+    if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = false; });
+    window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } }));
+  });
+})();"""
+    if hydration_marker in script:
+        script = script.replace(hydration_marker, hydration_handler, 1)
+    elif "storedRoutineStatePromise.then(persistedRoutineState =>" not in script:
+        raise ValueError("No se encontró el cierre común para terminar la restauración")
+
+    if "const persistedRoutineState = await storedRoutineStatePromise;" in script:
+        raise ValueError("La restauración no debe suspender la inicialización del controlador de rutina")
+    return source[:script_start] + script + source[script_end:]
+
+
+def standardize_repetition_reset_placement(source: str) -> str:
+    heading_marker = "repsHeading.append(repsTitle, repsClear);"
+    heading_replacement = "repsHeading.append(repsTitle); const repsActions = document.createElement('div'); repsActions.className = 'performanceRepsActions'; repsActions.append(repsClear);"
+    if heading_marker in source:
+        source = source.replace(heading_marker, heading_replacement, 1)
+    elif "repsActions.className = 'performanceRepsActions'" not in source:
+        raise ValueError("No se encontró la cabecera del selector de repeticiones")
+
+    append_marker = "repsLabel.append(repsHeading, repsControl, repsInput);"
+    append_replacement = "repsLabel.append(repsHeading, repsControl, repsInput, repsActions);"
+    if append_marker in source:
+        source = source.replace(append_marker, append_replacement, 1)
+    elif append_replacement not in source:
+        raise ValueError("No se encontró el selector de repeticiones para reubicar Quitar")
+
+    if ".performanceRepsActions{" not in source:
+        hidden_marker = ".performanceClear[hidden]{display:none!important}"
+        if hidden_marker not in source:
+            raise ValueError("No se encontró el estilo del control Quitar")
+        source = source.replace(
+            hidden_marker,
+            hidden_marker + ".performanceRepsActions{display:flex;justify-content:flex-end;min-width:0;min-height:0}.performanceRepsActions .performanceClear{margin-top:.1rem}",
+            1,
+        )
+    return source
+
+
 def adapt_smith_rdl(card: str) -> str:
     if title_of(card) != "PESO MUERTO RUMANO CON BARRA":
         return card
@@ -262,6 +404,12 @@ def update_sections(source: str, day: int, count: int, distribution: tuple[int, 
     }
     for old, new in headings[day].items():
         source = source.replace(old, new)
+    # Some legacy labels use the target as a prefix; collapse the repeated
+    # suffix after replacement so rerunning the generator stays deterministic.
+    if day == 1:
+        source = re.sub(r'(Espalda \+ bíceps)(?: \+ deltoides posterior)+', r'\1 + deltoides posterior', source, flags=re.I)
+    elif day == 2:
+        source = re.sub(r'(Cuádriceps \+ glúteos)(?: \+ isquiosurales)+', r'\1 + isquiosurales', source, flags=re.I)
     source = source.replace("MÁQUINAS + IMPLEMENTOS · GUÍA VISUAL", "MÁQUINAS + SMITH · GUÍA VISUAL")
     page_titles = {
         1: "Día 1 · Espalda, bíceps y deltoides posteriores · rutina v4",
@@ -1256,6 +1404,9 @@ def apply() -> list[str]:
         updated = standardize_shared_session_contract(updated)
         updated = standardize_exercise_history_visuals(updated)
         updated = standardize_completed_session_footer(updated)
+        updated = standardize_central_progress_restore(updated)
+        updated = standardize_repetition_reset_placement(updated)
+        updated = re.sub(r'\n{3,}(?=<style data-enhancement="section-ledger-load-v2">)', '\n\n', updated)
         if day == 4:
             # El peso muerto cambió de barra libre a Smith: separa su historial
             # del identificador numérico que antes pertenecía al movimiento previo.

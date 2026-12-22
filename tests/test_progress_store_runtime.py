@@ -418,7 +418,7 @@ window.TrainingProgressStore.getDashboard().then((dashboard) => {
   assert.strictEqual(dashboard.recordedSeries, 0);
   assert.strictEqual(dashboard.todaySeries, 0);
   assert.strictEqual(dashboard.routines.length, 4);
-  assert.strictEqual(dashboard.routines.find((routine) => routine.routineId === 'day4').totalSeries, 20);
+  assert.strictEqual(dashboard.routines.find((routine) => routine.routineId === 'day4').totalSeries, 22);
   assert.ok(dashboard.routines.every((routine) => Number.isFinite(routine.doneSeries)));
   assert.ok(dashboard.routines.every((routine) => !Object.values(routine).includes(undefined)));
   console.log(JSON.stringify({ ok: true }));
@@ -671,6 +671,62 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
         result = subprocess.run(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
+    def test_central_routine_state_restores_completed_series_skips_and_performance(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const storage = new Map();
+const localStorage = { getItem(key) { return storage.get(key) ?? null; }, setItem(key, value) { storage.set(key, String(value)); }, removeItem(key) { storage.delete(key); } };
+const window = {
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {}, localStorage
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage, navigator: {}, console, Date, setTimeout, clearTimeout });
+(async () => {
+  const startedAt = Date.now() - 30000;
+  await window.TrainingProgressStore.capture({ routineId: 'day1', totalExercises: 7, totalSeries: 23, state: {
+    e1s1: true, e1s2: true, e2s1: true,
+    __skippedExercises: { '3': true },
+    __progressUpdatedAt: startedAt + 1000,
+    __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' } },
+    __performance: {
+      '1': { e1s1: { title: 'Jalón', reps: 12, load: 45, loadUnit: 'kg', durationMs: 20000 } },
+      '2': { e2s1: { title: 'Remo', reps: 10, load: 40, loadUnit: 'kg', durationMs: 22000 } }
+    },
+    __warmupPerformance: { '1': { load: 20, loadUnit: 'kg' } }
+  } });
+  const restored = await window.TrainingProgressStore.getRoutineState('day1');
+  assert.strictEqual(restored.e1s1, true);
+  assert.strictEqual(restored.e1s2, true);
+  assert.strictEqual(restored.e2s1, true);
+  assert.strictEqual(restored.__skippedExercises['3'], true);
+  assert.strictEqual(restored.__timing.sessionStartedAt, startedAt);
+  assert.strictEqual(restored.__timing.warmup.phase, 'done');
+  assert.strictEqual(restored.__performance['1'].e1s1.reps, 12);
+  assert.strictEqual(restored.__performance['2'].e2s1.load, '40');
+  assert.strictEqual(restored.__warmupPerformance['1'].load, 20);
+  assert.strictEqual(restored.__timing.exercises['1'].startedAt, startedAt);
+  assert.strictEqual(restored.__timing.exercises['2'].seriesTimes[0], 22000);
+  const dashboard = await window.TrainingProgressStore.getDashboard();
+  assert.strictEqual(dashboard.routines.find(item => item.routineId === 'day1').doneSeries, 3);
+  assert.strictEqual(dashboard.routines.find(item => item.routineId === 'day1').totalSeries, 23);
+  assert.strictEqual(dashboard.routines.find(item => item.routineId === 'day1').totalExercises, 7);
+  const previousWeekStart = Date.now() - 8 * 24 * 60 * 60 * 1000;
+  await window.TrainingProgressStore.capture({ routineId: 'day2', totalExercises: 7, totalSeries: 23, state: {
+    e1s1: true,
+    __timing: { sessionStartedAt: previousWeekStart, sessionEndedAt: previousWeekStart + 20000, sessionEndReason: 'complete', warmup: { phase: 'done' } }
+  } });
+  assert.strictEqual(await window.TrainingProgressStore.getRoutineState('day2'), null);
+  const afterPreviousWeekCapture = await window.TrainingProgressStore.getDashboard();
+  assert.strictEqual(afterPreviousWeekCapture.routines.find(item => item.routineId === 'day2').doneSeries, 0);
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = subprocess.run(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 

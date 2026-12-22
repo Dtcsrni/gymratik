@@ -13,10 +13,10 @@
   const FALLBACK_KEY = 'entrenamiento-progress-fallback-v3';
   const LEGACY_PROGRESS_ARCHIVE_KEY = 'gymratik-legacy-progress-archive-v1';
   const ROUTINES = {
-    day1: { label: 'Día 1 · Espalda, bíceps y deltoides posteriores', totalExercises: 6, totalSeries: 20 },
-    day2: { label: 'Día 2 · Cuádriceps, glúteos e isquiosurales', totalExercises: 6, totalSeries: 20 },
+    day1: { label: 'Día 1 · Espalda, bíceps y deltoides posteriores', totalExercises: 7, totalSeries: 23 },
+    day2: { label: 'Día 2 · Cuádriceps, glúteos e isquiosurales', totalExercises: 7, totalSeries: 23 },
     day3: { label: 'Día 3 · Pecho, hombros y tríceps', totalExercises: 7, totalSeries: 22 },
-    day4: { label: 'Día 4 · Pierna, cadera y abdomen', totalExercises: 7, totalSeries: 20 },
+    day4: { label: 'Día 4 · Pierna, cadera y abdomen', totalExercises: 7, totalSeries: 22 },
   };
   const pad = value => String(value).padStart(2, '0');
   const numberOrZero = value => {
@@ -338,9 +338,13 @@
       totalExercises: metrics.totalExercises,
       totalSeries: metrics.totalSeries,
       doneSeries: metrics.doneSeries,
+      completedSeriesKeys: Object.keys(state || {}).filter((key) => /^e\d+s\d+$/.test(key) && state[key] === true).slice(0, 100),
       warmupCompleted: metrics.warmupCompleted,
       completedExercises: metrics.completedExercises,
       skippedExercises: metrics.skippedExerciseCount,
+      skippedExerciseIds: Object.entries(state?.__skippedExercises || {})
+        .filter(([exerciseId, skipped]) => skipped === true && Number.isInteger(Number(exerciseId)) && Number(exerciseId) >= 1 && Number(exerciseId) <= routine.totalExercises)
+        .map(([exerciseId]) => String(exerciseId)).slice(0, 100),
       sessionStartedAt: metrics.sessionStartedAt,
       sessionEndedAt: metrics.sessionEndedAt,
       sessionEndReason: metrics.sessionEndReason,
@@ -357,6 +361,7 @@
       ),
       warmupPerformance: normalizeWarmupPerformance(state?.__warmupPerformance, capturedAt),
       capturedAt,
+      stateUpdatedAt: nonNegativeNumber(state?.__progressUpdatedAt) || capturedAt,
       ...temporal,
       activityKey: `${routineId}:${sessionId || 'unscheduled'}:${temporal.minuteKey}`,
       updatedAt: capturedAt,
@@ -483,6 +488,86 @@
       .filter((session) => session && session.sessionId)
       .sort((left, right) => Number(right.updatedAt || right.endedAt || right.startedAt || 0) - Number(left.updatedAt || left.endedAt || left.startedAt || 0))
       .slice(0, Math.max(1, Math.min(50, Number(limit) || 12)));
+  }
+
+  async function getRoutineState(routineId) {
+    requireInstalledApp();
+    if (!ROUTINES[routineId]) throw new Error(`Rutina no reconocida: ${routineId}`);
+    const data = await readDatabase();
+    const record = data.progress
+      .filter((item) => item?.routineId === routineId)
+      .sort((left, right) => nonNegativeNumber(right.updatedAt) - nonNegativeNumber(left.updatedAt))[0];
+    if (!record) return null;
+    const startedAt = nonNegativeNumber(record.sessionStartedAt);
+    const currentWeek = trainingWeekKey();
+    const recordedWeek = startedAt ? trainingWeekKey(startedAt) : (record.weekKey || trainingWeekKey(record.updatedAt));
+    if (recordedWeek !== currentWeek) return null;
+
+    const seriesKeyPattern = /^e([1-9]\d*)s([1-9]\d*)$/;
+    const persistedSeriesKeys = Array.isArray(record.completedSeriesKeys) ? record.completedSeriesKeys : [];
+    const performanceSeriesKeys = Array.isArray(record.performance) ? record.performance.map((item) => item?.setKey) : [];
+    const completedSeriesKeys = [...new Set([...persistedSeriesKeys, ...performanceSeriesKeys]
+      .filter((key) => typeof key === 'string' && seriesKeyPattern.test(key)))].slice(0, 100);
+    const skippedSource = Array.isArray(record.skippedExerciseIds)
+      ? record.skippedExerciseIds
+      : [];
+    const skippedExercises = Object.fromEntries([...new Set(skippedSource
+      .map((value) => String(value))
+      .filter((value) => /^[1-9]\d*$/.test(value) && Number(value) <= ROUTINES[routineId].totalExercises))]
+      .slice(0, ROUTINES[routineId].totalExercises).map((value) => [value, true]));
+    const performance = {};
+    (Array.isArray(record.performance) ? record.performance : []).forEach((item) => {
+      if (!item || typeof item.setKey !== 'string' || !seriesKeyPattern.test(item.setKey)) return;
+      const exerciseId = item.setKey.match(seriesKeyPattern)?.[1];
+      const load = item.load === null || item.load === undefined ? '' : String(item.load);
+      if (!performance[exerciseId]) performance[exerciseId] = {};
+      performance[exerciseId][item.setKey] = {
+        reps: item.reps,
+        load,
+        loadUnit: item.loadUnit === 'lb' ? 'lb' : 'kg',
+        title: item.exerciseName || '',
+        durationMs: item.durationMs,
+        updatedAt: nonNegativeNumber(item.updatedAt),
+      };
+    });
+    const warmupPerformance = Object.fromEntries(normalizeWarmupPerformance(record.warmupPerformance, nonNegativeNumber(record.updatedAt))
+      .map((item) => [item.exerciseId, { load: item.load, loadUnit: item.loadUnit, updatedAt: item.updatedAt }]));
+    const endedAt = nonNegativeNumber(record.sessionEndedAt);
+    const sessionEndReason = record.sessionEndReason === 'partial' ? 'partial' : endedAt ? 'complete' : '';
+    const exerciseTiming = {};
+    const keysByExercise = new Map();
+    completedSeriesKeys.forEach((key) => {
+      const exerciseId = key.match(seriesKeyPattern)?.[1];
+      if (!exerciseId) return;
+      if (!keysByExercise.has(exerciseId)) keysByExercise.set(exerciseId, []);
+      keysByExercise.get(exerciseId).push(key);
+    });
+    keysByExercise.forEach((keys, exerciseId) => {
+      exerciseTiming[exerciseId] = {
+        startedAt,
+        endedAt: endedAt && keys.length > 0 ? endedAt : 0,
+        seriesTimes: keys.map((key) => nonNegativeNumber(performance[exerciseId]?.[key]?.durationMs)).filter((value) => value > 0),
+        restTimes: [],
+      };
+    });
+    if (!Object.keys(exerciseTiming).length && startedAt && record.warmupCompleted === true) {
+      exerciseTiming['1'] = { startedAt, endedAt: 0, seriesTimes: [], restTimes: [] };
+    }
+    return {
+      ...Object.fromEntries(completedSeriesKeys.map((key) => [key, true])),
+      __routineWeek: recordedWeek,
+      __progressUpdatedAt: nonNegativeNumber(record.stateUpdatedAt) || nonNegativeNumber(record.updatedAt),
+      __skippedExercises: skippedExercises,
+      __performance: performance,
+      __warmupPerformance: warmupPerformance,
+      __timing: {
+        sessionStartedAt: startedAt,
+        sessionEndedAt: endedAt,
+        sessionEndReason,
+        warmup: { phase: record.warmupCompleted === true ? 'done' : 'idle' },
+        exercises: exerciseTiming,
+      },
+    };
   }
 
   function exportFallbackData(profile, data) {
@@ -919,5 +1004,5 @@
     return { indexedDB: true };
   }
 
-  window.TrainingProgressStore = Object.freeze({ capture, clearAll, clearRoutine, getDashboard, getProfile, saveProfile, getHistory, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
+  window.TrainingProgressStore = Object.freeze({ capture, clearAll, clearRoutine, getDashboard, getProfile, saveProfile, getHistory, getRoutineState, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
 })();

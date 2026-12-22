@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-22
+
+### Fixed
+
+- Las rutinas restauran las series, omisiones y registros desde el almacén central cuando falta o queda atrasada la copia local; la portada y la rutina vuelven a mostrar el mismo progreso.
+- El botón «Quitar» de repeticiones aparece debajo del selector y conserva su posición en todos los días y anchos móviles.
+
 ## [0.9.0] - 2026-12-21
 
 ### Added

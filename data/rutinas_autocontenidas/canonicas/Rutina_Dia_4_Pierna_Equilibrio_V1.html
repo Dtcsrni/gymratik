@@ -2762,7 +2762,7 @@ button:not(:disabled):active,[role="button"]:not([aria-disabled="true"]):active{
 .performanceMissingDialog button{min-height:48px;padding:9px 12px;border:1px solid rgba(134,198,215,.36);border-radius:12px;background:#123044;color:#e9f7fa;font:inherit;font-weight:800}
 .performanceMissingDialog button[value="continue"]{border-color:#ffd277;background:linear-gradient(120deg,#9a6b17,#725019);color:#fff0bd}
 .performanceClear{min-width:44px;min-height:34px;padding:.3rem .52rem;border:1px solid rgba(255,171,149,.32);border-radius:.55rem;background:rgba(83,37,42,.28);color:#ffc2ae;font:inherit;font-size:.68rem;font-weight:850;cursor:pointer;transition:color .18s ease,border-color .18s ease,background-color .18s ease}
-.performanceClear[hidden]{display:none!important}
+.performanceClear[hidden]{display:none!important}.performanceRepsActions{display:flex;justify-content:flex-end;min-width:0;min-height:0}.performanceRepsActions .performanceClear{margin-top:.1rem}
 .performanceClear:hover:not(:disabled),.performanceClear:focus-visible{border-color:rgba(114,220,255,.72);background:rgba(22,67,88,.76);color:#effbff}
 .performanceLoadOutputRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem}
 .performanceField input[type="range"]{--range-progress:0%;appearance:none;-webkit-appearance:none;width:100%;height:38px;min-height:38px;margin:0;padding:0;background:transparent;cursor:pointer;touch-action:pan-x}
@@ -3484,6 +3484,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   const completionPanel = document.getElementById('sessionCompletionPanel');
   const summaryList = document.getElementById('sessionSummaryList');
   const exerciseCards = [...document.querySelectorAll('article.card[data-exercise-index]')];
+  if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = true; });
   exerciseCards.forEach((card, index) => { card.id = card.id || `exercise-${index + 1}`; });
   let summaryToggle = null;
   let summaryBody = null;
@@ -3500,6 +3501,11 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     soundEnabled = localStorage.getItem(soundKey) !== 'off';
   } catch (_) {}
   const routineId = storageKey.match(/day\d+/)?.[0] || 'day1';
+  let routineHydrationComplete = false;
+  const storedRoutineStatePromise = window.GymratikInstallGate?.isInstalled()
+    && window.TrainingProgressStore?.getRoutineState
+    ? window.TrainingProgressStore.getRoutineState(routineId).catch(() => null)
+    : Promise.resolve(null);
   const performanceStyle = document.createElement('style');
   performanceStyle.textContent = '.performanceEntry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;padding:.8rem;border:1px solid rgba(101,242,221,.2);border-radius:.7rem;background:rgba(10,30,42,.56)}.performanceEntry label{display:grid;gap:.35rem;min-width:0;font-size:.76rem;font-weight:800;color:#c9dbe2}.performanceEntry output{min-height:1.35em;color:#72f0d2;font-size:.86rem;font-weight:900}.performanceEntry input[type=range]{width:100%;min-height:30px;margin:0;padding:0;accent-color:#5ce8c8;touch-action:pan-y}.performanceLoadHead{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.performanceLoadUnit{min-height:34px;padding:.3rem .45rem;border:1px solid rgba(164,223,231,.3);border-radius:.45rem;background:#081923;color:#f1ffff;font:inherit;font-size:.78rem}.progressionCue{grid-column:1/-1;margin:0;color:#b8cbd4;font-size:.72rem;line-height:1.4}@media(max-width:520px){.performanceEntry{grid-template-columns:1fr}}';
   document.head.append(performanceStyle);
@@ -3509,6 +3515,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   const plannedSeries = trackers.reduce((sum, tracker) => sum + (tracker.dataset.seriesKeys || '').trim().split(/\s+/).filter(Boolean).length, 0);
   const publishProgress = () => {
     if (!window.GymratikInstallGate?.isInstalled()) return;
+    if (!routineHydrationComplete) return;
     return window.TrainingProgressStore?.capture({
       routineId,
       state,
@@ -3519,6 +3526,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   const save = () => {
     if (!window.GymratikInstallGate?.isInstalled()) return;
     state.__routineWeek = routineWeekKey(Date.now());
+    if (routineHydrationComplete) state.__progressUpdatedAt = Date.now();
     try { localStorage.setItem(storageKey, JSON.stringify(state)); }
     catch (error) { window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } })); }
     return publishProgress();
@@ -3846,13 +3854,13 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     const exerciseId = item.historyExerciseId || String(item.index + 1);
     const repsLabel = document.createElement('div');
     repsLabel.className = 'performanceField';
-    const repsLabelText = document.createElement('span'); repsLabelText.textContent = 'Repeticiones'; const repsIcon = createPerformanceIcon('repeat-2'); const repsRequired = document.createElement('span'); repsRequired.className = 'performanceRequired'; repsRequired.textContent = 'Requerido'; const repsFieldLabel = document.createElement('span'); repsFieldLabel.className = 'performanceFieldLabel'; if (repsIcon) repsFieldLabel.append(repsIcon); repsFieldLabel.append(repsLabelText); const repsTitle = document.createElement('span'); repsTitle.className = 'performanceFieldLabel'; repsTitle.append(repsFieldLabel, repsRequired); const repsClear = document.createElement('button'); repsClear.type = 'button'; repsClear.className = 'performanceClear'; repsClear.textContent = 'Quitar'; repsClear.setAttribute('aria-label', `No registrar repeticiones de ${item.title}`); repsClear.hidden = true; const repsHeading = document.createElement('div'); repsHeading.className = 'performanceFieldTitleRow'; repsHeading.append(repsTitle, repsClear);
+    const repsLabelText = document.createElement('span'); repsLabelText.textContent = 'Repeticiones'; const repsIcon = createPerformanceIcon('repeat-2'); const repsRequired = document.createElement('span'); repsRequired.className = 'performanceRequired'; repsRequired.textContent = 'Requerido'; const repsFieldLabel = document.createElement('span'); repsFieldLabel.className = 'performanceFieldLabel'; if (repsIcon) repsFieldLabel.append(repsIcon); repsFieldLabel.append(repsLabelText); const repsTitle = document.createElement('span'); repsTitle.className = 'performanceFieldLabel'; repsTitle.append(repsFieldLabel, repsRequired); const repsClear = document.createElement('button'); repsClear.type = 'button'; repsClear.className = 'performanceClear'; repsClear.textContent = 'Quitar'; repsClear.setAttribute('aria-label', `No registrar repeticiones de ${item.title}`); repsClear.hidden = true; const repsHeading = document.createElement('div'); repsHeading.className = 'performanceFieldTitleRow'; repsHeading.append(repsTitle); const repsActions = document.createElement('div'); repsActions.className = 'performanceRepsActions'; repsActions.append(repsClear);
     const repsControl = document.createElement('div'); repsControl.className = 'performanceRepsControl';
     const repsDown = document.createElement('button'); repsDown.type = 'button'; repsDown.className = 'performanceRepsNudge'; repsDown.setAttribute('aria-label', 'Bajar una repetición'); repsDown.textContent = '−';
     const repsOutput = document.createElement('output'); repsOutput.className = 'performanceRepsValue'; repsOutput.setAttribute('aria-live', 'polite'); repsOutput.setAttribute('aria-atomic', 'true'); repsOutput.textContent = `Elige entre ${item.repMinimum} y ${item.repMaximum + 4}`;
     const repsUp = document.createElement('button'); repsUp.type = 'button'; repsUp.className = 'performanceRepsNudge'; repsUp.setAttribute('aria-label', 'Subir una repetición'); repsUp.textContent = '+';
     repsControl.append(repsDown, repsOutput, repsUp);
-    const repsInput = document.createElement('input'); repsInput.className = 'performanceReps'; repsInput.type = 'range'; repsInput.min = String(Math.max(1, item.repMinimum - 3)); repsInput.max = String(item.repMaximum + 4); repsInput.step = '1'; repsInput.value = String(item.repMinimum); repsInput.dataset.selected = 'false'; repsInput.setAttribute('aria-label', `Repeticiones realizadas en ${item.title}`); repsLabel.append(repsHeading, repsControl, repsInput);
+    const repsInput = document.createElement('input'); repsInput.className = 'performanceReps'; repsInput.type = 'range'; repsInput.min = String(Math.max(1, item.repMinimum - 3)); repsInput.max = String(item.repMaximum + 4); repsInput.step = '1'; repsInput.value = String(item.repMinimum); repsInput.dataset.selected = 'false'; repsInput.setAttribute('aria-label', `Repeticiones realizadas en ${item.title}`); repsLabel.append(repsHeading, repsControl, repsInput, repsActions);
     const loadLabel = document.createElement('div');
     loadLabel.className = 'performanceField';
     const loadHead = document.createElement('div'); loadHead.className = 'performanceLoadHead';
@@ -5103,9 +5111,6 @@ Aceptar: marcar máquina ocupada. Cancelar: descartar solo la serie en curso. La
     timing.timingVersion = 6; timing.sessionAbandonedAt = Number.isFinite(timing.sessionAbandonedAt) && timing.sessionAbandonedAt >= 0 ? timing.sessionAbandonedAt : 0;
     save();
   };
-  if (resetPreviousWeekProgress()) save();
-  migrateTimingState();
-  publishProgress();
   let lastApproximationTargetIndex = null;
   const syncApproximationTargetMarkers = () => {
     const warmupRecorded = Object.keys(state.__warmupPerformance || {}).length > 0 || Object.keys(state).some(key => /^w\d+$/.test(key) && state[key] === true);
@@ -7438,6 +7443,45 @@ Aceptar: marcar máquina ocupada. Cancelar: descartar solo la serie en curso. La
   updateHapticsToggle();
   updateSummary();
   updateSessionCompletion(false);
+  storedRoutineStatePromise.then(persistedRoutineState => {
+    if (persistedRoutineState) {
+      const countCompleted = snapshot => Object.keys(snapshot || {}).filter(key => /^e\d+s\d+$/.test(key) && snapshot[key] === true).length;
+      const localCompleted = countCompleted(state);
+      const storedCompleted = countCompleted(persistedRoutineState);
+      const skippedCount = snapshot => Object.values(snapshot?.__skippedExercises || {}).filter(value => value === true).length;
+      const hasRoutineProgress = (snapshot, count) => count > 0 || skippedCount(snapshot) > 0
+        || Number(snapshot?.__timing?.sessionStartedAt) > 0
+        || snapshot?.__timing?.warmup?.phase === 'done';
+      const localTimestamp = Number(state.__progressUpdatedAt) || 0;
+      const storedTimestamp = Number(persistedRoutineState.__progressUpdatedAt) || 0;
+      const useStoredState = hasRoutineProgress(persistedRoutineState, storedCompleted)
+        && (!hasRoutineProgress(state, localCompleted)
+          || storedTimestamp > localTimestamp
+          || (storedTimestamp === localTimestamp && storedCompleted > localCompleted));
+      if (useStoredState) {
+        state = persistedRoutineState;
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+        catch (error) { window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } })); }
+      }
+    }
+    routineHydrationComplete = true;
+    if (resetPreviousWeekProgress()) save();
+    migrateTimingState();
+    publishProgress();
+    syncApproximationTargetMarkers();
+    renderWarmupTiming();
+    exerciseItems.forEach(item => updateTracker(item.tracker, false));
+    exerciseItems.forEach(updateCompleteButton);
+    updateSummary();
+    updateSessionCompletion(false);
+    renderTimingDisplays();
+    syncTimingInterval();
+    if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = false; });
+  }).catch(error => {
+    routineHydrationComplete = true;
+    if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = false; });
+    window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } }));
+  });
 })();
 </script><style data-enhancement="touch-realme-gt6-v1">
 /* Perfil táctil para teléfono: objetivos grandes y separación contra toques accidentales. */
@@ -8799,20 +8843,6 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
   cards.forEach(card => visible.observe(card));
 })();
 </script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 <style data-enhancement="section-ledger-load-v2">
 /* Los bloques de cada ejercicio tienen rótulos, bordes y tonos propios. */

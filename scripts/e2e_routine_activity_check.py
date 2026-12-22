@@ -1064,7 +1064,7 @@ def validate_missing_performance_confirmation(browser, name: str) -> dict[str, b
     # Aproximación y serie efectiva usan borradores separados; registra datos
     # en la serie actual antes de verificar los controles para quitarlos.
     select_valid_performance(card)
-    click_control(card.locator(".performanceFieldTitleRow .performanceClear"))
+    click_control(card.locator(".performanceRepsActions .performanceClear"))
     click_control(card.locator(".performanceLoadOutputRow .performanceClear"))
     click_control(button)
     dialog = page.locator("#performanceMissingDialog")
@@ -1103,7 +1103,7 @@ def validate_suspicious_load_confirmation(browser, name: str) -> dict[str, bool]
     page.evaluate("""async name => {
       await window.TrainingProgressStore.clearAll();
       await window.TrainingProgressStore.saveProfile({displayName:'E2E carga', sex:'male', units:'metric'});
-      const started = Date.now() - 86400000;
+      const started = Date.now() - 8 * 86400000;
       const day = location.pathname.match(/Rutina_Dia_(\\d)/)?.[1] || '1';
       await window.TrainingProgressStore.capture({routineId:`day${day}`, state:{
         e1s1:true, __timing:{sessionStartedAt:started, sessionEndedAt:started+600000, sessionEndReason:'completed', warmup:{phase:'done'}},
@@ -1415,6 +1415,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
 
     background_timing = {"idle": assert_background_timing_pauses(page, name, expected_active_work=False)}
     weekly_reset = validate_weekly_progress_rollover(page, name)
+    central_restore = validate_central_progress_restore(browser, name)
 
     if page.locator("#installGate").count() and page.locator("#installGate").is_visible():
         raise AssertionError(f"{name}: el gate instalado no se aplicó al contexto E2E")
@@ -1527,7 +1528,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
             raise AssertionError(f"{name}: el slider de repeticiones {index + 1} no refleja el valor en su pista")
         if card.locator(".performanceFieldTitleRow .lucide-repeat-2").count() != 1 or card.locator(".performanceLoadHead .lucide-weight").count() != 1:
             raise AssertionError(f"{name}: faltan iconos SVG vectoriales en la zona de registro {index + 1}")
-        rep_clear = card.locator(".performanceFieldTitleRow .performanceClear")
+        rep_clear = card.locator(".performanceRepsActions .performanceClear")
         clear_style = rep_clear.evaluate("element => { const style = getComputedStyle(element); const box = element.getBoundingClientRect(); return {border: style.borderStyle, background: style.backgroundColor, color: style.color, height: box.height}; }")
         if clear_style["border"] != "solid" or clear_style["background"] == "rgb(239, 239, 239)" or clear_style["height"] < 34:
             raise AssertionError(f"{name}: el botón Quitar {index + 1} conserva estilo nativo o área insuficiente: {clear_style}")
@@ -1900,6 +1901,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
     }
     context.close()
     result["weeklyProgressReset"] = weekly_reset
+    result["centralProgressRestore"] = central_restore
     return result
 
 
@@ -1907,7 +1909,7 @@ def validate_weekly_progress_rollover(page, name: str) -> dict[str, bool]:
     """Ensure last-week work rolls off this week's view and reset stays reachable."""
     routine_id = re.search(r"Rutina_Dia_(\d+)_", name).group(1)
     storage_key = f"fitlovers-day{routine_id}-series-v1"
-    page.evaluate("storageKey => { const endedAt = Date.now() - 8 * 24 * 60 * 60 * 1000; const state = {}; document.querySelectorAll('.exerciseTracker[data-series-keys]').forEach(tracker => tracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean).forEach(key => { state[key] = true; })); state.__timing = { sessionStartedAt: endedAt - 45 * 60 * 1000, sessionEndedAt: endedAt, warmup: { phase: 'done' }, exercises: {} }; localStorage.setItem(storageKey, JSON.stringify(state)); }", storage_key)
+    page.evaluate("storageKey => { const endedAt = Date.now() - 8 * 24 * 60 * 60 * 1000; const state = {}; document.querySelectorAll('.exerciseTracker[data-series-keys]').forEach(tracker => tracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean).forEach(key => { state[key] = true; })); state.__progressUpdatedAt = Date.now() + 10000; state.__timing = { sessionStartedAt: endedAt - 45 * 60 * 1000, sessionEndedAt: endedAt, warmup: { phase: 'done' }, exercises: {} }; localStorage.setItem(storageKey, JSON.stringify(state)); }", storage_key)
     page.reload(wait_until="networkidle")
     page.wait_for_function("() => [...document.querySelectorAll('.exerciseProgress')].length > 0 && [...document.querySelectorAll('.exerciseProgress')].every(node => /^0\\//.test(node.textContent.trim()))")
     if page.locator("#sessionCompletionPanel").is_visible():
@@ -1940,13 +1942,13 @@ def validate_weekly_progress_rollover(page, name: str) -> dict[str, bool]:
     if not re.fullmatch(r"1/\d+", active_progress) or not re.search(r"S1 · 10r · 40\s*kg", active_marker, re.IGNORECASE):
         raise AssertionError(f"{name}: recargar una sesión activa de esta semana perdió su registro: {active_progress!r}, {active_marker!r}")
 
-    page.evaluate("storageKey => { const startedAt = Date.now() - 8 * 24 * 60 * 60 * 1000; const week = new Date(); week.setHours(0,0,0,0); week.setDate(week.getDate()-((week.getDay()+6)%7)); const state = {}; document.querySelectorAll('.exerciseTracker[data-series-keys]').forEach(tracker => tracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean).forEach(key => { state[key] = true; })); state.__routineWeek = `${week.getFullYear()}-${String(week.getMonth()+1).padStart(2,'0')}-${String(week.getDate()).padStart(2,'0')}`; state.__timing = { sessionStartedAt: startedAt, sessionEndedAt: 0, warmup: { phase: 'done' }, exercises: {} }; localStorage.setItem(storageKey, JSON.stringify(state)); }", storage_key)
+    page.evaluate("storageKey => { const startedAt = Date.now() - 8 * 24 * 60 * 60 * 1000; const week = new Date(); week.setHours(0,0,0,0); week.setDate(week.getDate()-((week.getDay()+6)%7)); const state = {}; document.querySelectorAll('.exerciseTracker[data-series-keys]').forEach(tracker => tracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean).forEach(key => { state[key] = true; })); state.__progressUpdatedAt = Date.now() + 10000; state.__routineWeek = `${week.getFullYear()}-${String(week.getMonth()+1).padStart(2,'0')}-${String(week.getDate()).padStart(2,'0')}`; state.__timing = { sessionStartedAt: startedAt, sessionEndedAt: 0, warmup: { phase: 'done' }, exercises: {} }; localStorage.setItem(storageKey, JSON.stringify(state)); }", storage_key)
     page.reload(wait_until="networkidle")
     page.wait_for_function("() => [...document.querySelectorAll('.exerciseProgress')].length > 0 && [...document.querySelectorAll('.exerciseProgress')].every(node => /^0\\//.test(node.textContent.trim()))")
     if page.locator("#sessionCompletionPanel").is_visible():
         raise AssertionError(f"{name}: una rutina completada sin marca histórica de cierre no debe quedar pegada a semanas futuras")
 
-    page.evaluate("storageKey => { const endedAt = Date.now() - 60_000; const state = {}; document.querySelectorAll('.exerciseTracker[data-series-keys]').forEach(tracker => tracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean).forEach(key => { state[key] = true; })); state.__timing = { sessionStartedAt: endedAt - 45 * 60 * 1000, sessionEndedAt: endedAt, warmup: { phase: 'done' }, exercises: {} }; localStorage.setItem(storageKey, JSON.stringify(state)); }", storage_key)
+    page.evaluate("storageKey => { const endedAt = Date.now() - 60_000; const state = {}; document.querySelectorAll('.exerciseTracker[data-series-keys]').forEach(tracker => tracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean).forEach(key => { state[key] = true; })); state.__progressUpdatedAt = Date.now() + 10000; state.__timing = { sessionStartedAt: endedAt - 45 * 60 * 1000, sessionEndedAt: endedAt, warmup: { phase: 'done' }, exercises: {} }; localStorage.setItem(storageKey, JSON.stringify(state)); }", storage_key)
     page.reload(wait_until="networkidle")
     page.wait_for_function("() => [...document.querySelectorAll('.exerciseProgress')].length > 0 && [...document.querySelectorAll('.exerciseProgress')].every(node => !/^0\\//.test(node.textContent.trim()))")
     retained_current_week = page.locator("#sessionCompletionPanel").is_visible()
@@ -1978,6 +1980,62 @@ def validate_weekly_progress_rollover(page, name: str) -> dict[str, bool]:
     if page.locator("#summaryToggle").get_attribute("aria-expanded") == "true":
         click_control(page.locator("#summaryToggle"))
     return {"previousWeekCompletionRolledToZero": True, "previousWeekIncompleteSessionRolledToZero": True, "activeSessionPreservedWithinWeek": True, "completedLegacySessionWithoutEndTimestampRolledToZero": True, "currentWeekCompletionPreserved": retained_current_week, "cancelledResetIsNoOp": True, "confirmedResetOnlyClearsCurrentRoutine": True, "resetPreservesProfileHistoryArchiveAndOtherRoutine": True, "resetButtonVisibleAtRoutineEnd": True, "resetButtonNotCoveredByFloatingSummary": True}
+
+
+def validate_central_progress_restore(browser, name: str) -> dict[str, object]:
+    """Restore a synthetic active session after its local snapshot is removed."""
+    routine_number = re.search(r"Rutina_Dia_(\d+)_", name).group(1)
+    routine_id = f"day{routine_number}"
+    storage_key = f"fitlovers-{routine_id}-series-v1"
+    context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
+    context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true');window.__progressUpdateEvents=0;window.addEventListener('training-progress-updated',()=>window.__progressUpdateEvents++)")
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(name)}", wait_until="domcontentloaded")
+        page.wait_for_function("() => window.TrainingProgressStore?.capture && document.querySelectorAll('.exerciseTracker[data-series-keys]').length === 7")
+        page.wait_for_function("() => window.__progressUpdateEvents > 0 && !document.querySelector('article.card[data-exercise-index]')?.inert")
+        seeded = page.evaluate("""async ({routineId, storageKey}) => {
+          const trackers = [...document.querySelectorAll('.exerciseTracker[data-series-keys]')];
+          const keys = trackers.flatMap(tracker => tracker.dataset.seriesKeys.trim().split(/\\s+/).filter(Boolean));
+          const selected = keys.slice(0, 15);
+          const startedAt = Date.now() - 60000;
+          const state = { __timing: { sessionStartedAt: startedAt, sessionEndedAt: 0, warmup: { phase: 'done' } }, __performance: {} };
+          selected.forEach(key => {
+            state[key] = true;
+            const match = key.match(/^e(\\d+)s(\\d+)$/);
+            const exerciseId = match[1];
+            state.__performance[exerciseId] ||= {};
+            state.__performance[exerciseId][key] = {
+              title: trackers[Number(exerciseId) - 1].closest('article')?.querySelector('.exTitle')?.textContent.trim() || `Ejercicio ${exerciseId}`,
+              reps: 10, load: 40, loadUnit: 'kg', durationMs: 20000, updatedAt: startedAt + 20000
+            };
+          });
+          const captured = await window.TrainingProgressStore.capture({routineId, state, totalExercises: trackers.length, totalSeries: keys.length});
+          const central = await window.TrainingProgressStore.getRoutineState(routineId);
+          localStorage.removeItem(storageKey);
+          return { expectedSeries: selected.length, totalSeries: keys.length, captureSource: captured.source, centralSeries: Object.keys(central || {}).filter(key => /^e\\d+s\\d+$/.test(key) && central[key] === true).length };
+        }""", {"routineId": routine_id, "storageKey": storage_key})
+        if seeded["centralSeries"] != seeded["expectedSeries"]:
+            raise AssertionError(f"{name}: la preparación de la prueba no persistió las series en el almacén central: {seeded}")
+        page.reload(wait_until="domcontentloaded")
+        try:
+            page.wait_for_function("expected => { const values=[...document.querySelectorAll('.exerciseProgress')].map(node => Number(node.textContent.split('/')[0])||0); return values.length === 7 && values.reduce((sum,value)=>sum+value,0) === expected; }", arg=seeded["expectedSeries"], timeout=10000)
+        except Exception as error:
+            diagnostic = page.evaluate("async ({routineId, storageKey}) => ({headline:document.querySelector('#summaryHeadline')?.textContent, local:localStorage.getItem(storageKey), central:await window.TrainingProgressStore?.getRoutineState(routineId), progress:[...document.querySelectorAll('.exerciseProgress')].map(node=>node.textContent.trim())})", {"routineId": routine_id, "storageKey": storage_key})
+            raise AssertionError(f"{name}: no se restauró el progreso central después de borrar la copia local; datos={diagnostic}; erroresJS={errors}") from error
+        restored = page.evaluate("storageKey => ({headline:document.querySelector('#summaryHeadline')?.textContent, sets:document.querySelector('#summarySets')?.textContent, local:JSON.parse(localStorage.getItem(storageKey)||'{}'), progress:[...document.querySelectorAll('.exerciseProgress')].map(node=>node.textContent.trim())})", storage_key)
+        local_series = sum(1 for key, value in restored["local"].items() if re.fullmatch(r"e\d+s\d+", key) and value is True)
+        if not re.search(rf"\b{seeded['expectedSeries']}/{seeded['totalSeries']} series\b", restored["headline"] or ""):
+            raise AssertionError(f"{name}: la barra global no refleja las series restauradas: {restored}")
+        if local_series != seeded["expectedSeries"]:
+            raise AssertionError(f"{name}: no se reconstruyó el snapshot local desde IndexedDB: {restored}")
+        if errors:
+            raise AssertionError(f"{name}: errores JavaScript durante la restauración central: {errors}")
+        return {"routine": routine_id, "seriesRestored": local_series, "seriesPlanned": seeded["totalSeries"], "errorFree": True}
+    finally:
+        context.close()
 
 
 def validate_machine_pending_layer(browser, name: str, sex: str) -> dict:
@@ -3628,7 +3686,7 @@ def validate_repetition_selector_stability(browser) -> dict:
               const field = card.querySelector('.performanceField:has(.performanceReps)');
               const reps = field?.querySelector('.performanceReps');
               const control = field?.querySelector('.performanceRepsControl');
-              const clear = field?.querySelector('.performanceFieldTitleRow .performanceClear');
+              const clear = field?.querySelector('.performanceRepsActions .performanceClear');
               if (!field || !reps || !control || !clear) return [];
               const relativeBox = node => {
                 const rect = node.getBoundingClientRect();
@@ -3644,7 +3702,8 @@ def validate_repetition_selector_stability(browser) -> dict:
               const overlaps = after.clearHidden === false
                 && after.clear.left < after.slider.right && after.clear.right > after.slider.left
                 && after.clear.top < after.slider.bottom && after.clear.bottom > after.slider.top;
-              return [{exercise: card.dataset.exerciseIndex, before, after, overlaps}];
+              const belowSelector = after.clearHidden === false && after.clear.top >= after.slider.bottom - 2;
+              return [{exercise: card.dataset.exerciseIndex, before, after, overlaps, belowSelector}];
             })""")
             if not measurements:
                 context.close()
@@ -3665,7 +3724,10 @@ def validate_repetition_selector_stability(browser) -> dict:
                 if measurement["overlaps"]:
                     context.close()
                     raise AssertionError(f"{routine_name} {width}px ejercicio {measurement['exercise']}: Quitar invade el selector: {measurement}")
-            results.append({"routine": routine_name, "viewportWidth": width, "controls": len(measurements), "maxSelectorShiftPx": round(max(abs(item["after"]["slider"]["top"] - item["before"]["slider"]["top"]) for item in measurements), 2)})
+                if not measurement["belowSelector"]:
+                    context.close()
+                    raise AssertionError(f"{routine_name} {width}px ejercicio {measurement['exercise']}: Quitar debe quedar debajo del selector de repeticiones: {measurement}")
+            results.append({"routine": routine_name, "viewportWidth": width, "controls": len(measurements), "resetBelowSelector": all(item["belowSelector"] for item in measurements), "maxSelectorShiftPx": round(max(abs(item["after"]["slider"]["top"] - item["before"]["slider"]["top"]) for item in measurements), 2)})
             context.close()
     return {"viewportsPerRoutine": len(widths), "routineViewportChecks": results, "controlsChecked": sum(item["controls"] for item in results)}
 

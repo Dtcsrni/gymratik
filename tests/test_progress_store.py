@@ -34,11 +34,25 @@ class ProgressStoreContractTests(unittest.TestCase):
 
     def test_progress_store_exposes_dashboard_and_persistence_request(self):
         self.assertIn("getDashboard", self.source)
+        self.assertIn("getRoutineState", self.source)
         self.assertIn("requestPersistence", self.source)
         self.assertIn("training-progress-updated", self.source)
         self.assertIn("same-minute", self.source)
         self.assertIn("same-hour", self.source)
         self.assertIn("other-day", self.source)
+
+    def test_all_canonical_routines_restore_the_central_state_before_saving_the_local_copy(self):
+        canonical = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
+        for routine in sorted(canonical.glob("Rutina_Dia_*_V1.html")):
+            source = routine.read_text(encoding="utf-8")
+            with self.subTest(routine=routine.name):
+                self.assertIn("storedRoutineStatePromise.then(persistedRoutineState =>", source)
+                self.assertIn("getRoutineState(routineId)", source)
+                self.assertNotIn("await storedRoutineStatePromise", source)
+                self.assertIn("__progressUpdatedAt", source)
+                self.assertEqual(source.count("const storedRoutineStatePromise ="), 1)
+                self.assertEqual(source.count("if (routineHydrationComplete) state.__progressUpdatedAt = Date.now();"), 1)
+                self.assertIn("if (resetPreviousWeekProgress()) save();", source)
 
     def test_progress_store_serializes_writes_and_merges_fallback(self):
         self.assertIn("writeQueues", self.source)
