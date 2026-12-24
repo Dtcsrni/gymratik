@@ -88,7 +88,7 @@ class ServiceWorkerContractTests(unittest.TestCase):
     def test_only_runtime_quote_portraits_are_precached_offline(self):
         portraits = quote_portrait_resources()
         resources = set(build_precache())
-        self.assertEqual(len(portraits), 1)
+        self.assertEqual(len(portraits), 8)
         self.assertTrue(portraits <= resources)
         self.assertTrue(all((ROOT / resource.removeprefix("./")).is_file() for resource in portraits))
         self.assertTrue(all(resource.removeprefix("./") in self.service_worker for resource in portraits))

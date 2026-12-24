@@ -348,6 +348,7 @@ VISUAL_LANGUAGE_STYLE = '''<style data-enhancement="visual-language-lucide-v1">
 @media(prefers-reduced-motion:reduce){.techAccordion>summary::after{transition:none}}
 @media(max-width:640px){.techSteps{grid-template-columns:minmax(0,1fr)!important;gap:.38rem!important;margin-top:.1rem!important}.techStep{padding:.5rem .62rem!important}.techStepTitle{font-size:.7rem!important}.techStepText{font-size:.79rem!important;line-height:1.34!important}}
 .motivationPortrait img[hidden]{display:none!important}
+body:has(.sessionCompletionPanel:not([hidden])) #gymratikEncouragement{display:none!important}
 .warmupTrackerHead>span{display:inline-flex;align-items:center;gap:.4rem}
 .warmupTrackerHead .gymratikIcon{width:1rem;height:1rem;flex-basis:1rem;color:#65f2dd}
 .warmup-title-icon{width:1em;height:1em;margin-right:.3em;color:#65f2dd}
@@ -369,7 +370,7 @@ VISUAL_LANGUAGE_STYLE = '''<style data-enhancement="visual-language-lucide-v1">
 .sessionCompletionActions{grid-column:2/4!important;min-width:0}
 @media(max-width:640px){.sessionCompletionPanel:not([hidden]){width:calc(100vw - 1.25rem)!important;max-width:calc(100vw - 1.25rem)!important;min-width:0!important;box-sizing:border-box!important;grid-template-columns:minmax(0,6.5rem) minmax(0,1fr)!important;align-items:start!important;gap:.7rem!important;padding:.8rem!important;overflow-x:clip!important}.sessionCompletionPanel:not([hidden])>*{min-width:0!important;max-width:100%!important}.sessionCompletionPanel .completionOrb{display:none!important}.motivationPhotoWrap{grid-column:1;align-items:flex-start}.motivationPortrait{width:min(100%,6.5rem)!important;height:clamp(7.25rem,34vw,8.5rem)!important}.motivationPhotoCredit{text-align:left;font-size:.52rem}.sessionCompletionCopy{grid-column:2;align-self:center}.sessionCompletionCopy p{font-size:clamp(.98rem,4.3vw,1.12rem)!important}.sessionCompletionActions{grid-column:1/-1!important;flex-wrap:wrap!important;min-width:0!important}.newMotivation,.soundToggle{min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:360px){.sessionCompletionPanel:not([hidden]){grid-template-columns:5.5rem minmax(0,1fr)!important;gap:.55rem!important;padding:.68rem!important}.motivationPortrait{width:5.5rem!important;height:6.7rem!important}.sessionCompletionCopy p{font-size:.96rem!important}}
-@media(max-width:640px){.sessionCompletionPanel::before,.sessionCompletionPanel::after{inset:0!important;transform:none!important;animation:none!important}.sessionCompletionPanel .motivationPortrait img:not([hidden]){transform:scale(1.38);transform-origin:50% 60%}}
+@media(max-width:640px){.sessionCompletionPanel::before,.sessionCompletionPanel::after{inset:0!important;transform:none!important;animation:none!important}.sessionCompletionPanel .motivationPortrait img:not([hidden]){transform:none!important;transform-origin:50% 18%!important;object-fit:cover!important;object-position:50% 18%!important}}
 @media(max-width:640px){.routine-home-link{top:.15rem!important;left:.65rem!important;min-height:44px!important;padding:.45rem .68rem!important;font-size:.82rem!important}.hero>div:first-of-type{padding-top:56px!important}.routine-home-link .gymratikIcon{width:1rem;height:1rem;flex-basis:1rem}}
 @media(prefers-reduced-motion:reduce){.gymratikIcon{transition:none!important}}
 </style>'''
@@ -1428,7 +1429,7 @@ def sanitize_canonical_metadata(source: str) -> str:
     )
     source = re.sub(
         r"const phrase = motivationalQuotes\[motivationIndex(?: % motivationalQuotes\.length)?\];\s*motivationIndex = \(motivationIndex \+ 1\) % motivationalQuotes\.length;\s*try \{ localStorage\.setItem\(motivationKey, String\(motivationIndex\)\); \} catch \(_\) \{\}",
-        "const quoteCount = motivationalQuotes.length;\n    const featuredQuoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteLink && quote.author !== 'Gymratik' ? [index] : []);\n    const originalQuoteIndexes = motivationalQuotes.flatMap((quote, index) => !quote.quoteLink || quote.author === 'Gymratik' ? [index] : []);\n    const motivationCategoryKey = 'gymratik-motivation-category-v1';\n    let lastMotivationCategory = 'original';\n    try { lastMotivationCategory = localStorage.getItem(motivationCategoryKey) || 'original'; } catch (_) {}\n    const featuredPool = featuredQuoteIndexes.length > 0 && lastMotivationCategory !== 'featured';\n    const sourcePool = featuredPool ? featuredQuoteIndexes : originalQuoteIndexes.length ? originalQuoteIndexes : motivationalQuotes.map((_, index) => index);\n    const eligiblePool = sourcePool.filter(index => quoteCount <= 1 || index !== lastMotivationIndex);\n    const selectionPool = eligiblePool.length ? eligiblePool : sourcePool;\n    const motivationIndex = selectionPool[Math.floor(Math.random() * selectionPool.length)] ?? 0;\n    const phrase = motivationalQuotes[motivationIndex];\n    lastMotivationIndex = motivationIndex;\n    lastMotivationCategory = featuredPool ? 'featured' : 'original';\n    try { localStorage.setItem(motivationKey, String(lastMotivationIndex)); localStorage.setItem(motivationCategoryKey, lastMotivationCategory); } catch (_) {}",
+        "const quoteCount = motivationalQuotes.length;\n    const featuredQuoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteLink && quote.quoteType === 'bodybuilder' ? [index] : []);\n    const originalQuoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteType !== 'bodybuilder' ? [index] : []);\n    const motivationCategoryKey = 'gymratik-motivation-category-v1';\n    let lastMotivationCategory = 'original';\n    try { lastMotivationCategory = localStorage.getItem(motivationCategoryKey) || 'original'; } catch (_) {}\n    const featuredPool = featuredQuoteIndexes.length > 0 && lastMotivationCategory !== 'featured';\n    const sourcePool = featuredPool ? featuredQuoteIndexes : originalQuoteIndexes.length ? originalQuoteIndexes : motivationalQuotes.map((_, index) => index);\n    const eligiblePool = sourcePool.filter(index => quoteCount <= 1 || index !== lastMotivationIndex);\n    const selectionPool = eligiblePool.length ? eligiblePool : sourcePool;\n    const motivationIndex = selectionPool[Math.floor(Math.random() * selectionPool.length)] ?? 0;\n    const phrase = motivationalQuotes[motivationIndex];\n    lastMotivationIndex = motivationIndex;\n    lastMotivationCategory = featuredPool ? 'featured' : 'original';\n    try { localStorage.setItem(motivationKey, String(lastMotivationIndex)); localStorage.setItem(motivationCategoryKey, lastMotivationCategory); } catch (_) {}",
         source,
         count=1,
     )
@@ -2863,6 +2864,21 @@ def standardize_quote_portrait_loading(source: str) -> str:
       }
     }"""
     updated = source[:start] + replacement + suffix + source[end:]
+    show_start = updated.find("const showMotivation =")
+    show_end = updated.find("const exerciseItems", show_start)
+    if show_start >= 0 and show_end > show_start:
+        show_lines = updated[show_start:show_end].splitlines()
+        seen_quote_payload = False
+        unique_lines = []
+        for line in show_lines:
+            is_payload_mapping = line.lstrip().startswith(
+                "if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map("
+            )
+            if is_payload_mapping and seen_quote_payload:
+                continue
+            seen_quote_payload = seen_quote_payload or is_payload_mapping
+            unique_lines.append(line)
+        updated = updated[:show_start] + "\n".join(unique_lines) + updated[show_end:]
     updated = re.sub(r'<span\b(?=[^>]*\bclass=["\']completionSnack["\'])[^>]*>.*?</span>', '', updated, flags=re.I | re.S)
     return updated
 

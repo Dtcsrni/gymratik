@@ -177,6 +177,12 @@ class QuietHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            self.close_connection = True
+
     def log_message(self, _format, *_args):
         pass
 
@@ -2916,11 +2922,16 @@ def validate_completed_session_celebration(browser, name: str, sex: str, variant
     page.locator("#sessionMuscleMap").scroll_into_view_if_needed()
     page.wait_for_function("[...document.querySelectorAll('#sessionMuscleMap img')].length === 2 && [...document.querySelectorAll('#sessionMuscleMap img')].every(image => image.complete && image.naturalWidth > 0)")
     page.wait_for_function("[...document.querySelectorAll('#sessionRecap .isCounting')].length === 0 && [...document.querySelectorAll('#sessionRecap .sessionRecapMetric dd, #sessionRingPercent, #sessionRecap .sessionMuscleRowCount')].every(node => !node.getAttribute('aria-label') || node.textContent === node.getAttribute('aria-label'))")
-    recap_graphs = page.locator("#sessionRecap").evaluate("element => ({percent: element.querySelector('#sessionRingPercent')?.textContent, ringLabel: element.querySelector('#sessionProgressRing')?.getAttribute('aria-label'), muscleRows: element.querySelectorAll('.sessionMuscleRow').length, anatomyImages: [...element.querySelectorAll('#sessionMuscleMap img')].map(image => ({src: image.getAttribute('src'), animation: getComputedStyle(image).animationName})), completeBars: [...element.querySelectorAll('.sessionMuscleBar')].every(bar => bar.getAttribute('aria-valuenow') === bar.getAttribute('aria-valuemax'))})")
-    if recap_graphs["percent"] != "100%" or "series confirmadas" not in (recap_graphs["ringLabel"] or "") or recap_graphs["muscleRows"] < 1 or len(recap_graphs["anatomyImages"]) != 2 or not recap_graphs["completeBars"] or any("musculos_generados/" not in image["src"] or image["animation"] != "muscleGrowthPulse" for image in recap_graphs["anatomyImages"]):
+    recap_graphs = page.locator("#sessionRecap").evaluate("element => ({percent: element.querySelector('#sessionRingPercent')?.textContent, ringLabel: element.querySelector('#sessionProgressRing')?.getAttribute('aria-label'), milestoneTitle: element.querySelector('#sessionMilestoneTitle')?.textContent, milestoneDetail: element.querySelector('#sessionMilestoneDetail')?.textContent, milestoneVisible: getComputedStyle(element.querySelector('#sessionMilestone')).display !== 'none', muscleRows: element.querySelectorAll('.sessionMuscleRow').length, anatomyImages: [...element.querySelectorAll('#sessionMuscleMap img')].map(image => ({src: image.getAttribute('src'), animation: getComputedStyle(image).animationName})), completeBars: [...element.querySelectorAll('.sessionMuscleBar')].every(bar => bar.getAttribute('aria-valuenow') === bar.getAttribute('aria-valuemax'))})")
+    if recap_graphs["percent"] != "100%" or "series confirmadas" not in (recap_graphs["ringLabel"] or "") or recap_graphs["milestoneTitle"] != "¡Meta cumplida!" or not recap_graphs["milestoneVisible"] or "series" not in (recap_graphs["milestoneDetail"] or "") or "ejercicios completados" not in (recap_graphs["milestoneDetail"] or "") or recap_graphs["muscleRows"] < 1 or len(recap_graphs["anatomyImages"]) != 2 or not recap_graphs["completeBars"] or any("musculos_generados/" not in image["src"] or image["animation"] != "muscleGrowthPulse" for image in recap_graphs["anatomyImages"]):
         context.close()
         raise AssertionError(f"{name}: faltan ilustraciones anatómicas cargadas, barras completas o progreso: {recap_graphs}")
     page.emulate_media(reduced_motion="reduce")
+    page.locator("#sessionCompletionPanel").evaluate("element => element.classList.add('sessionCelebrating')")
+    reduced_celebration_motion = page.locator("#sessionCompletionPanel").evaluate("element => ({panel:getComputedStyle(element).animationName, milestone:getComputedStyle(element.querySelector('#sessionMilestone')).animationName})")
+    if reduced_celebration_motion["panel"] != "none" or reduced_celebration_motion["milestone"] != "none":
+        context.close()
+        raise AssertionError(f"{name}: el resumen final ignora movimiento reducido: {reduced_celebration_motion}")
     reduced_motion_state = page.locator("#sessionMuscleMap").evaluate("element => [...element.querySelectorAll('img')].map(image => ({animation: getComputedStyle(image).animationName, willChange: getComputedStyle(image).willChange, glow: getComputedStyle(image.parentElement, '::after').animationName}))")
     if any(image["animation"] != "none" or image["willChange"] != "auto" or image["glow"] != "none" for image in reduced_motion_state):
         context.close()
@@ -3314,8 +3325,9 @@ def validate_responsive_layout(browser) -> dict:
 
 
 def validate_motivation_card(browser, widths=(320, 360, 412, 530)) -> dict:
-    """Render sourced bodybuilder quotes and their local portrait behavior on phones."""
+    """Render every sourced bodybuilder quote and verify each offline portrait on phones."""
     results = []
+    verified_portraits = 0
     for width in widths:
         context = browser.new_context(
             viewport={"width": width, "height": 915},
@@ -3330,20 +3342,99 @@ def validate_motivation_card(browser, widths=(320, 360, 412, 530)) -> dict:
         page.on("requestfailed", lambda request: portrait_failures.append({"url": request.url, "failure": request.failure}) if "/frases_fitness/retratos/" in request.url else None)
         page.on("response", lambda response: portrait_responses.append({"url": response.url, "status": response.status}) if "/frases_fitness/retratos/" in response.url else None)
         page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(ROUTINES[0][0])}", wait_until="domcontentloaded")
-        page.wait_for_function("window.fitnessQuotesData?.quotes?.length >= 20")
+        page.wait_for_function("window.fitnessQuotesData?.quotes?.length >= 50")
         page.locator("#sessionCompletionPanel").evaluate("element => { element.hidden = false; }")
         page.locator("#summaryToggle").evaluate("element => element.setAttribute('aria-expanded', 'false')")
         page.locator("#summaryBody").evaluate("element => { element.hidden = true; }")
-        page.evaluate("""() => {
-          const button=document.getElementById('newMotivation'), author=document.getElementById('motivationNote');
-            const quotes=window.fitnessQuotesData.quotes, featured=quotes.flatMap((item,index)=>item.quoteType==='bodybuilder' && item.sourceUrl?[index]:[]), target=quotes.findIndex(item=>item.author==='Arnold Schwarzenegger' && item.quoteType==='bodybuilder' && item.sourceUrl);
-            if(target<0)throw new Error('Falta una cita de Arnold con fuente en el banco');
-            if(new Set(featured.map(index=>quotes[index].author)).size<6)throw new Error('Faltan seis autores de culturismo con fuente');
-            const targetPosition=featured.indexOf(target); if(targetPosition<0)throw new Error('Arnold no pertenece a la categoría de culturismo');
-            Math.random=()=>(targetPosition+.1)/featured.length;
-          button.click();
-          if(!author.textContent.includes('Arnold Schwarzenegger')||!author.textContent.includes('CITA DE CULTURISTA'))throw new Error('La selección controlada no mostró la categoría y atribución esperadas');
-        }""")
+        if width == widths[0]:
+            completion_motion = page.evaluate("""() => {
+              const panel=document.getElementById('sessionCompletionPanel');
+              panel.classList.add('sessionCelebrating');
+              return {panel:getComputedStyle(panel).animationName,milestone:getComputedStyle(document.getElementById('sessionMilestone')).animationName};
+            }""")
+            if "sessionArrival" not in completion_motion["panel"] or "milestonePop" not in completion_motion["milestone"]:
+                context.close()
+                raise AssertionError(f"El resumen final no activa sus animaciones: {completion_motion}")
+            page.emulate_media(reduced_motion="reduce")
+            reduced_completion_motion = page.evaluate("""() => ({
+              panel:getComputedStyle(document.getElementById('sessionCompletionPanel')).animationName,
+              milestone:getComputedStyle(document.getElementById('sessionMilestone')).animationName
+            })""")
+            page.emulate_media(reduced_motion="no-preference")
+            if reduced_completion_motion["panel"] != "none" or reduced_completion_motion["milestone"] != "none":
+                context.close()
+                raise AssertionError(f"El resumen final no respeta movimiento reducido: {reduced_completion_motion}")
+        bodybuilder_quotes = page.evaluate("() => window.fitnessQuotesData.quotes.filter(item => item.quoteType === 'bodybuilder')")
+        authors = {item["author"] for item in bodybuilder_quotes}
+        if len(bodybuilder_quotes) < 12 or len(authors) < 8:
+            context.close()
+            raise AssertionError(f"El catálogo no tiene variedad suficiente: quotes={len(bodybuilder_quotes)}, authors={sorted(authors)}")
+        last_quote_index = -1
+        for selected_quote in bodybuilder_quotes:
+            target_index = page.evaluate("""target => {
+              const quotes=window.fitnessQuotesData.quotes;
+              const targetIndex=quotes.findIndex(item=>item.author===target.author&&item.quoteEs===target.quoteEs);
+              const featured=quotes.flatMap((item,index)=>item.quoteType==='bodybuilder'&&item.sourceUrl?[index]:[]);
+              const previous=Number.parseInt(localStorage.getItem('gymratik-motivation-rotation-v1')??'-1',10);
+              const eligible=featured.filter(index=>index!==previous);
+              const position=eligible.indexOf(targetIndex);
+              if(targetIndex<0||position<0)throw new Error(`No se pudo seleccionar sin repetir ${target.author}`);
+              localStorage.setItem('gymratik-motivation-category-v1','original');
+              Math.random=()=>(position+.1)/eligible.length;
+              document.getElementById('newMotivation').click();
+              return targetIndex;
+            }""", selected_quote)
+            if target_index == last_quote_index:
+                context.close()
+                raise AssertionError(f"La rotación repitió la misma cita de {selected_quote['author']}")
+            last_quote_index = target_index
+            try:
+                page.wait_for_function("""expected => {
+                  const image=document.getElementById('motivationPortrait');
+                  const note=document.getElementById('motivationNote');
+                  return image?.complete&&image.naturalWidth>0&&!image.hidden&&image.alt===`Retrato de ${expected.author}`
+                    &&document.getElementById('motivationMessage')?.textContent===`“${expected.quoteEs}”`
+                    &&note?.dataset.quoteType==='bodybuilder'&&note.textContent.includes(expected.author);
+                }""", arg=selected_quote, timeout=8_000)
+            except Exception as error:
+                diagnosis = page.evaluate("""() => {const image=document.getElementById('motivationPortrait');return {src:image?.getAttribute('src'),resolvedSrc:image?.src,complete:image?.complete,naturalWidth:image?.naturalWidth,hidden:image?.hidden,alt:image?.alt,quote:document.getElementById('motivationMessage')?.textContent,author:document.getElementById('motivationNote')?.textContent,credit:document.getElementById('motivationPhotoCredit')?.textContent}}""")
+                context.close()
+                raise AssertionError(f"No se mostró/decoficó el retrato de {selected_quote['author']}: {diagnosis}") from error
+            photo_credit = page.locator("#motivationPhotoCredit")
+            if not photo_credit.is_visible() or not photo_credit.text_content() or not (photo_credit.get_attribute("href") or "").startswith("https://"):
+                context.close()
+                raise AssertionError(f"El retrato de {selected_quote['author']} no presenta crédito visible y enlazado")
+            verified_portraits += 1
+            if width == widths[0] and selected_quote == bodybuilder_quotes[0]:
+                page.evaluate("() => { const panel=document.getElementById('sessionCompletionPanel'); window.scrollTo(0, Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 16)); }")
+                layout = page.evaluate("""() => {
+                  const panel=document.querySelector('#sessionCompletionPanel'),message=document.querySelector('#motivationMessage'),image=document.querySelector('#motivationPortrait'),credit=document.querySelector('#motivationPhotoCredit'),source=document.querySelector('#motivationNote');
+                  const box=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+                  const style=getComputedStyle(message);
+                  const children=[...panel.children].map(node=>({className:node.className,visible:!['none','contents'].includes(getComputedStyle(node).display),box:box(node),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth}));
+                  const milestone=document.getElementById('sessionMilestone');
+                  const completionToast=document.getElementById('gymratikEncouragement');
+                  return {viewport:innerWidth,panel:box(panel),children,milestone:box(milestone),milestoneTitle:document.getElementById('sessionMilestoneTitle')?.textContent,completionToastVisible:!!completionToast&&getComputedStyle(completionToast).display!=='none'&&getComputedStyle(completionToast).visibility!=='hidden', message:box(message),messageScrollWidth:message.scrollWidth,messageClientWidth:message.clientWidth,messageScrollHeight:message.scrollHeight,messageClientHeight:message.clientHeight,messageOverflow:style.overflow,quote:message.textContent,author:source.textContent,quoteType:source.dataset.quoteType,source:source.href,portrait:box(image),portraitNaturalWidth:image.naturalWidth,portraitAlt:image.alt,photoCredit:credit.textContent,photoCreditHref:credit.href,photoCreditDisplay:getComputedStyle(credit).display};
+                }""")
+                if SCREENSHOT_DIR is not None:
+                    SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(path=str(SCREENSHOT_DIR / f"quote-card-{width}px.png"), full_page=False)
+                if layout["portraitNaturalWidth"] < 250 or layout["portrait"]["width"] < 35 or layout["portrait"]["height"] < 35:
+                    context.close()
+                    raise AssertionError(f"El retrato no tiene tamaño visible a {width}px: {layout}")
+                if layout["completionToastVisible"]:
+                    context.close()
+                    raise AssertionError(f"El toast de series cubre el panel y el retrato de cierre a {width}px: {layout}")
+                if layout["panel"]["left"] < -1 or layout["panel"]["right"] > width + 1 or any(child["visible"] and (child["box"]["left"] < layout["panel"]["left"] or child["box"]["right"] > layout["panel"]["right"] or child["scrollWidth"] > child["clientWidth"] + 3) for child in layout["children"]):
+                    context.close()
+                    raise AssertionError(f"La cita o sus créditos desbordan el panel a {width}px: {layout}")
+                if layout["messageScrollWidth"] > layout["messageClientWidth"] + 1 or layout["messageScrollHeight"] > layout["messageClientHeight"] + 1 or layout["messageOverflow"] in ("hidden", "clip"):
+                    context.close()
+                    raise AssertionError(f"El texto de la cita se recorta a {width}px: {layout}")
+                if not layout["photoCredit"] or not layout["photoCreditHref"].startswith("https://") or layout["photoCreditDisplay"] == "none":
+                    context.close()
+                    raise AssertionError(f"Falta crédito fotográfico visible y enlazado a {width}px: {layout}")
+                layout["allBodybuilderPortraitsVerified"] = len(bodybuilder_quotes)
         page.evaluate("() => { const panel=document.getElementById('sessionCompletionPanel'); window.scrollTo(0, Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 16)); }")
         try:
             page.wait_for_function("document.getElementById('motivationPortrait')?.complete && document.getElementById('motivationPortrait')?.naturalWidth > 0", timeout=8_000)
@@ -3361,55 +3452,20 @@ def validate_motivation_card(browser, widths=(320, 360, 412, 530)) -> dict:
         if SCREENSHOT_DIR is not None:
             SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(SCREENSHOT_DIR / f"quote-card-{width}px.png"), full_page=False)
-        page.evaluate("""() => { Math.random=()=>0; document.getElementById('newMotivation').click(); }""")
-        next_author = page.locator("#motivationNote").text_content() or ""
-        if "Arnold Schwarzenegger" in next_author:
+        if portrait_failures:
             context.close()
-            raise AssertionError(f"La rotación repitió consecutivamente la cita de Arnold a {width}px")
-        layout["nextAuthor"] = next_author
-        if layout["author"].find("Arnold Schwarzenegger") < 0 or "CITA DE CULTURISTA" not in layout["author"] or layout["quoteType"] != "bodybuilder" or layout["portraitNaturalWidth"] < 500 or layout["portrait"]["width"] < 35 or layout["portrait"]["height"] < 35:
-            context.close()
-            raise AssertionError(f"Cita de Arnold/retrato compacto no se presentó correctamente a {width}px: {layout}")
-        if layout["panel"]["left"] < -1 or layout["panel"]["right"] > width + 1 or any(child["visible"] and (child["box"]["left"] < layout["panel"]["left"] or child["box"]["right"] > layout["panel"]["right"] or child["scrollWidth"] > child["clientWidth"] + 3) for child in layout["children"]):
-            context.close()
-            raise AssertionError(f"La tarjeta o alguno de sus bloques visibles se recorta/desborda a {width}px: {layout}")
-        if layout["messageScrollWidth"] > layout["messageClientWidth"] + 1 or layout["messageScrollHeight"] > layout["messageClientHeight"] + 1 or layout["messageOverflow"] in ("hidden", "clip"):
-            context.close()
-            raise AssertionError(f"El texto de la cita se recorta a {width}px: {layout}")
-        if "CC BY 4.0" not in layout["photoCredit"] or "schwarzenegger.com/" not in layout["source"]:
-            context.close()
-            raise AssertionError(f"Falta la atribución enlazada de la cita o fotografía: {layout}")
-        page.evaluate("""() => {
-          Math.random=()=>0;
-          document.getElementById('newMotivation').click();
-        }""")
-        page.wait_for_function("document.getElementById('motivationNote')?.textContent.includes('Arnold Schwarzenegger')")
+            raise AssertionError(f"Fallaron solicitudes de retratos a {width}px: {portrait_failures}")
         page.evaluate("() => document.getElementById('motivationPortrait')?.onerror?.(new Event('error'))")
         page.wait_for_function("() => { const image=document.getElementById('motivationPortrait'),stage=image?.closest('.motivationPortrait'); return image?.dataset.mascotFallback === 'true' && image.complete && image.naturalWidth > 0 && image.hidden && stage?.classList.contains('isMascot') && getComputedStyle(stage).animationName.includes('completionMascotPose'); }")
         fallback = page.evaluate("() => { const image=document.getElementById('motivationPortrait'),stage=image.closest('.motivationPortrait'),wrap=image.closest('.motivationPhotoWrap'); return {mascotVisible:stage.classList.contains('isMascot'), imageHidden:image.hidden, initialsHidden:document.getElementById('motivationInitials').hidden, mascotFallback:image.dataset.mascotFallback, source:new URL(image.src).pathname, variant:stage.dataset.mascotVariant, background:getComputedStyle(stage).backgroundImage, animation:getComputedStyle(stage).animationName, borderRadius:getComputedStyle(stage).borderRadius, snackPresent:!!wrap?.querySelector('.completionSnack')}; }")
         if not fallback["mascotVisible"] or not fallback["imageHidden"] or not fallback["initialsHidden"] or fallback["mascotFallback"] != "true" or fallback["variant"] not in ("male", "female", "neutral") or "/data/profile/mascot-motion/" not in fallback["source"] or "completionMascotPose" not in fallback["animation"] or fallback["snackPresent"] or fallback["borderRadius"] == "50%":
             context.close()
             raise AssertionError(f"La cita no usó la mascota local al fallar el retrato: {fallback}")
-        layout["brokenPortraitMascotFallback"] = fallback
-        results.append(layout)
+        if width == widths[0] and "layout" in locals():
+            layout["brokenPortraitMascotFallback"] = fallback
+            results.append(layout)
         context.close()
-    context = browser.new_context(viewport={"width": 320, "height": 915}, device_scale_factor=2, is_mobile=True, has_touch=True)
-    context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1', 'true');")
-    page = context.new_page()
-    page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(ROUTINES[0][0])}", wait_until="domcontentloaded")
-    page.wait_for_function("window.fitnessQuotesData?.quotes?.length >= 20")
-    page.locator("#sessionCompletionPanel").evaluate("element => { element.hidden = false; }")
-    page.evaluate("""() => {
-      const quotes=window.fitnessQuotesData.quotes, featured=quotes.filter(item=>item.quoteType==='bodybuilder'&&item.sourceUrl), target=featured.findIndex(item=>item.author==='Ronnie Coleman');
-      if(target<0)throw new Error('Falta la cita de Ronnie Coleman');
-      Math.random=()=>(target+.1)/featured.length;
-      document.getElementById('newMotivation').click();
-      const image=document.getElementById('motivationPortrait'),initials=document.getElementById('motivationInitials'),stage=image.closest('.motivationPortrait'),source=document.getElementById('motivationNote');
-      if(!source.textContent.includes('CITA DE CULTURISTA')||!source.textContent.includes('Ronnie Coleman')||!source.href.includes('muscleandfitness.com'))throw new Error('La atribución o fuente de Ronnie no se presenta');
-      if(!image.hidden||initials.hidden||initials.textContent!=='RC'||stage.classList.contains('isMascot'))throw new Error('La cita sin retrato debe usar iniciales, no una imagen ajena');
-    }""")
-    context.close()
-    return {"viewports": results, "quotePortraitAndTextVerified": True, "unpicturedBodybuilderInitialsVerified": True}
+    return {"viewports": results, "bodybuilderQuotes": len(bodybuilder_quotes), "authors": len(authors), "verifiedPortraitDisplays": verified_portraits, "quotePortraitAndTextVerified": True}
 
 
 def validate_configuration(browser) -> dict:

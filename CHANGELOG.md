@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-24
+
+### Added
+
+- La rotación motivacional amplía sus mensajes originales y citas de culturistas; cada cita atribuida incluye el retrato local de su autor, crédito visible y fuente enlazada.
+- El cierre de sesión muestra un hito animado junto al resumen de series y progreso, respetando la preferencia de movimiento reducido.
+
 ## [0.9.1] - 2026-12-22
 
 ### Fixed

@@ -167,6 +167,12 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
                 self.assertNotIn("completionSnack", source)
                 self.assertIn(".motivationPhotoWrap.hasMascot .motivationPortrait.isMascot[data-mascot-variant=\"male\"]", source)
                 self.assertIn("@keyframes completionPoseCycle", source)
+                self.assertIn("@keyframes sessionArrival", source)
+                self.assertIn("@keyframes milestonePop", source)
+                self.assertIn('id="sessionMilestone"', source)
+                self.assertIn('id="sessionMilestoneTitle"', source)
+                self.assertIn("complete ? '¡Meta cumplida!' : 'Sesión guardada'", source)
+                self.assertIn(".sessionCompletionPanel.sessionCelebrating .sessionMilestone", source)
                 self.assertIn("background-size:300% 300%", source)
                 self.assertIn("finishDayButton.hidden = complete;", source)
                 self.assertIn("finishDayButton.closest('.sessionFooter')?.classList.toggle('is-session-complete', complete);", source)
@@ -1508,7 +1514,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 for name in (
                     "plate-picker-v1",
                     "uniform-mobile-exercise-layout-v1",
-                    "exercise-focus-occupied-quote-v11",
+                    "exercise-focus-occupied-quote-v12",
                     "section-ledger-load-v2",
                 ):
                     self.assertIn(name, styles)
@@ -1692,7 +1698,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         bank_path = ROOT / "data" / "rutinas_autocontenidas" / "frases_fitness" / "fitness_quotes.json"
         compact = compact_payload()
         self.assertEqual(compact["count"], len(EDITORIAL_QUOTES) + len(BODYBUILDER_QUOTES))
-        self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), len(BODYBUILDER_QUOTES) + 1)
+        self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), len({quote["author"] for quote in BODYBUILDER_QUOTES}) + 1)
         self.assertTrue(all(len(quote["quoteEs"]) <= 220 for quote in compact["quotes"]))
         self.assertNotIn("Jerry Ferrara", {quote["author"] for quote in compact["quotes"]})
         editorial = [quote for quote in compact["quotes"] if quote["author"] == "Gymratik"]
@@ -1702,9 +1708,12 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         self.assertTrue(all("portrait" not in quote and "sourceUrl" not in quote for quote in editorial))
         bodybuilders = [quote for quote in compact["quotes"] if quote["quoteType"] == "bodybuilder"]
         self.assertEqual({quote["author"] for quote in bodybuilders}, {quote["author"] for quote in BODYBUILDER_QUOTES})
-        self.assertEqual(len(bodybuilders), 7)
+        self.assertEqual(len(bodybuilders), len(BODYBUILDER_QUOTES))
+        self.assertEqual(len(bodybuilders), 13)
+        self.assertEqual(len({quote["author"] for quote in bodybuilders}), 8)
         self.assertTrue(all(quote["quoteOriginal"] and quote["sourceUrl"].startswith("https://") for quote in bodybuilders))
         self.assertTrue(all("traducción al español" in quote["authorContext"].lower() for quote in bodybuilders))
+        self.assertTrue(all(quote["portrait"] and quote["photoSourceUrl"].startswith("https://") and quote["photoCredit"] for quote in bodybuilders))
         runtime_js = bank_path.with_suffix(".js")
         runtime = runtime_js.read_text(encoding="utf-8")
         runtime_payload = json.loads(runtime.removeprefix("window.fitnessQuotesData = ").removesuffix(";\n"))
@@ -1712,11 +1721,10 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         self.assertNotIn("Jerry Ferrara", runtime)
         self.assertNotIn("Sólo soy un tipo de temporada", runtime)
         portrait_root = bank_path.parent
-        arnold = [quote for quote in compact["quotes"] if quote["author"] == "Arnold Schwarzenegger"]
-        self.assertEqual(len(arnold), 1)
-        self.assertTrue(all((portrait_root / quote["portrait"]).is_file() for quote in arnold))
-        self.assertTrue(all(quote["sourceUrl"].startswith("https://www.schwarzenegger.com/") for quote in arnold))
-        self.assertTrue(all(quote["photoCredit"].endswith("CC BY 4.0") for quote in arnold))
+        self.assertTrue(all((portrait_root / quote["portrait"]).is_file() for quote in bodybuilders))
+        self.assertTrue(all(quote["quoteType"] == "bodybuilder" for quote in bodybuilders))
+        self.assertTrue(any(quote["author"] == "Arnold Schwarzenegger" and quote["photoCredit"].endswith("CC BY 4.0") for quote in bodybuilders))
+        self.assertTrue(any(quote["author"] == "Kai Greene" and quote["photoCredit"].startswith("Photo by: www.localfitness.com.au") for quote in bodybuilders))
         self.assertIn("window.fitnessQuotesData = ", runtime)
         self.assertLess(runtime_js.stat().st_size, 35_000)
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
@@ -1733,6 +1741,8 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("lastMotivationCategory !== 'featured'", source)
                 self.assertIn("const selectionPool = eligiblePool.length ? eligiblePool", source)
                 self.assertNotIn("motivationIndex = (motivationIndex + 1)", source)
+                self.assertEqual(source.count("if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes ="), 1)
+                self.assertIn("Math.floor(Math.random() * selectionPool.length)", source)
                 self.assertIn("CITA DE CULTURISTA", source)
                 self.assertIn("FRASE ORIGINAL · GYMRATIK", source)
                 self.assertIn("window.fitnessQuotesData?.quotes?.length", source)
@@ -1748,6 +1758,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("portraitEl.onerror = useMascotFallback", source)
                 self.assertIn("classList.add('hasMascot')", source)
                 self.assertIn("portraitEl.loading = 'eager'", source)
+                self.assertIn(".motivationPhotoCredit:not([hidden]){display:block!important", source)
                 self.assertIn("portraitEl.hidden = true; initialsEl.hidden = false;", source)
                 self.assertNotIn('id="fitnessQuotesPayload"', source)
 
@@ -1890,7 +1901,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         for path in sorted(CANONICAL.glob("*.html")):
             with self.subTest(routine=path.name):
                 source = path.read_text(encoding="utf-8")
-                self.assertEqual(source.count('data-enhancement="exercise-focus-occupied-quote-v11"'), 2)
+                self.assertEqual(source.count('data-enhancement="exercise-focus-occupied-quote-v12"'), 2)
                 self.assertEqual(source.count('data-enhancement="section-ledger-load-v2"'), 2)
                 self.assertIn('data-machine-occupied="true"', source)
                 self.assertIn("setFocusedCard", source)

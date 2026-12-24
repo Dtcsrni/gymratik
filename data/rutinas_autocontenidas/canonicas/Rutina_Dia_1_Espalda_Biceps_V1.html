@@ -3395,6 +3395,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
 <div class="completionOrb" aria-hidden="true"><span>✓</span></div>
 <div class="motivationPhotoWrap"><div class="motivationPortrait" aria-label="Retrato de quien dice la frase"><img id="motivationPortrait" alt="" decoding="async" loading="lazy" hidden><span id="motivationInitials" aria-hidden="true">★</span></div><a class="motivationPhotoCredit" id="motivationPhotoCredit" target="_blank" rel="noopener noreferrer" hidden></a></div><div class="sessionCompletionCopy"><div class="sessionCompletionKicker">SESIÓN COMPLETADA</div><h2 id="session-completion-title">Trabajo terminado.</h2><p id="motivationMessage">Una serie a la vez. Hoy cumpliste.</p><a class="motivationNote" id="motivationNote" target="_blank" rel="noopener noreferrer" hidden></a><div class="sessionRecap" id="sessionRecap" role="group" aria-label="Resumen de la sesión">
 <div class="sessionRecapHeader"><h3 class="sessionRecapTitle">Así fue tu sesión</h3><div class="sessionProgressRing" id="sessionProgressRing" role="img" aria-label="Progreso de series"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="sessionRingTrack" cx="40" cy="40" r="31"></circle><circle class="sessionRingProgress" id="sessionRingProgress" cx="40" cy="40" r="31" stroke-dasharray="194.78" stroke-dashoffset="194.78"></circle></svg><span class="sessionRingValue"><strong id="sessionRingPercent">0%</strong><small>series</small></span></div></div>
+<div class="sessionMilestone" id="sessionMilestone" role="status" aria-live="polite"><span class="sessionMilestoneIcon" aria-hidden="true">🏆</span><span class="sessionMilestoneCopy"><strong id="sessionMilestoneTitle">Entrenamiento guardado</strong><small id="sessionMilestoneDetail">Tu avance queda registrado en este dispositivo.</small></span><span class="sessionMilestoneFlare" aria-hidden="true">✦</span></div>
 <dl class="sessionRecapGrid">
 <div class="sessionRecapMetric"><dt>Series confirmadas</dt><dd id="sessionRecapSets">—</dd></div>
 <div class="sessionRecapMetric"><dt>Ejercicios completos</dt><dd id="sessionRecapExercises">—</dd></div>
@@ -4035,7 +4036,6 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     const eligiblePool = sourcePool.filter(index => quoteCount <= 1 || index !== lastMotivationIndex);
     const selectionPool = eligiblePool.length ? eligiblePool : sourcePool;
     const motivationIndex = selectionPool[Math.floor(Math.random() * selectionPool.length)] ?? 0;
-    if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '' , quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder')}));
     const phrase = motivationalQuotes[motivationIndex % motivationalQuotes.length];
     lastMotivationIndex = motivationIndex;
     lastMotivationCategory = featuredPool ? 'featured' : 'original';
@@ -5734,6 +5734,10 @@ Aceptar: marcar máquina ocupada. Cancelar: descartar solo la serie en curso. La
     if (ringProgress) ringProgress.style.strokeDashoffset = String(194.78 * (1 - ringPercent / 100));
     setText('sessionRingPercent', `${ringPercent}%`);
     if (progressRing) progressRing.setAttribute('aria-label', `${doneSeries} de ${plannedSeries} series confirmadas (${ringPercent} %) `);
+    setText('sessionMilestoneTitle', complete ? '¡Meta cumplida!' : 'Sesión guardada');
+    setText('sessionMilestoneDetail', complete
+      ? `${doneSeries}/${plannedSeries} series · ${completedExercises} ejercicios completados`
+      : `${doneSeries}/${plannedSeries} series registradas · puedes retomarla cuando quieras`);
 
     const muscleRows = document.getElementById('sessionMuscleRows');
     const muscleMap = document.getElementById('sessionMuscleMap');
@@ -8658,6 +8662,7 @@ body{height:auto!important;min-height:100%!important;overflow-x:hidden!important
 @media(prefers-reduced-motion:reduce){.techAccordion>summary::after{transition:none}}
 @media(max-width:640px){.techSteps{grid-template-columns:minmax(0,1fr)!important;gap:.38rem!important;margin-top:.1rem!important}.techStep{padding:.5rem .62rem!important}.techStepTitle{font-size:.7rem!important}.techStepText{font-size:.79rem!important;line-height:1.34!important}}
 .motivationPortrait img[hidden]{display:none!important}
+body:has(.sessionCompletionPanel:not([hidden])) #gymratikEncouragement{display:none!important}
 .warmupTrackerHead>span{display:inline-flex;align-items:center;gap:.4rem}
 .warmupTrackerHead .gymratikIcon{width:1rem;height:1rem;flex-basis:1rem;color:#65f2dd}
 .warmup-title-icon{width:1em;height:1em;margin-right:.3em;color:#65f2dd}
@@ -8679,7 +8684,7 @@ body{height:auto!important;min-height:100%!important;overflow-x:hidden!important
 .sessionCompletionActions{grid-column:2/4!important;min-width:0}
 @media(max-width:640px){.sessionCompletionPanel:not([hidden]){width:calc(100vw - 1.25rem)!important;max-width:calc(100vw - 1.25rem)!important;min-width:0!important;box-sizing:border-box!important;grid-template-columns:minmax(0,6.5rem) minmax(0,1fr)!important;align-items:start!important;gap:.7rem!important;padding:.8rem!important;overflow-x:clip!important}.sessionCompletionPanel:not([hidden])>*{min-width:0!important;max-width:100%!important}.sessionCompletionPanel .completionOrb{display:none!important}.motivationPhotoWrap{grid-column:1;align-items:flex-start}.motivationPortrait{width:min(100%,6.5rem)!important;height:clamp(7.25rem,34vw,8.5rem)!important}.motivationPhotoCredit{text-align:left;font-size:.52rem}.sessionCompletionCopy{grid-column:2;align-self:center}.sessionCompletionCopy p{font-size:clamp(.98rem,4.3vw,1.12rem)!important}.sessionCompletionActions{grid-column:1/-1!important;flex-wrap:wrap!important;min-width:0!important}.newMotivation,.soundToggle{min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:360px){.sessionCompletionPanel:not([hidden]){grid-template-columns:5.5rem minmax(0,1fr)!important;gap:.55rem!important;padding:.68rem!important}.motivationPortrait{width:5.5rem!important;height:6.7rem!important}.sessionCompletionCopy p{font-size:.96rem!important}}
-@media(max-width:640px){.sessionCompletionPanel::before,.sessionCompletionPanel::after{inset:0!important;transform:none!important;animation:none!important}.sessionCompletionPanel .motivationPortrait img:not([hidden]){transform:scale(1.38);transform-origin:50% 60%}}
+@media(max-width:640px){.sessionCompletionPanel::before,.sessionCompletionPanel::after{inset:0!important;transform:none!important;animation:none!important}.sessionCompletionPanel .motivationPortrait img:not([hidden]){transform:none!important;transform-origin:50% 18%!important;object-fit:cover!important;object-position:50% 18%!important}}
 @media(max-width:640px){.routine-home-link{top:.15rem!important;left:.65rem!important;min-height:44px!important;padding:.45rem .68rem!important;font-size:.82rem!important}.hero>div:first-of-type{padding-top:56px!important}.routine-home-link .gymratikIcon{width:1rem;height:1rem;flex-basis:1rem}}
 @media(prefers-reduced-motion:reduce){.gymratikIcon{transition:none!important}}
 </style>
@@ -9059,7 +9064,7 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 @media(max-width:380px){#gymratikEncouragement{gap:.4rem;min-height:56px;padding:.35rem .65rem .35rem .4rem;font-size:.82rem}#gymratikEncouragement .toastMascot{flex-basis:46px;width:46px;height:46px}}
 </style>
 
-<style data-enhancement="exercise-focus-occupied-quote-v11">
+<style data-enhancement="exercise-focus-occupied-quote-v12">
 /* Separa visualmente cada ejercicio y reserva el ámbar para una máquina ocupada. */
 main.cards article.card[data-exercise-index]{--exercise-accent:#72dcff;position:relative;border:1px solid color-mix(in srgb,var(--exercise-accent) 30%,transparent);transition:border-color .24s ease,box-shadow .24s ease,transform .24s ease}
 main.cards article.card[data-exercise-index]:focus-within,main.cards article.card[data-exercise-index].is-exercise-focused{border-color:var(--exercise-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--exercise-accent) 22%,transparent),0 18px 42px rgba(0,0,0,.24)}
@@ -9095,6 +9100,18 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
 .sessionRingValue{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;color:#eafffc}
 .sessionRingValue strong{font-size:1rem;line-height:1;font-variant-numeric:tabular-nums}
 .sessionRingValue small{margin-top:.16rem;color:#a9d2d6;font-size:.57rem;font-weight:850;text-transform:uppercase;letter-spacing:.1em}
+.sessionMilestone{position:relative;display:flex;align-items:center;gap:.55rem;min-width:0;margin:-.1rem 0 .58rem;padding:.5rem .62rem;border:1px solid rgba(255,209,102,.35);border-radius:.68rem;background:linear-gradient(105deg,rgba(131,91,24,.32),rgba(28,73,82,.38));box-shadow:inset 0 1px rgba(255,255,255,.05);overflow:hidden}
+.sessionMilestoneIcon{display:grid;flex:0 0 2rem;width:2rem;height:2rem;place-items:center;border:1px solid rgba(255,224,138,.42);border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.3),transparent 38%),linear-gradient(145deg,#987127,#4d3a1c);font-size:1.1rem;filter:drop-shadow(0 0 8px rgba(255,209,102,.2))}
+.sessionMilestoneCopy{display:grid;gap:.12rem;min-width:0}
+.sessionMilestoneCopy strong{color:#fff0bf;font-size:.72rem;font-weight:950;letter-spacing:.06em;text-transform:uppercase}
+.sessionMilestoneCopy small{color:#c3d9dd;font-size:.65rem;line-height:1.25}
+.sessionMilestoneFlare{margin-left:auto;color:#ffe08a;font-size:1.25rem;text-shadow:0 0 12px rgba(255,209,102,.65)}
+.sessionCompletionPanel.sessionCelebrating{animation:sessionArrival .72s cubic-bezier(.18,.9,.25,1.12) both}
+.sessionCompletionPanel.sessionCelebrating .sessionMilestone{animation:milestonePop .72s .08s cubic-bezier(.18,.9,.25,1.15) both}
+.sessionCompletionPanel.sessionCelebrating .sessionMilestone::after{position:absolute;top:-30%;bottom:-30%;left:-45%;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.26),transparent);content:"";pointer-events:none;animation:milestoneSweep .95s .12s ease-out both}
+@keyframes sessionArrival{0%{opacity:.86;transform:translateY(14px) scale(.985);filter:brightness(.85)}65%{opacity:1;transform:translateY(-2px) scale(1.006);filter:brightness(1.12)}100%{transform:none;filter:none}}
+@keyframes milestonePop{0%{transform:scale(.93);box-shadow:0 0 0 rgba(255,209,102,0)}65%{transform:scale(1.025);box-shadow:0 0 24px rgba(255,209,102,.2)}100%{transform:scale(1);box-shadow:inset 0 1px rgba(255,255,255,.05)}}
+@keyframes milestoneSweep{0%{left:-45%;opacity:0}25%{opacity:1}100%{left:125%;opacity:0}}
 .sessionRecapGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:0}
 .sessionRecapMetric{min-width:0;padding:.5rem .55rem;border:1px solid rgba(157,204,218,.12);border-radius:.65rem;background:rgba(3,16,25,.5);animation:recapMetricIn .42s cubic-bezier(.2,.8,.2,1) both}
 .sessionRecapMetric:nth-child(2){animation-delay:.05s}.sessionRecapMetric:nth-child(3){animation-delay:.1s}.sessionRecapMetric:nth-child(4){animation-delay:.15s}.sessionRecapMetric:nth-child(5){animation-delay:.2s}
@@ -9152,7 +9169,7 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
   .sessionCompletionPanel .completionOrb{display:none!important}
   .sessionCompletionPanel .motivationPhotoWrap{grid-column:2!important;grid-row:1/3!important;align-self:center!important;justify-self:center!important;width:100%!important;min-height:6.5rem!important;gap:0!important}
   .sessionCompletionPanel .motivationPhotoWrap.hasMascot .motivationPortrait{width:min(6.6rem,24vw)!important;height:min(6.6rem,24vw)!important}
-  .sessionCompletionPanel .motivationPhotoCredit{display:none!important}
+  .sessionCompletionPanel .motivationPhotoCredit:not([hidden]){display:block!important;max-width:100%!important;margin-top:.18rem!important;font-size:.44rem!important;line-height:1.2!important;text-align:center!important;overflow-wrap:anywhere!important}
   .sessionCompletionPanel .sessionCompletionCopy{display:contents!important}
   .sessionCompletionPanel .sessionCompletionKicker{grid-column:1!important;grid-row:1!important;align-self:center!important;max-width:100%!important;padding:.18rem .34rem!important;font-size:.55rem!important;letter-spacing:.07em!important;line-height:1.15!important}
   .sessionCompletionPanel #session-completion-title{grid-column:1!important;grid-row:2!important;margin:.05rem 0 .08rem!important;font-size:1.18rem!important;line-height:1.08!important}
@@ -9175,9 +9192,9 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
   .sessionCompletionPanel .newMotivation,.sessionCompletionPanel .soundToggle,.sessionCompletionPanel .hapticsToggle{flex:1 1 8rem!important;min-width:0!important;min-height:40px!important;padding:.32rem .42rem!important;font-size:.62rem!important;line-height:1.15!important}
 }
 @media(max-width:380px){.sessionCompletionPanel:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(5.5rem,6.1rem)!important;padding:.58rem!important}.sessionCompletionPanel .motivationPhotoWrap{width:100%!important;min-height:5.7rem!important}.sessionCompletionPanel .motivationPhotoWrap.hasMascot .motivationPortrait{width:min(5.8rem,23vw)!important;height:min(5.8rem,23vw)!important}.sessionCompletionPanel .sessionRecapGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sessionCompletionPanel #session-completion-title{font-size:1.08rem!important}.sessionCompletionPanel #motivationMessage{font-size:.85rem!important}}
-@media(prefers-reduced-motion:reduce){.floatingSessionSummary.is-exercise-focused .summaryFocusBadge,.floatingSessionSummary.is-exercise-focused .summaryToggle,.summaryExercise.isCurrent,.sessionRecap,.sessionRecapMetric,.sessionFunFact,.motivationPhotoWrap.hasMascot .motivationPortrait,.motivationPhotoWrap.hasMascot::before,.motivationPhotoWrap::after,.muscleAnatomyFigure img,.muscleAnatomyFigure::after{animation:none!important}.motivationPhotoWrap.hasMascot .motivationPortrait{will-change:auto}.muscleAnatomyFigure img,.muscleAnatomyFigure::after{will-change:auto}.sessionRingProgress,.sessionMuscleBar span{transition:none!important}main.cards article.card[data-exercise-index]{transition:none}}
+@media(prefers-reduced-motion:reduce){.floatingSessionSummary.is-exercise-focused .summaryFocusBadge,.floatingSessionSummary.is-exercise-focused .summaryToggle,.summaryExercise.isCurrent,.sessionRecap,.sessionRecapMetric,.sessionFunFact,.sessionCompletionPanel.sessionCelebrating,.sessionCompletionPanel.sessionCelebrating .sessionMilestone,.sessionCompletionPanel.sessionCelebrating .sessionMilestone::after,.motivationPhotoWrap.hasMascot .motivationPortrait,.motivationPhotoWrap.hasMascot::before,.motivationPhotoWrap::after,.muscleAnatomyFigure img,.muscleAnatomyFigure::after{animation:none!important}.motivationPhotoWrap.hasMascot .motivationPortrait{will-change:auto}.muscleAnatomyFigure img,.muscleAnatomyFigure::after{will-change:auto}.sessionRingProgress,.sessionMuscleBar span{transition:none!important}main.cards article.card[data-exercise-index]{transition:none}}
 </style>
-<script data-enhancement="exercise-focus-occupied-quote-v11">
+<script data-enhancement="exercise-focus-occupied-quote-v12">
 (() => {
   const cards = [...document.querySelectorAll('main.cards article.card[data-exercise-index]')];
   const summary = document.querySelector('.floatingSessionSummary');
