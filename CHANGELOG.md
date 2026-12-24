@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-24
+
+### Fixed
+
+- Al completar todas las series de un ejercicio, la vista avanza al siguiente ejercicio disponible y omite los marcados como máquina ocupada.
+
 ## [0.10.0] - 2026-12-24
 
 ### Added

@@ -1458,6 +1458,10 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("window.addEventListener('gymratik:series-completed'", celebration_logic)
                 self.assertIn("celebrate(target,", celebration_logic)
                 self.assertIn("doneSeries === 1", celebration_logic)
+                self.assertIn("trackers.slice(completedIndex + 1)", celebration_logic)
+                self.assertIn("card?.dataset.machineOccupied !== 'true'", celebration_logic)
+                self.assertIn("nextTracker.closest('article.card')?.scrollIntoView", celebration_logic)
+                self.assertIn("behavior: reducedMotion() ? 'auto' : 'smooth'", celebration_logic)
 
     def test_e2e_uses_shared_exercise_gif_class_for_all_four_routines(self) -> None:
         source = (ROOT / "scripts" / "e2e_routine_activity_check.py").read_text(encoding="utf-8")

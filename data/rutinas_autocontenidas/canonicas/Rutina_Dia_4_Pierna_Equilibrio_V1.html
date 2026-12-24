@@ -7971,6 +7971,22 @@ body{height:auto!important;min-height:100%!important;overflow-x:hidden!important
     if (!target) return;
     window.requestAnimationFrame(() => {
       const doneSeries = trackers.reduce((sum, tracker) => sum + (Number.parseInt((tracker.querySelector('.exerciseProgress')?.textContent || '0/0').split('/')[0], 10) || 0), 0);
+      const completedIndex = trackers.indexOf(target);
+      const isComplete = tracker => {
+        const planned = (tracker.dataset.seriesKeys || '').trim().split(/\s+/).filter(Boolean).length;
+        const done = Number.parseInt((tracker.querySelector('.exerciseProgress')?.textContent || '0/0').split('/')[0], 10) || 0;
+        return planned > 0 && done >= planned;
+      };
+      if (completedIndex >= 0 && isComplete(target)) {
+        const nextTracker = trackers.slice(completedIndex + 1).find(tracker => {
+          const card = tracker.closest('article.card');
+          return !isComplete(tracker) && card?.dataset.machineOccupied !== 'true';
+        });
+        if (nextTracker) {
+          window.gymratikFocusedExerciseIndex = trackers.indexOf(nextTracker);
+          window.setTimeout(() => nextTracker.closest('article.card')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }), 220);
+        }
+      }
       if (doneSeries === 1) { celebrate(target, 14); encourage('Primera serie registrada. Ya pusiste el entrenamiento en marcha.'); }
       else if (doneSeries === Math.ceil(totalSeries / 2)) { celebrate(target, 14); encourage('Vas a mitad de la rutina. Mantén el ritmo y cuida cada repetición.'); }
       else celebrate(target, 9);
