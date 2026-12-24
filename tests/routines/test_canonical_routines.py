@@ -1836,8 +1836,10 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         self.assertEqual(len(animation.findall("{http://www.w3.org/2000/svg}g")), 3)
         self.assertIn("@media(prefers-reduced-motion:reduce)", motion.read_text(encoding="utf-8"))
         self.assertEqual(entry["equipment_identity_status"], "GENERIC_SMITH_MACHINE_PATTERN")
-        self.assertEqual(entry["license"], "CC BY-SA 4.0")
-        self.assertEqual(entry["attribution"], "Ilustración de Bryl Lim; animación compuesta por Gymratik a partir de sus tres poses.")
+        self.assertEqual(entry["license"], "Véase animation_license y el aviso de atribución del arte de ejercicios.")
+        self.assertIn("CC BY-SA 4.0 para las superficies musculares Écorché derivadas", entry["animation_license"])
+        self.assertEqual(entry["attribution"], "Render local de Gymratik; las referencias estáticas son de Bryl Lim. Las superficies musculares derivan de Écorché.")
+        self.assertFalse(entry["candidate_animation"]["active"])
         for key in ("animation", "start", "final", "machine_reference"):
             asset = (ROOT / entry["published"][key]).resolve()
             self.assertTrue(asset.is_file(), f"Falta medio del peso muerto rumano: {asset}")
