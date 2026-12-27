@@ -4,10 +4,34 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from scripts import validate_repository
-from scripts.validate_repository import validate_requirement_traceability
+from scripts.validate_repository import android_baseline_errors, validate_requirement_traceability
 
 
 class RequirementTraceabilityTests(unittest.TestCase):
+    def test_android_baseline_rejects_changed_pwa_source(self):
+        baseline = {
+            "schemaVersion": 1,
+            "referenceCommit": "a" * 40,
+            "pwaVersion": "0.10.1",
+            "sourceSha256": {"index.html": "0" * 64},
+        }
+        errors = android_baseline_errors(baseline, {"index.html": "1" * 64}, "0.10.1")
+        self.assertEqual(
+            errors,
+            ["Deriva de referencia PWA en index.html: revisar baseline antes de migrar"],
+        )
+
+    def test_android_baseline_accepts_exact_frozen_product_hash(self):
+        baseline = {
+            "schemaVersion": 1,
+            "referenceCommit": "a" * 40,
+            "pwaVersion": "0.10.1",
+            "sourceSha256": {"index.html": "0" * 64},
+        }
+        self.assertEqual(
+            android_baseline_errors(baseline, {"index.html": "0" * 64}, "0.10.1"), []
+        )
+
     def test_repository_validation_ignores_generated_tmp_checkouts(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

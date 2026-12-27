@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+ANDROID_BASELINE = ROOT / "docs" / "05-quality" / "android-pwa-baseline.json"
 CANONICAL_ROUTINES_DIR = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
 IGNORED_VALIDATION_DIRS = frozenset({".git", "tmp"})
 ID_PATTERN = re.compile(
@@ -183,8 +186,92 @@ def validate_routine_script_contract(errors: list[str]) -> None:
                 )
 
 
+def android_baseline_errors(
+    baseline: dict[str, object], actual_hashes: dict[str, str], actual_version: str
+) -> list[str]:
+    """Pure baseline contract check, also exercised with a negative fixture."""
+    errors: list[str] = []
+    if baseline.get("schemaVersion") != 1:
+        errors.append("Baseline Android PWA: schemaVersion debe ser 1")
+    commit = baseline.get("referenceCommit")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        errors.append("Baseline Android PWA: referenceCommit debe ser SHA-1 Git completo")
+    version = baseline.get("pwaVersion")
+    if not isinstance(version, str) or version != actual_version:
+        errors.append(
+            f"Baseline Android PWA: versión esperada {version!r}, actual {actual_version!r}"
+        )
+    expected_hashes = baseline.get("sourceSha256")
+    if not isinstance(expected_hashes, dict) or not expected_hashes:
+        errors.append("Baseline Android PWA: sourceSha256 falta o está vacío")
+    else:
+        for relative, expected in expected_hashes.items():
+            actual = actual_hashes.get(relative)
+            if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+                errors.append(f"Baseline Android PWA: SHA-256 inválido para {relative}")
+            elif actual != expected:
+                errors.append(f"Deriva de referencia PWA en {relative}: revisar baseline antes de migrar")
+    return errors
+
+
+def validate_android_preflight(errors: list[str]) -> str | None:
+    """Report root/commit/artifact counts and block unreviewed PWA-source drift."""
+    try:
+        baseline = json.loads(ANDROID_BASELINE.read_text(encoding="utf-8"))
+        version_data = json.loads((ROOT / "app-version.json").read_text(encoding="utf-8"))
+        hashes = {
+            relative: hashlib.sha256((ROOT / relative).read_bytes()).hexdigest()
+            for relative in baseline.get("sourceSha256", {})
+            if isinstance(relative, str)
+        }
+    except (OSError, json.JSONDecodeError, AttributeError, TypeError) as exc:
+        errors.append(f"Preflight Android: no se pudo leer baseline/producto: {exc}")
+        return None
+
+    errors.extend(android_baseline_errors(baseline, hashes, version_data.get("version", "")))
+    reference_commit = baseline.get("referenceCommit", "")
+    root_result = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], cwd=ROOT, capture_output=True, text=True
+    )
+    head_result = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
+    )
+    object_result = subprocess.run(
+        ["git", "cat-file", "-e", f"{reference_commit}^{{commit}}"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if root_result.returncode or Path(root_result.stdout.strip()).resolve() != ROOT.resolve():
+        errors.append("Preflight Android: la raíz Git no coincide con el repositorio inspeccionado")
+    if head_result.returncode:
+        errors.append("Preflight Android: no se pudo resolver el commit actual")
+    if object_result.returncode:
+        errors.append("Preflight Android: el commit de referencia no existe en este clon")
+    status = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=all"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if status.returncode:
+        errors.append("Preflight Android: no se pudo inventariar el estado Git")
+        dirty_count = untracked_count = -1
+    else:
+        dirty_count = sum(1 for line in status.stdout.splitlines() if line[:2].strip() and not line.startswith("??"))
+        untracked_count = sum(1 for line in status.stdout.splitlines() if line.startswith("??"))
+    if errors:
+        return None
+    return (
+        f"PREFLIGHT_OK root={ROOT} head={head_result.stdout.strip()} "
+        f"reference={reference_commit} pwa={version_data['version']} "
+        f"tracked_dirty={dirty_count} untracked={untracked_count}"
+    )
+
+
 def main() -> int:
     errors: list[str] = []
+    preflight = validate_android_preflight(errors)
     validate_json(errors)
     validate_markdown_links(errors)
     validate_requirement_traceability(errors)
@@ -199,6 +286,8 @@ def main() -> int:
             print(f"- {error}")
         return 1
 
+    if preflight:
+        print(preflight)
     print(f"VALIDATION_OK markdown={len(markdown_files())}")
     return 0
 
