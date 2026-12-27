@@ -2656,7 +2656,7 @@ def validate_every_effective_series(browser, name: str, sex: str) -> dict:
                 sessionId, routineId: canonicalRoutineId, startedAt, endedAt: startedAt + 30 * 60 * 1000,
                 status: 'completed', completionKind: 'complete', completedSeries: 0, totalSeries: 0,
                 updatedAt: startedAt + 30 * 60 * 1000,
-                performance: [],
+                performance: [{ exerciseId: String(exerciseNumber), setNumber: 1, reps: 10, load: 20, loadUnit: 'kg', loadKg: 20, loadSelected: true, updatedAt: startedAt + 1200 }],
                 warmupPerformance: [{ exerciseId: String(exerciseNumber), load: 17.89, loadUnit: 'kg', loadKg: 17.89, updatedAt: startedAt + 1000 }]
               };
               localStorage.setItem(key, JSON.stringify(fallback));
@@ -2702,6 +2702,9 @@ def validate_every_effective_series(browser, name: str, sex: str) -> dict:
                 raise AssertionError(f"{name}: ejercicio {exercise_number} tiene claves/segmentos inconsistentes: {keys}, {series_count}")
             button.scroll_into_view_if_needed()
             select_valid_performance(card)
+            normal_history = card.locator(".performanceNormalLast")
+            if normal_history.count() != 1 or not normal_history.is_visible() or "Última serie normal registrada: 20 kg." not in normal_history.inner_text():
+                raise AssertionError(f"{name}: ejercicio {exercise_number} no mostró el último peso de serie normal: {normal_history.inner_text() if normal_history.count() else 'sin badge'}")
             progress_before_manual_enter = card.locator(".exerciseProgress").inner_text().strip()
             unit_selector = card.locator("select.performanceLoadUnit")
             load_display = card.locator(".performanceLoadValue")
@@ -3620,8 +3623,13 @@ def validate_plate_picker_layout(browser, routines=ROUTINES) -> list[dict]:
                 if load_output != '100.12 lb' or abs(float(load_value) - 100.116) > .02:
                     context.close()
                     raise AssertionError(f"La carga aplicada no conserva la suma mixta: {load_output} / {load_value}")
+                applied_plates = page.locator('article.card[data-exercise-index] .platePickerApplied').first
+                applied_labels = applied_plates.locator('.platePickerAppliedPiece').all_text_contents()
+                if not applied_plates.is_visible() or not any('25 kg' in label for label in applied_labels) or not any('45 lb' in label for label in applied_labels):
+                    context.close()
+                    raise AssertionError(f"Los discos elegidos no aparecen debajo del selector de peso: {applied_labels}")
                 page.wait_for_function("() => { const dialog=document.querySelector('.platePicker'); const toggle=document.querySelector('.platePickerToggle'); return dialog && !dialog.open && getComputedStyle(dialog).display==='none' && toggle?.getAttribute('aria-expanded')==='false' && document.activeElement===toggle; }", timeout=3_000)
-                transfer_result = {"mixedPlates": total_text, "loadSelector": load_output, "rangeValue": load_value}
+                transfer_result = {"mixedPlates": total_text, "loadSelector": load_output, "rangeValue": load_value, "inlinePlatePieces": applied_labels}
             elif width == 320:
                 page.keyboard.press("Escape")
                 page.wait_for_function("() => { const dialog=document.querySelector('.platePicker'); const toggle=document.querySelector('.platePickerToggle'); return dialog && !dialog.open && getComputedStyle(dialog).display==='none' && toggle?.getAttribute('aria-expanded')==='false' && document.activeElement===toggle; }", timeout=3_000)

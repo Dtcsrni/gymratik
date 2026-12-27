@@ -816,6 +816,7 @@ SECTION_LOAD_REDESIGN = r'''<style data-enhancement="section-ledger-load-v2">
     const exerciseId = String(item.index + 1);
     const normalField = panel.querySelector('.performanceField:has(.performanceLoad)');
     if (normalField) normalField.classList.add('performanceNormalLoad');
+    if (normalField?.querySelector('.performanceNormalLast')) return;
     const normalLast = document.createElement('p');
     normalLast.className = 'performanceNormalLast';
     normalLast.setAttribute('aria-live','polite');
@@ -824,7 +825,7 @@ SECTION_LOAD_REDESIGN = r'''<style data-enhancement="section-ledger-load-v2">
     warmupLast.className = 'performanceWarmupLast';
     warmupLast.setAttribute('aria-live','polite');
     warmupLast.textContent = 'Última aproximación registrada: aún no hay carga.';
-    warmupLast.hidden = true;
+    warmupLast.hidden = false;
     normalField?.append(normalLast, warmupLast);
     const formatKg = (kg, unit, decimals = 1) => {
       const value = unit === 'lb' ? kg / 0.45359237 : kg;
@@ -841,7 +842,7 @@ SECTION_LOAD_REDESIGN = r'''<style data-enhancement="section-ledger-load-v2">
     const updateWarmupLast = () => {
       const kg = item.previousWarmupLoadKg;
       const hasLoad = kg !== null && kg !== undefined && Number.isFinite(Number(kg));
-      warmupLast.hidden = !item.performanceWarmupMode;
+      warmupLast.hidden = false;
       warmupLast.textContent = hasLoad
         ? `Última aproximación registrada: ${formatKg(Number(kg),item.performanceLoadUnit,2)}.`
         : 'Última aproximación registrada: aún no hay carga.';
@@ -1109,10 +1110,16 @@ def apply_interaction_redesign(source: str) -> str:
             flags=re.I | re.S,
         )
         source = source.replace('</body>', INTERACTION_REDESIGN + '\n</body>', 1)
-    if 'performancePanel.__routineItem = item;' not in source:
+    if 'const renderLastLoads = () =>' not in source:
         source = source.replace(
             'item.performancePanel = performancePanel;',
-            'item.performancePanel = performancePanel; performancePanel.__routineItem = item; performancePanel.__routineState = state; performancePanel.__persistRoutineState = save;',
+            '''item.performancePanel = performancePanel; performancePanel.__routineItem = item; performancePanel.__routineState = state; performancePanel.__persistRoutineState = save;
+    const lastNormalLoad = document.createElement('p'); lastNormalLoad.className = 'performanceNormalLast'; lastNormalLoad.setAttribute('aria-live','polite');
+    const lastWarmupLoad = document.createElement('p'); lastWarmupLoad.className = 'performanceWarmupLast'; lastWarmupLoad.setAttribute('aria-live','polite');
+    const renderLastLoads = () => { const unit = item.performanceLoadUnit === 'lb' ? 'lb' : 'kg'; const display = kg => { const value = unit === 'lb' ? Number(kg) / 0.45359237 : Number(kg); return `${Number(value.toFixed(2))} ${unit}`; }; const normal = Number(item.previousLoadKg); const warmup = Number(item.previousWarmupLoadKg); lastNormalLoad.textContent = Number.isFinite(normal) ? `Última serie normal registrada: ${display(normal)}.` : 'Última serie normal registrada: aún no hay carga.'; lastWarmupLoad.textContent = Number.isFinite(warmup) ? `Última aproximación registrada: ${display(warmup)}.` : 'Última aproximación registrada: aún no hay carga.'; };
+    const lastLoadField = loadLabel;
+    if (lastLoadField && !lastLoadField.querySelector('.performanceNormalLast')) lastLoadField.append(lastNormalLoad,lastWarmupLoad);
+    item.updateNormalLast = renderLastLoads; item.updateWarmupLast = renderLastLoads; item.performanceLoadUnitSelect?.addEventListener('change',renderLastLoads); renderLastLoads();''',
         )
     source = re.sub(
         r'(item\.performancePanel = performancePanel;)(?:\s*performancePanel\.__routineItem = item; performancePanel\.__routineState = state; performancePanel\.__persistRoutineState = save;)+',

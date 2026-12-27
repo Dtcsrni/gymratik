@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-24
+
+### Fixed
+
+- Cada ejercicio muestra la última carga de calentamiento y la última carga normal; las piezas elegidas en el selector de discos aparecen representadas debajo del selector de peso.
+
 ## [0.10.1] - 2026-12-24
 
 ### Fixed
