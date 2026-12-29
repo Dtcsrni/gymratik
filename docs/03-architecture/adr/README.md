@@ -1,16 +1,15 @@
 # Architecture Decision Records
 
 Estados documentales: `Proposed`, `Accepted`, `Superseded`, `Rejected`.
-`Accepted` en un ADR histórico no lo incorpora al alcance vigente. El producto
-activo es la PWA; ADR-013 a ADR-020 y ADR-026 describen decisiones directamente
-relacionadas con su estado actual. Las decisiones de Android, servidor,
-nutrición, IA e integraciones quedan diferidas.
+Los ADR 002 y 003 definen la base aprobada del cliente Android, cuyo alcance funcional
+se limita al port PWA del SRS y la matriz de migración. Servidor, nutrición, IA
+e integraciones quedan diferidos.
 
 | ADR | Decisión | Estado |
 |---|---|---|
 | [ADR-001](ADR-001-monorepo.md) | Monorepo | Accepted |
-| [ADR-002](ADR-002-native-android.md) | Android nativo | Diferido |
-| [ADR-003](ADR-003-local-first.md) | Local-first y Room | Diferido |
+| [ADR-002](ADR-002-native-android.md) | Android nativo y stack estable | Accepted |
+| [ADR-003](ADR-003-local-first.md) | Persistencia local, importación y respaldo cifrado Android | Accepted |
 | [ADR-004](ADR-004-transactional-outbox.md) | Outbox transaccional | Diferido |
 | [ADR-005](ADR-005-tezkatli-modular-monolith.md) | Monolito modular Tezkatli | Diferido |
 | [ADR-006](ADR-006-ai-drafts.md) | IA produce borradores | Diferido |

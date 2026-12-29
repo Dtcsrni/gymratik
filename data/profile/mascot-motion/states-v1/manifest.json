@@ -3,7 +3,8 @@
   "assetSet": "gymratik-status-mascots-states-v1",
   "sourceAtlases": {
     "male": "male-pose-atlas.png",
-    "female": "female-pose-atlas.png"
+    "female": "female-pose-atlas.png",
+    "neutral": "female and male state poses composed side by side"
   },
   "atlasLayout": {
     "columns": 3,
@@ -44,7 +45,16 @@
     "rest",
     "approval"
   ],
-  "variants": ["male", "female"],
-  "motion": "per-state CSS loops; paused while document is hidden and disabled for reduced-motion preference",
-  "sourcePromptSummary": "Two transparent 3x3 pose atlases generated with the approved Gymratik rat-mascot visual brief: Mexican rat mascots, correct clothing, female glasses and black hair, male green camouflage Cuban-style cap and closed beard/moustache; nine distinct generic workout/session poses."
+  "variants": ["male", "female", "neutral"],
+  "activitySequences": {
+    "sourcePattern": "../sources/activity-sequences/{activity}.png",
+    "columns": 3,
+    "rows": 2,
+    "authoredDrawingsPerActivity": 6,
+    "interpolatedFps": 50
+  },
+  "activityAssetPattern": "../{variant}-activity-{activity}-50fps.webp",
+  "fallbackPattern": "{variant}-{pose}.png",
+  "motion": "six authored full-body drawings per activity, interpolated into 50 fps loops for female, male, and paired neutral variants; PNG pose fallback is used with reduced motion or while the document is hidden",
+  "sourcePromptSummary": "Nine transparent six-drawing paired sprite sequences generated from the approved Gymratik rat-mascot visual brief. Each activity has a distinct full-body movement cycle; male, female and paired neutral variants are compiled from the same aligned frames."
 }

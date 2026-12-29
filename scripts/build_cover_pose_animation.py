@@ -1,4 +1,4 @@
-"""Build the slow 30-fps breathing loop and static cover poster from the seated mascots."""
+"""Build the slow 50-fps breathing loop and static cover poster from the seated mascots."""
 
 from __future__ import annotations
 
@@ -11,28 +11,28 @@ from webp_metadata import read_webp_frame_durations
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "branding" / "gymratik-cover-seated-v1-source.png"
-ANIMATION = ROOT / "assets" / "branding" / "gymratik-cover-seated-breath-30fps.webp"
+ANIMATION = ROOT / "assets" / "branding" / "gymratik-cover-seated-breath-50fps.webp"
 POSTER = ROOT / "assets" / "branding" / "gymratik-cover-seated-v1-poster.webp"
-FRAME_SIZE = (352, 314)
+FRAME_SIZE = (288, 258)
 POSTER_SIZE = (372, 332)
-FRAME_COUNT = 188
-FRAME_DURATION_MS = 33
+FRAME_COUNT = 310
+FRAME_DURATION_MS = 20
 ART_SCALE = 0.86
 MESH_STEP = 12
 SAFE_MARGIN = 14
 BREATH_CENTERS = ((125.0, 113.0), (232.0, 106.0))
 
 
-def prepare_canvas(source: Image.Image) -> Image.Image:
-    canvas = Image.new("RGBA", FRAME_SIZE, (0, 0, 0, 0))
-    target = (round(FRAME_SIZE[0] * ART_SCALE), round(FRAME_SIZE[1] * ART_SCALE))
+def prepare_canvas(source: Image.Image, canvas_size: tuple[int, int] = FRAME_SIZE) -> Image.Image:
+    canvas = Image.new("RGBA", canvas_size, (0, 0, 0, 0))
+    target = (round(canvas_size[0] * ART_SCALE), round(canvas_size[1] * ART_SCALE))
     scale = min(target[0] / source.width, target[1] / source.height)
     art_size = (round(source.width * scale), round(source.height * scale))
     art = source.convert("RGBA").resize(art_size, Image.Resampling.LANCZOS)
-    canvas.alpha_composite(art, ((FRAME_SIZE[0] - target[0]) // 2,
-                                 (FRAME_SIZE[1] - target[1]) // 2))
+    canvas.alpha_composite(art, ((canvas_size[0] - target[0]) // 2,
+                                 (canvas_size[1] - target[1]) // 2))
     bounds = canvas.getchannel("A").getbbox()
-    if bounds is None or min(bounds[0], bounds[1], FRAME_SIZE[0] - bounds[2], FRAME_SIZE[1] - bounds[3]) < SAFE_MARGIN:
+    if bounds is None or min(bounds[0], bounds[1], canvas_size[0] - bounds[2], canvas_size[1] - bounds[3]) < SAFE_MARGIN:
         raise ValueError(f"Las mascotas no mantienen margen seguro en el lienzo: {bounds}")
     return canvas
 
@@ -70,6 +70,7 @@ def main() -> None:
 
     with Image.open(SOURCE) as image:
         base = prepare_canvas(image)
+        poster = prepare_canvas(image, POSTER_SIZE)
     sequence = []
     for index in range(FRAME_COUNT):
         phase = index / (FRAME_COUNT - 1)
@@ -80,12 +81,11 @@ def main() -> None:
     ANIMATION.parent.mkdir(parents=True, exist_ok=True)
     sequence[0].save(ANIMATION, format="WEBP", save_all=True,
                      append_images=sequence[1:], duration=[FRAME_DURATION_MS] * len(sequence),
-                     loop=0, quality=46, alpha_quality=82, method=6, exact=True)
-    base.resize(POSTER_SIZE, Image.Resampling.LANCZOS).save(
-        POSTER, format="WEBP", quality=88, method=6, exact=True)
+                     loop=0, quality=20, alpha_quality=82, method=6, exact=True)
+    poster.save(POSTER, format="WEBP", quality=88, method=6, exact=True)
 
     with Image.open(ANIMATION) as encoded:
-        if encoded.n_frames < 180:
+        if encoded.n_frames < 300:
             raise RuntimeError(f"La secuencia tiene pocos cuadros: {encoded.n_frames}")
         encoded.seek(0)
         first = encoded.convert("RGBA")
@@ -105,7 +105,7 @@ def main() -> None:
                 for duration in durations
         ) or abs(cycle_ms - FRAME_COUNT * FRAME_DURATION_MS) > FRAME_DURATION_MS
                 or encoded.info.get("loop") != 0):
-            raise RuntimeError("La animación no conserva 30 fps efectivos y repetición continua")
+            raise RuntimeError("La animación no conserva 50 fps efectivos y repetición continua")
     if ANIMATION.stat().st_size >= 3_000_000:
         raise RuntimeError(f"La animación supera 3 MB: {ANIMATION.stat().st_size}")
     print(f"COVER_BREATHING_ANIMATION_OK frames={len(durations)} nominal_fps={round(len(durations) * 1000 / cycle_ms)} cycle_ms={cycle_ms} size={FRAME_SIZE}")

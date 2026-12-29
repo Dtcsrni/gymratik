@@ -1,12 +1,12 @@
-# Requisitos de software de Gymratik PWA
+# Requisitos de software de Gymratik: PWA y Android
 
 ## 1. Propósito y alcance
 
-Este SRS define el producto activo: una PWA instalable para consultar cuatro rutinas canónicas, registrar y revisar el progreso en el dispositivo, y preparar/actualizar recursos para uso sin conexión. `PWA` significa aplicación web progresiva: una aplicación web que puede instalarse desde un navegador y usar un Service Worker para recursos offline.
+Este SRS conserva los requisitos de Gymratik-Web/PWA y agrega el alcance aprobado para el cliente Android nativo. La PWA permite consultar cuatro rutinas canónicas, registrar y revisar progreso local, y usar recursos offline. `PWA` significa aplicación web progresiva: una aplicación web instalable desde un navegador. Android portará las funciones vigentes de la referencia PWA congelada, conservando sus reglas y datos mientras adopta pantallas y componentes nativos.
 
 El usuario es una sola persona. La PWA no tiene cuenta, backend ni sincronización de datos de usuario. Los datos de progreso permanecen en almacenamiento local del origen. El respaldo es manual mediante un archivo exportado e importado por el usuario.
 
-Quedan fuera del alcance vigente: nutrición y suplementos; administración o detección de gimnasios y equipos; IA; app Android nativa; Amazfit/Zepp, Health Connect y otras integraciones; cuentas, nube y sincronización entre dispositivos. Los identificadores heredados de esos temas se conservan como diferidos en [DEFERRED_SCOPE.md](DEFERRED_SCOPE.md); no son trabajo comprometido ni requisitos activos.
+Quedan fuera del alcance vigente de ambos clientes: nutrición y suplementos; administración o detección de gimnasios y equipos; IA; Amazfit/Zepp, Health Connect y otras integraciones; cuentas, nube y sincronización remota. Los identificadores heredados de esos temas se conservan como diferidos en [DEFERRED_SCOPE.md](DEFERRED_SCOPE.md); no son trabajo comprometido ni requisitos activos.
 
 ## 2. Convenciones
 
@@ -191,3 +191,53 @@ La rutina canónica no cambia automáticamente según el objetivo del perfil, el
 - Comportamiento del paquete offline en el dispositivo Android objetivo.
 - Tamaño de descarga real, distinto del tamaño de archivos del inventario.
 - Restauración manual desde un archivo v3 en el navegador objetivo.
+
+## 8. Requisitos del cliente Android nativo
+
+La primera migración se limita a los comportamientos que funcionan en Gymratik-Web 0.10.1 y se encuentran en `docs/05-quality/android-pwa-baseline.json`. No reinterpreta prescripción ni agrega funciones experimentales. Sus pruebas y estados de entrega se registran en [ANDROID_MIGRATION_MATRIX.md](../05-quality/ANDROID_MIGRATION_MATRIX.md).
+
+### 8.1 Funcionales
+
+- **FUN-AND-001 · P0:** Android deberá ofrecer las cuatro rutinas canónicas, con ejercicios, orden, prescripción, recursos, avisos y reglas equivalentes a la referencia congelada.
+  - Aceptación: comparación estructural detecta el mismo orden y contenido de los cuatro días; E2E recorre cada rutina y no usa una pantalla web como interfaz primaria.
+- **FUN-AND-002 · P0:** el usuario podrá seleccionar una rutina y comenzar una sesión local sin conectividad.
+  - Aceptación: el día y el orden seleccionados coinciden con la PWA y se puede continuar con la red desconectada.
+- **FUN-AND-003 · P0:** Android deberá conservar el flujo vigente de calentamiento, cardio, movilidad y transición a ejercicios, incluidas sus duraciones, controles y omisiones permitidas.
+  - Aceptación: pruebas de cada transición verifican estado persistido, límites temporales y que omitir no inventa trabajo completado.
+- **FUN-AND-004 · P0:** preparación y descanso deberán persistir el deadline de pared/monotónico necesario para reabrir la app y mostrar tiempo restante correcto.
+  - Aceptación: al pausar, reabrir o recrear proceso el tiempo no se reinicia; vencimientos y cambio de hora no producen duración negativa ni descanso duplicado.
+- **FUN-AND-005 · P0:** cada serie confirmada deberá guardarse automáticamente y de forma idempotente, incluyendo repeticiones/carga cuando existan.
+  - Aceptación: reintentar la misma confirmación no duplica series; una escritura fallida no muestra éxito y permite reintentar.
+- **FUN-AND-006 · P0:** los gestos de omisión conservarán los umbrales vigentes: 5 s para saltar descanso y 10 s para omitir ejercicio; soltar antes cancela.
+  - Aceptación: E2E verifica `umbral−1 ms`, umbral y cancelación por tacto/teclado; el gesto anuncia nombre y estado accesibles.
+- **FUN-AND-007 · P0:** al completar el último trabajo se cerrará la sesión automáticamente; un cierre anticipado podrá producir resumen parcial sin inventar series.
+  - Aceptación: completo/parcial guarda hora, estado, ejercicios omitidos y solo series confirmadas; reabrir historial no duplica sesiones.
+- **FUN-AND-008 · P0:** Android deberá conservar perfil local, historial, avance semanal y reglas actuales de rotación.
+  - Aceptación: reinicio de semana no borra capturas históricas; navegación/reinicio no altera la rutina siguiente ni elimina una sesión activa.
+- **FUN-AND-009 · P0:** entrenamiento, recursos requeridos e historial deberán funcionar offline y recuperarse al volver de segundo plano o muerte de proceso.
+  - Aceptación: el flujo completo de una sesión se ejecuta en modo avión; al volver no se pierde ni duplica el último estado confirmado.
+- **FUN-AND-010 · P0:** la persona podrá importar una exportación Gymratik-Web esquema 3 con vista previa y fusión controlada.
+  - Aceptación: datos nuevos se añaden, cambios Android se preservan, duplicados se deduplican y cada conflicto se muestra antes de resolver; inválidos no mutan datos.
+- **FUN-AND-011 · P0:** Android podrá exportar un respaldo cifrado que la persona restaure con la frase de paso que conserva.
+  - Aceptación: round-trip en instalación limpia conserva registros; frase errónea, archivo truncado o incompatible fallan sin alterar datos; se comunica que perder la frase impide recuperar.
+- **FUN-AND-012 · P1:** si el temporizador debe avisar con la app cerrada, Android solicitará acceso a alarmas exactas en contexto; la denegación no bloqueará entrenamiento ni persistencia.
+  - Aceptación: con acceso, se agenda aviso local y se reprograma el descanso activo tras reinicio; sin acceso, el estado se restaura al abrir y no se promete puntualidad de fondo.
+- **FUN-AND-013 · P0:** el arranque mostrará primero una pantalla de inicio nativa mientras inicializa datos locales; el uso offline no dependerá de buscar o descargar una versión remota.
+  - Aceptación: sin red abre la versión instalada; la portada no aparece antes de terminar la inicialización local ni espera una comprobación de actualización.
+
+### 8.2 No funcionales
+
+- **NFR-AND-001 · P0:** el diseño Android será nativo en Kotlin y Jetpack Compose, con separación de UI, dominio y datos dentro de `:app`; no usará WebView para los flujos principales.
+  - Aceptación: pantallas y navegación de sesión usan componentes Compose; contratos de dominio y persistencia son comprobables sin UI.
+- **NFR-AND-002 · P0:** Room almacenará rutinas/estado estructurado de sesión/historial; DataStore se limitará a preferencias pequeñas; no habrá cuenta, servidor ni sincronización remota en el piloto.
+  - Aceptación: una inspección del esquema confirma datos locales; la app opera íntegra sin credenciales, backend o cuota externa.
+- **NFR-AND-003 · P0:** la base de entrenamiento no se incluirá en Android Auto Backup; migraciones de esquema y de archivo deberán probar actualización y restauración.
+  - Aceptación: reglas de backup excluyen la base y archivos derivados; prueba desde esquema anterior y round-trip detecta pérdida/corrupción.
+- **NFR-AND-004 · P0:** la aplicación tendrá `minSdk 34` y validará emuladores API 34 y la versión estable Android más reciente, además del GT 6 físico para el piloto.
+  - Aceptación: build y E2E pasan en los dos emuladores; resultados físicos se informan aparte y no se infieren del emulador.
+- **NFR-AND-005 · P0:** los flujos, estados, errores y denegaciones relevantes tendrán pruebas automatizadas UI/E2E con verificación visual; cada requisito activo enlaza a evidencia.
+  - Aceptación: las cuatro rutinas recorren la ruta completa; captura inesperada falla; una referencia solo cambia con revisión registrada; un retry diagnóstico no convierte un fallo flaky en aprobado.
+- **NFR-AND-006 · P1:** objetivos iniciales de inicio: cold start TTFD P95 ≤ 2 s y warm/hot P95 ≤ 1 s en escenario reproducible; ≥95% frames ≤16.67 ms a 60 Hz y cero congelamientos >700 ms.
+  - Aceptación: mediciones reportan dispositivo, versión, calentamiento de caché, repeticiones y distribución; si el sistema impide medición estable se reporta sin proclamar cumplimiento.
+- **NFR-AND-007 · P0:** el sistema no eliminará datos por iniciar o actualizar, no guardará secretos en logs/fixtures y tratará archivos importados como entrada no confiable.
+  - Aceptación: validación por esquema y tamaño sucede antes de mutar; pruebas de archivo hostil, error transaccional y arranque conservan último estado válido.

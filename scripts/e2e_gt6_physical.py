@@ -538,7 +538,7 @@ def verify_visible_installed_mascot_motion(page, screenshot_dir: Path | None = N
           const probe = new Image();
           probe.id = 'gt6PhysicalGifProbe';
           probe.alt = '';
-          probe.src = location.origin + '/data/profile/mascot-motion/neutral-rest-25fps.gif';
+          probe.src = location.origin + '/data/profile/mascot-motion/neutral-rest-50fps.gif';
           Object.assign(probe.style, {
             position: 'fixed', left: '50%', top: '40%', transform: 'translate(-50%, -50%)',
             zIndex: '2147483647', width: '128px', height: '128px', objectFit: 'contain',
@@ -705,7 +705,7 @@ def verify_visible_installed_splash_motion(page, screenshot_dir: Path | None = N
             )
             return {"reducedMotion": True, "staticPosterHonored": True, "foregroundTimeline": foreground}
         page.wait_for_function(
-            "element => element.complete && element.naturalWidth === 352 && getComputedStyle(element).visibility === 'visible' && element.currentSrc.endsWith('gymratik-cover-seated-breath-30fps.webp')",
+            "element => element.complete && element.naturalWidth === 288 && getComputedStyle(element).visibility === 'visible' && element.currentSrc.endsWith('gymratik-cover-seated-breath-50fps.webp')",
             arg=splash_image.element_handle(),
         )
         first = splash_image.screenshot()

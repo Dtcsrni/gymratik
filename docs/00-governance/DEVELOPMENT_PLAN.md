@@ -38,6 +38,12 @@ Iteraciones pequeñas sobre una PWA estática/local. Cada cambio debe tener crit
 
 Nutrición, suplementos, gimnasio/equipo, IA, Android nativo, integraciones, backend y sincronización multi-dispositivo están diferidos. No se crean hitos, dependencias ni estimaciones para esas áreas dentro del plan de la PWA.
 
+El plan PWA de arriba se mantiene para Gymratik-Web. El trabajo Android tiene
+plan, requisitos y gates propios en [SRS](../01-requirements/SRS.md),
+[matriz de migración](../05-quality/ANDROID_MIGRATION_MATRIX.md) y
+[estrategia de pruebas](../05-quality/ANDROID_TEST_STRATEGY.md); el texto
+histórico de “fuera del plan” no aplaza ese nuevo alcance aprobado.
+
 ## Gestión
 
 - Backlog por comportamiento observable de la PWA.

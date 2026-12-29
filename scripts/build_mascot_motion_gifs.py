@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compila las hojas de cuadros Gymratik en GIFs pequeños y accesibles."""
+"""Compila loops GIF generales y secuencias WebP animadas por actividad."""
 
 from __future__ import annotations
 
@@ -15,14 +15,27 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_DIR = ROOT / "data" / "profile" / "mascot-motion"
 SOURCE_DIR = ASSET_DIR / "sources"
+ACTIVITY_SEQUENCE_DIR = SOURCE_DIR / "activity-sequences"
 OUTPUT_SIZE = 128
-FPS = 25
-FRAME_MS = 40
+FPS = 50
+FRAME_MS = 20
 GRID_COLUMNS = 4
 GRID_ROWS = 3
-INTERPOLATION_STEPS = 3
+INTERPOLATION_STEPS = 6
 VARIANTS = ("female", "male", "neutral")
 STATES = ("exercise", "rest")
+ACTIVITY_POSES = {
+    "start": "idle",
+    "ready": "ready",
+    "preparing": "preparing",
+    "approximation": "warmup",
+    "strength": "strength",
+    "cardio": "cardio",
+    "mobility": "mobility",
+    "rest": "rest",
+    "celebration": "approval",
+}
+ACTIVITY_TRANSITION_STEPS = 10
 
 
 def crop_frames(sheet_path: Path) -> list[Image.Image]:
@@ -47,7 +60,7 @@ def crop_frames(sheet_path: Path) -> list[Image.Image]:
     return frames
 
 
-def _flow_intermediates(first: Image.Image, second: Image.Image) -> list[Image.Image]:
+def _flow_intermediates(first: Image.Image, second: Image.Image, steps: int = INTERPOLATION_STEPS) -> list[Image.Image]:
     a = np.asarray(first.convert("RGBA"), dtype=np.float32) / 255.0
     b = np.asarray(second.convert("RGBA"), dtype=np.float32) / 255.0
     background = np.array([12.0, 34.0, 49.0], dtype=np.float32)
@@ -63,8 +76,8 @@ def _flow_intermediates(first: Image.Image, second: Image.Image) -> list[Image.I
     height, width = gray_a.shape
     grid_x, grid_y = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
     intermediates = []
-    for step in range(1, INTERPOLATION_STEPS):
-        amount = step / INTERPOLATION_STEPS
+    for step in range(1, steps):
+        amount = step / steps
         map_a = np.stack((grid_x - flow_ab[:, :, 0] * amount, grid_y - flow_ab[:, :, 1] * amount), axis=-1)
         map_b = np.stack((grid_x - flow_ba[:, :, 0] * (1 - amount), grid_y - flow_ba[:, :, 1] * (1 - amount)), axis=-1)
         warped_a = cv2.remap(a, map_a, None, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
@@ -118,7 +131,7 @@ def build_one(variant: str, state: str) -> dict[str, object]:
         raise FileNotFoundError(f"Falta la hoja de cuadros: {source_path}")
     keyframes = crop_frames(source_path)
     animated = quantize_frames(smooth_loop(keyframes))
-    gif_path = ASSET_DIR / f"{variant}-{state}-25fps.gif"
+    gif_path = ASSET_DIR / f"{variant}-{state}-50fps.gif"
     animated[0].save(
         gif_path,
         format="GIF",
@@ -148,20 +161,202 @@ def build_one(variant: str, state: str) -> dict[str, object]:
     }
 
 
+def neutral_activity_pose(pose: str) -> Image.Image:
+    """Pair the matching female and male activity poses without distorting them."""
+    canvas = Image.new("RGBA", (OUTPUT_SIZE, OUTPUT_SIZE), (0, 0, 0, 0))
+    target_height = 112
+    for variant, x in (("female", 3), ("male", 65)):
+        path = ASSET_DIR / "states-v1" / f"{variant}-{pose}.png"
+        if not path.is_file():
+            raise FileNotFoundError(f"Falta la pose de actividad: {path}")
+        with Image.open(path) as source:
+            character = source.convert("RGBA")
+        bounds = character.getchannel("A").getbbox()
+        if not bounds:
+            raise ValueError(f"Pose de mascota vacía: {path}")
+        character = character.crop(bounds)
+        character.thumbnail((60, target_height), Image.Resampling.LANCZOS)
+        canvas.alpha_composite(character, (x + (60 - character.width) // 2, OUTPUT_SIZE - character.height - 4))
+    return canvas
+
+
+def crop_activity_sheet(path: Path) -> list[Image.Image]:
+    """Read six authored animation drawings from a 3x2 sprite sheet."""
+    with Image.open(path) as source:
+        sheet = source.convert("RGBA")
+    width, height = sheet.size
+    if width % 3 or height % 2 or width // 3 != height // 2:
+        raise ValueError(f"La secuencia debe ser una cuadrícula 3x2 de celdas cuadradas: {path}")
+    cell_width, cell_height = width // 3, height // 2
+    return [
+        sheet.crop((column * cell_width, row * cell_height, (column + 1) * cell_width, (row + 1) * cell_height))
+        for row in range(2)
+        for column in range(3)
+    ]
+
+
+def _remove_generated_checkerboard(frame: Image.Image) -> Image.Image:
+    """Remove only edge-connected neutral checker pixels from imperfect alpha exports."""
+    rgba = np.asarray(frame.convert("RGBA")).copy()
+    alpha = rgba[:, :, 3]
+    rgb = rgba[:, :, :3].astype(np.int16)
+    neutral = (rgb.max(axis=2) - rgb.min(axis=2) < 28) & (rgb.mean(axis=2) > 145)
+    height, width = neutral.shape
+    reachable = np.zeros((height, width), dtype=bool)
+    # Flood-fill the neutral background from each edge; isolated whites inside
+    # shoes, towels and highlights stay intact because they do not touch a cell edge.
+    for y, x in [(0, 0), (0, width - 1), (height - 1, 0), (height - 1, width - 1)]:
+        if not neutral[y, x]:
+            continue
+        mask = np.zeros((height + 2, width + 2), dtype=np.uint8)
+        flood = neutral.astype(np.uint8)
+        cv2.floodFill(flood, mask, (x, y), 2, loDiff=0, upDiff=0, flags=4)
+        reachable |= flood == 2
+    if reachable.any():
+        alpha[reachable] = 0
+    alpha[alpha < 16] = 0
+    rgba[:, :, 3] = alpha
+    return Image.fromarray(rgba, "RGBA")
+
+
+def split_activity_keyframes(sheet: list[Image.Image], variant: str) -> list[Image.Image]:
+    """Extract one mascot consistently from each authored paired frame."""
+    half_width = sheet[0].width // 2
+    offset = 0 if variant == "female" else half_width
+    character_cells = [
+        _remove_generated_checkerboard(cell.crop((offset, 0, offset + half_width, cell.height)))
+        for cell in sheet
+    ]
+    boxes = [
+        frame.getchannel("A").point(lambda value: 255 if value > 24 else 0).getbbox()
+        for frame in character_cells
+    ]
+    if any(box is None for box in boxes):
+        raise ValueError(f"La secuencia no contiene seis poses visibles para {variant}")
+    left = min(box[0] for box in boxes if box)
+    top = min(box[1] for box in boxes if box)
+    right = max(box[2] for box in boxes if box)
+    bottom = max(box[3] for box in boxes if box)
+    common = (left, top, right, bottom)
+    target_box = (60, 116) if variant == "neutral" else (116, 120)
+    scale = min(target_box[0] / (right - left), target_box[1] / (bottom - top))
+    fitted = []
+    for frame in character_cells:
+        crop = frame.crop(common)
+        size = (max(1, round(crop.width * scale)), max(1, round(crop.height * scale)))
+        character = crop.resize(size, Image.Resampling.LANCZOS)
+        canvas = Image.new("RGBA", (OUTPUT_SIZE, OUTPUT_SIZE), (0, 0, 0, 0))
+        x = (OUTPUT_SIZE - character.width) // 2
+        y = OUTPUT_SIZE - character.height - 2
+        canvas.alpha_composite(character, (x, y))
+        fitted.append(canvas)
+    return fitted
+
+
+def pair_activity_keyframes(female: list[Image.Image], male: list[Image.Image]) -> list[Image.Image]:
+    def union_bounds(frames: list[Image.Image]) -> tuple[int, int, int, int]:
+        boxes = [frame.getchannel("A").point(lambda value: 255 if value > 24 else 0).getbbox() for frame in frames]
+        valid = [box for box in boxes if box]
+        return min(box[0] for box in valid), min(box[1] for box in valid), max(box[2] for box in valid), max(box[3] for box in valid)
+
+    female_bounds, male_bounds = union_bounds(female), union_bounds(male)
+
+    def fit(frame: Image.Image, bounds: tuple[int, int, int, int], x: int) -> tuple[Image.Image, tuple[int, int]]:
+        crop = frame.crop(bounds)
+        scale = min(58 / crop.width, 116 / crop.height)
+        size = (max(1, round(crop.width * scale)), max(1, round(crop.height * scale)))
+        return crop.resize(size, Image.Resampling.LANCZOS), (x + (60 - size[0]) // 2, OUTPUT_SIZE - size[1] - 2)
+
+    paired = []
+    for female_frame, male_frame in zip(female, male, strict=True):
+        canvas = Image.new("RGBA", (OUTPUT_SIZE, OUTPUT_SIZE), (0, 0, 0, 0))
+        female_character, female_position = fit(female_frame, female_bounds, 3)
+        male_character, male_position = fit(male_frame, male_bounds, 65)
+        canvas.alpha_composite(female_character, female_position)
+        canvas.alpha_composite(male_character, male_position)
+        paired.append(canvas)
+    return paired
+
+
+def activity_motion_frames(keyframes: list[Image.Image]) -> list[Image.Image]:
+    """Interpolate a six-drawing character sequence into a 50 fps seamless loop."""
+    if len(keyframes) != 6:
+        raise ValueError(f"Se requieren seis poses originales por actividad, se recibieron {len(keyframes)}")
+    frames: list[Image.Image] = []
+    for index, frame in enumerate(keyframes):
+        next_frame = keyframes[(index + 1) % len(keyframes)]
+        frames.append(frame)
+        frames.extend(_flow_intermediates(frame, next_frame, ACTIVITY_TRANSITION_STEPS))
+    if len(frames) != 60:
+        raise AssertionError(f"El ciclo debe conservar 60 cuadros a 50 fps: {len(frames)}")
+    return frames
+
+
+def build_activity_one(variant: str, activity: str, pose: str) -> dict[str, object]:
+    source_sheet = ACTIVITY_SEQUENCE_DIR / f"{activity}.png"
+    if not source_sheet.is_file():
+        raise FileNotFoundError(f"Falta la secuencia de poses dibujadas: {source_sheet}")
+    sheet_frames = crop_activity_sheet(source_sheet)
+    if variant == "neutral":
+        keyframes = pair_activity_keyframes(split_activity_keyframes(sheet_frames, "female"), split_activity_keyframes(sheet_frames, "male"))
+    else:
+        keyframes = split_activity_keyframes(sheet_frames, variant)
+    frames = [frame.convert("RGBA") for frame in quantize_frames(activity_motion_frames(keyframes), dither=Image.Dither.NONE)]
+    webp_path = ASSET_DIR / f"{variant}-activity-{activity}-50fps.webp"
+    frames[0].save(
+        webp_path,
+        format="WEBP",
+        save_all=True,
+        append_images=frames[1:],
+        duration=FRAME_MS,
+        loop=0,
+        quality=90,
+        method=2,
+        lossless=False,
+    )
+    return {
+        "variant": variant,
+        "activity": activity,
+        "pose": pose,
+        "webp": webp_path.relative_to(ROOT).as_posix(),
+        "format": "animated-webp",
+        "sourceSheet": source_sheet.relative_to(ROOT).as_posix(),
+        "sourceDrawings": 6,
+        "width": OUTPUT_SIZE,
+        "height": OUTPUT_SIZE,
+        "fps": FPS,
+        "frames": len(frames),
+        "frameDurationMs": FRAME_MS,
+        "webpBytes": webp_path.stat().st_size,
+        "quality": 90,
+        "method": 2,
+        "sha256": hashlib.sha256(webp_path.read_bytes()).hexdigest(),
+        "source": source_sheet.relative_to(ROOT).as_posix(),
+    }
+
+
 def main() -> None:
     ASSET_DIR.mkdir(parents=True, exist_ok=True)
     records = [build_one(variant, state) for variant in VARIANTS for state in STATES]
+    activity_records = [
+        build_activity_one(variant, activity, pose)
+        for variant in VARIANTS
+        for activity, pose in ACTIVITY_POSES.items()
+    ]
     manifest = {
         "schemaVersion": 1,
-        "description": "Mascotas Gymratik locales: GIF para fuerza y descanso; cardio/movilidad usan WebP con cadencia CSS específica; se usan WebP estáticos con movimiento reducido o pestaña oculta.",
+        "description": "Mascotas Gymratik locales: seis loops generales y 27 animaciones por actividad, cada una interpolada desde seis dibujos secuenciales a 50 fps; los PNG de pose son fallback con movimiento reducido o pestaña oculta.",
         "defaultVariant": "neutral",
         "minimumFps": FPS,
         "records": records,
+        "activityRecords": activity_records,
+        "activityToPose": ACTIVITY_POSES,
     }
     manifest_path = ASSET_DIR / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     total_bytes = sum(int(record["gifBytes"]) for record in records)
-    print(f"MASCOT_MOTION_OK variants={len(VARIANTS)} states={len(STATES)} fps={FPS} gifs={len(records)} total_bytes={total_bytes}")
+    total_activity_bytes = sum(int(record["webpBytes"]) for record in activity_records)
+    print(f"MASCOT_MOTION_OK variants={len(VARIANTS)} base_states={len(STATES)} activities={len(ACTIVITY_POSES)} fps={FPS} base_gifs={len(records)} activity_webp={len(activity_records)} total_bytes={total_bytes + total_activity_bytes}")
 
 
 if __name__ == "__main__":

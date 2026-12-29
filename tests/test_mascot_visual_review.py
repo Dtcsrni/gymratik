@@ -22,7 +22,8 @@ class MascotVisualReviewTests(unittest.TestCase):
         states = manifest["states"]
         self.assertEqual(len(states), 9)
         self.assertEqual(manifest["atlasLayout"]["outputSize"], [128, 128])
-        for variant in ("male", "female"):
+        self.assertEqual(set(manifest["variants"]), {"male", "female", "neutral"})
+        for variant in manifest["variants"]:
             for state in states:
                 path = root / f"{variant}-{state}.png"
                 with self.subTest(variant=variant, state=state):

@@ -74,6 +74,26 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-002 | RISK-004 | SDD-004 | TST-PWA-026 | Partial |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004 | ADR-015 | TST-PWA-028 | Partial |
+| FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |
+| FUN-AND-002 | RISK-004 | ADR-002 | TST-AND-002 | not-run |
+| FUN-AND-003 | RISK-004 | ADR-002 | TST-AND-003 | not-run |
+| FUN-AND-004 | RISK-004, RISK-014 | ADR-003 | TST-AND-004 | not-run |
+| FUN-AND-005 | RISK-004, RISK-014 | ADR-003 | TST-AND-005 | not-run |
+| FUN-AND-006 | RISK-004 | ADR-002 | TST-AND-006 | not-run |
+| FUN-AND-007 | RISK-004, RISK-014 | ADR-003 | TST-AND-007 | not-run |
+| FUN-AND-008 | RISK-004, RISK-014 | ADR-003 | TST-AND-008 | not-run |
+| FUN-AND-009 | RISK-004, RISK-014 | ADR-003 | TST-AND-009 | not-run |
+| FUN-AND-010 | RISK-014 | ADR-003 | TST-AND-010 | not-run |
+| FUN-AND-011 | RISK-014 | ADR-003 | TST-AND-011 | not-run |
+| FUN-AND-012 | RISK-004 | ADR-002 | TST-AND-012 | not-run |
+| FUN-AND-013 | RISK-011 | ADR-002 | TST-AND-013 | not-run |
+| NFR-AND-001 | RISK-011 | ADR-002 | TST-AND-014 | not-run |
+| NFR-AND-002 | RISK-014 | ADR-003 | TST-AND-015 | not-run |
+| NFR-AND-003 | RISK-014 | ADR-003 | TST-AND-016 | not-run |
+| NFR-AND-004 | RISK-011 | ADR-002 | TST-AND-017 | not-run |
+| NFR-AND-005 | RISK-004, RISK-011 | ADR-002 | TST-AND-018 | not-run |
+| NFR-AND-006 | RISK-004 | ADR-002 | TST-AND-019 | not-run |
+| NFR-AND-007 | RISK-003, RISK-014 | ADR-003 | TST-AND-020 | not-run |
 
 ## Diseños y pruebas activos
 
@@ -83,5 +103,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | SDD-003 · Medios y procedencia | Recursos visuales locales de rutinas | [TDD-004](../05-quality/TDD-004-medios-formato-y-correspondencia.md), [evidencia visual](../05-quality/evidence/pwa-exercise-verification-2026-10-09.md) | PWA runtime verified; provenance pending |
 | [SDD-004](../03-architecture/SDD-004-generacion-validacion-publicacion-pwa.md) · PWA local/offline | FUN-PWA-*, FUN-PRO-*, FUN-TRN-010..014 y NFR activos | [TDD-005](../05-quality/TDD-005-pwa-perfil-e2e.md) | In progress |
 | [SDD-005](../03-architecture/SDD-005-pwa-semver-release-policy.md) · versión y changelog SemVer | NFR-REL-003 | [TDD-005](../05-quality/TDD-005-pwa-perfil-e2e.md), `scripts/validate_semver_policy.py` | Implemented; CI validation pending |
+| [ADR-002](../03-architecture/adr/ADR-002-native-android.md) · cliente Android nativo | FUN-AND-001..013, NFR-AND-001, NFR-AND-004..006 | [ANDROID_MIGRATION_MATRIX.md](../05-quality/ANDROID_MIGRATION_MATRIX.md) | Architecture accepted; implementation not-run |
+| [ADR-003](../03-architecture/adr/ADR-003-local-first.md) · datos Android locales | FUN-AND-004..011, NFR-AND-002..003, NFR-AND-007 | [ANDROID_MIGRATION_MATRIX.md](../05-quality/ANDROID_MIGRATION_MATRIX.md) | Architecture accepted; implementation not-run |
 
-Los diseños Android, sincronización de backend, nutrición/IA e integraciones permanecen diferidos; consulta [DEFERRED_SCOPE.md](../01-requirements/DEFERRED_SCOPE.md). Los ADR históricos se conservan como decisiones previas, no amplían el alcance activo.
+El port de funciones PWA a Android ya está activo según `FUN-AND-*` y `NFR-AND-*`; el backend remoto, nutrición/IA e integraciones permanecen diferidos. Los ADR históricos conservan decisiones anteriores y no amplían por sí solos el alcance.

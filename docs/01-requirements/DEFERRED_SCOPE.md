@@ -1,6 +1,6 @@
 # Identificadores heredados fuera del alcance activo
 
-Este registro conserva referencias encontradas en documentos históricos, ADR y notas de diseño. Los elementos aquí listados están **diferidos**, no son requisitos del SRS vigente, no forman parte del backlog de la PWA y no autorizan implementación. Si se retoman, requieren una decisión de alcance y requisitos nuevos o reactivados con criterios verificables.
+Este registro conserva referencias encontradas en documentos históricos, ADR y notas de diseño. El port Android local de funciones Gymratik-Web/PWA 0.10.1 está activo mediante `FUN-AND-*` y `NFR-AND-*` del SRS; las referencias Android genéricas y temas no incluidos en ese port siguen **diferidos** y no autorizan implementación. Lo diferido no forma parte del backlog PWA ni Android. Si se retoma, requiere una decisión de alcance y requisitos nuevos o reactivados con criterios verificables.
 
 ## Investigaciones heredadas
 

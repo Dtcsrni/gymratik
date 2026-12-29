@@ -264,13 +264,15 @@
         "cadena posterior",
         "bisagra de cadera"
       ],
-      "source_repo": "Bryl Lim · Workout Guide",
+      "source_repo": "Render local Gymratik; referencias estáticas de Bryl Lim · Workout Guide",
       "source_commit": "",
       "source_url": "https://bryllim.github.io/workout-guide/exercises/smith-machine-romanian-deadlift/",
-      "license": "CC BY-SA 4.0",
-      "attribution": "Ilustración de Bryl Lim; animación compuesta por Gymratik a partir de sus tres poses.",
+      "license": "Véase animation_license y el aviso de atribución del arte de ejercicios.",
+      "attribution": "Render local de Gymratik; las referencias estáticas son de Bryl Lim. Las superficies musculares derivan de Écorché.",
+      "animation_license": "CC BY-SA 4.0 para las superficies musculares Écorché derivadas; los demás componentes conservan sus licencias de origen documentadas.",
       "published": {
         "animation": "data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/smith-rdl-v2.svg",
+        "candidate_animation": "data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/smith-rdl-3d-v2-50fps.gif",
         "thumbnail": "data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift/frame-3.svg",
         "start": "data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift/frame-3.svg",
         "final": "data/rutinas_autocontenidas/evidencia/workout-guide/smith-machine-romanian-deadlift/frame-2.svg",
@@ -278,6 +280,7 @@
       },
       "sha256": {
         "published_animation": "5478181285749703f00104492a72b5fe736aa77cf4ef0664a8ce1310cda213d0",
+        "candidate_animation": "c5750667e740c55beaefc2d5037133023ce3f51be007264369e5e37525759c50",
         "thumbnail": "d0233f35280c5d292fb56aa7e2b121f1ec7ad210900f0d9dfeedc510f11815d8",
         "start": "d0233f35280c5d292fb56aa7e2b121f1ec7ad210900f0d9dfeedc510f11815d8",
         "final": "63f5c086e5936be8e20f48c1f246a70bfd096ad6ecbd48fbecd729e3949f82bb",
@@ -291,10 +294,34 @@
         "width": 512,
         "height": 512,
         "poses": 3,
-        "cycle_duration_ms": 2400
+        "motion": "CSS keyframes"
       },
-      "visual_review": "SOURCE_POSES_VISUALLY_REVIEWED; LOCAL_APP_RENDER_PENDING",
-      "rights_status": "CC_BY_SA_4.0_DERIVATIVE",
+      "candidate_animation": {
+        "format": "gif",
+        "width": 540,
+        "height": 360,
+        "frames": 289,
+        "fps": 50,
+        "duration_ms": 5760,
+        "palette_colors": 128,
+        "active": false
+      },
+      "candidate_render_provenance": {
+        "status": "INACTIVE_CANDIDATE; rendered replay of saved forward-dynamic qpos; no physics rerun",
+        "engine": "MuJoCo 4.0.1",
+        "source_model_sha256": "605dfcd8c62e6289b70b6b48640bed73d0c875652a7b7a5520118554b4f5be14",
+        "source_trace_sha256": "70bdcfc85fbf0fc17110eadb2b74beb2319b0bcbaaf2ee312520f55aa3727f34",
+        "source_sample_rate_hz": 100.0,
+        "source_pose_count": 576,
+        "candidate_review": "prototypes/smith-rdl/artifacts/v12-p80-rail12-preserved-repro-v1/animation-reference-50fps-v1-azimuth315/animation-review.json",
+        "limitations": [
+          "The GIF replays saved qpos states and does not integrate new dynamics between them.",
+          "The skin and regional muscle highlights are visual only and do not collide or estimate muscle activation/force.",
+          "The technique view improves silhouette visibility but does not establish biomechanical validity or replace human-motion validation."
+        ]
+      },
+      "visual_review": "INACTIVE_CANDIDATE; prior visual review is qualitative only; not biomechanically validated",
+      "rights_status": "MIXED_SOURCE_LICENSES_DOCUMENTED",
       "equipment_identity_status": "GENERIC_SMITH_MACHINE_PATTERN"
     }
   ]

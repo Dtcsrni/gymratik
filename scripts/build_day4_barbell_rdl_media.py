@@ -180,7 +180,7 @@ def build_smith() -> dict[str, object]:
             f'<g class="pose {class_name}" opacity="0" fill="#f4fbff" fill-rule="{fill_rule}">'
             f'<path d="{path.attrib["d"]}"/></g>'
         )
-    motion = GIFS / "smith-rdl-v2.svg"
+    legacy_motion = GIFS / "smith-rdl-v2.svg"
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
 <title id="title">Peso muerto rumano en máquina Smith</title>
 <desc id="description">Secuencia de tres posiciones: de pie, bisagra intermedia y descenso controlado con barra guiada.</desc>
@@ -198,7 +198,15 @@ def build_smith() -> dict[str, object]:
 {"".join(pose_groups)}
 </svg>
 '''
-    motion.write_text(svg, encoding="utf-8", newline="\n")
+    legacy_motion.write_text(svg, encoding="utf-8", newline="\n")
+    motion = GIFS / "smith-rdl-3d-v2-50fps.gif"
+    if not motion.is_file():
+        raise FileNotFoundError(f"Falta el render 3D que usa la rutina: {motion}")
+    render_review_path = ROOT / "prototypes/smith-rdl/artifacts/v12-p80-rail12-preserved-repro-v1/animation-reference-50fps-v1-azimuth315/animation-review.json"
+    render_review = json.loads(render_review_path.read_text(encoding="utf-8"))
+    reviewed_gif = render_review_path.parent / str(render_review.get("gif", ""))
+    if not reviewed_gif.is_file() or sha256(reviewed_gif) != sha256(motion):
+        raise ValueError("El GIF candidato Smith no coincide con el render revisado a 50 fps.")
     start = frame_paths[3]
     final = frame_paths[2]
     reference = frame_paths[3]
@@ -207,20 +215,35 @@ def build_smith() -> dict[str, object]:
         "repo_id": "smith-rdl-v2", "title_es": "Peso muerto rumano en Smith",
         "target": "glúteos e isquiosurales", "body_part": "upper legs",
         "secondary": ["cadena posterior", "bisagra de cadera"],
-        "source_repo": "Bryl Lim · Workout Guide", "source_commit": "",
+        "source_repo": "Render local Gymratik; referencias estáticas de Bryl Lim · Workout Guide", "source_commit": "",
         "source_url": "https://bryllim.github.io/workout-guide/exercises/smith-machine-romanian-deadlift/",
-        "license": "CC BY-SA 4.0", "attribution": "Ilustración de Bryl Lim; animación compuesta por Gymratik a partir de sus tres poses.",
-        "published": {"animation": str(motion.relative_to(ROOT)).replace("\\", "/"),
+        "license": "Véase animation_license y el aviso de atribución del arte de ejercicios.",
+        "attribution": "Render local de Gymratik; las referencias estáticas son de Bryl Lim. Las superficies musculares derivan de Écorché.",
+        "animation_license": "CC BY-SA 4.0 para las superficies musculares Écorché derivadas; los demás componentes conservan sus licencias de origen documentadas.",
+        "published": {"animation": str(legacy_motion.relative_to(ROOT)).replace("\\", "/"),
+                      "candidate_animation": str(motion.relative_to(ROOT)).replace("\\", "/"),
                       "thumbnail": str(reference.relative_to(ROOT)).replace("\\", "/"),
                       "start": str(start.relative_to(ROOT)).replace("\\", "/"),
                       "final": str(final.relative_to(ROOT)).replace("\\", "/"),
                       "machine_reference": str(reference.relative_to(ROOT)).replace("\\", "/")},
-        "sha256": {"published_animation": sha256(motion), "thumbnail": sha256(reference),
+        "sha256": {"published_animation": sha256(legacy_motion), "candidate_animation": sha256(motion), "thumbnail": sha256(reference),
                    "start": sha256(start), "final": sha256(final), "machine_reference": sha256(reference),
                    **frame_hashes},
-        "animation": {"format": "svg", "width": 512, "height": 512, "poses": 3, "cycle_duration_ms": 2400},
-        "visual_review": "SOURCE_POSES_VISUALLY_REVIEWED; LOCAL_APP_RENDER_PENDING",
-        "rights_status": "CC_BY_SA_4.0_DERIVATIVE", "equipment_identity_status": "GENERIC_SMITH_MACHINE_PATTERN"}
+        "animation": {"format": "svg", "width": 512, "height": 512, "poses": 3, "motion": "CSS keyframes"},
+        "candidate_animation": {"format": "gif", "width": 540, "height": 360, "frames": render_review["rendered_frame_count"], "fps": render_review["output_fps"], "duration_ms": render_review["gif_duration_ms"], "palette_colors": render_review["gif_palette_colors"], "active": False},
+        "candidate_render_provenance": {
+            "status": "INACTIVE_CANDIDATE; " + render_review["status"],
+            "engine": render_review["engine"],
+            "source_model_sha256": render_review["model_sha256"],
+            "source_trace_sha256": render_review["trace_sha256"],
+            "source_sample_rate_hz": render_review["source_sample_rate_hz"],
+            "source_pose_count": render_review["source_pose_count"],
+            "candidate_review": str(render_review_path.relative_to(ROOT)).replace("\\", "/"),
+            "limitations": render_review["limitations"]
+        },
+        "visual_review": "INACTIVE_CANDIDATE; prior visual review is qualitative only; not biomechanically validated",
+        "rights_status": "MIXED_SOURCE_LICENSES_DOCUMENTED",
+        "equipment_identity_status": "GENERIC_SMITH_MACHINE_PATTERN"}
 
 
 def main() -> None:
@@ -234,7 +257,7 @@ def main() -> None:
     manifest["entries"].extend([entry, smith_entry])
     manifest["equipment_note"] = "La rutina v2 prioriza máquinas; la bisagra de cadera se hace en Smith. La carga efectiva depende del contrapeso del modelo instalado y no se infiere de esta guía genérica."
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"RDL_MEDIA_OK free_bar_frames={entry['gif']['frames']} smith_poses={smith_entry['animation']['poses']} output={smith_entry['published']['animation']}")
+    print(f"RDL_MEDIA_OK free_bar_frames={entry['gif']['frames']} smith_animation={smith_entry['animation']['format']} smith_frames={smith_entry['animation'].get('frames', smith_entry['animation'].get('poses', 0))} output={smith_entry['published']['animation']}")
 
 
 if __name__ == "__main__":

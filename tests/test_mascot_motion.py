@@ -6,6 +6,8 @@ import struct
 import unittest
 from pathlib import Path
 
+from PIL import Image, ImageChops
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data" / "profile" / "mascot-motion" / "manifest.json"
@@ -54,11 +56,31 @@ def _gif_frames_and_delays(data: bytes) -> tuple[int, list[int]]:
     return len(delays), delays
 
 
+def _webp_frames_and_durations(data: bytes) -> tuple[int, list[int]]:
+    if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        raise ValueError("cabecera WebP inválida")
+    offset = 12
+    durations: list[int] = []
+    while offset + 8 <= len(data):
+        chunk_type = data[offset:offset + 4]
+        chunk_size = struct.unpack_from("<I", data, offset + 4)[0]
+        payload_start = offset + 8
+        payload_end = payload_start + chunk_size
+        if payload_end > len(data):
+            raise ValueError("chunk WebP truncado")
+        if chunk_type == b"ANMF":
+            if chunk_size < 16:
+                raise ValueError("cuadro animado WebP demasiado corto")
+            durations.append(int.from_bytes(data[payload_start + 12:payload_start + 15], "little"))
+        offset = payload_end + (chunk_size & 1)
+    return len(durations), durations
+
+
 class MascotMotionAssetTests(unittest.TestCase):
     def test_motion_files_match_manifest_dimensions_hash_and_frame_rate(self) -> None:
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         records = manifest["records"]
-        self.assertEqual(manifest["minimumFps"], 25)
+        self.assertEqual(manifest["minimumFps"], 50)
         self.assertEqual(len(records), 6)
         self.assertEqual({item["variant"] for item in records}, {"female", "male", "neutral"})
         self.assertEqual({item["state"] for item in records}, {"exercise", "rest"})
@@ -79,8 +101,56 @@ class MascotMotionAssetTests(unittest.TestCase):
                 frames, delays_cs = _gif_frames_and_delays(gif)
                 self.assertEqual(frames, record["frames"])
                 self.assertEqual(len(delays_cs), frames)
-                self.assertTrue(all(delay_cs == 4 for delay_cs in delays_cs))
-                self.assertEqual(record["frameDurationMs"], 40)
+                self.assertTrue(all(delay_cs == 2 for delay_cs in delays_cs))
+                self.assertEqual(record["fps"], 50)
+                self.assertEqual(record["frameDurationMs"], 20)
+                self.assertEqual(record["frames"], 132)
+
+    def test_every_mascot_variant_has_a_50fps_loop_for_each_activity(self) -> None:
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        records = manifest["activityRecords"]
+        activity_to_pose = manifest["activityToPose"]
+        expected = {
+            (variant, activity)
+            for variant in ("female", "male", "neutral")
+            for activity in (
+                "start", "ready", "preparing", "approximation", "strength",
+                "cardio", "mobility", "rest", "celebration",
+            )
+        }
+        self.assertEqual(len(records), 27)
+        self.assertEqual({(item["variant"], item["activity"]) for item in records}, expected)
+        self.assertEqual(set(activity_to_pose), {activity for _, activity in expected})
+        for record in records:
+            with self.subTest(variant=record["variant"], activity=record["activity"]):
+                self.assertEqual(record["pose"], activity_to_pose[record["activity"]])
+                self.assertEqual(record["fps"], 50)
+                self.assertEqual(record["frameDurationMs"], 20)
+                self.assertEqual(record["frames"], 60)
+                self.assertEqual(record["format"], "animated-webp")
+                webp_path = ROOT / record["webp"]
+                source_sheet = ROOT / record["sourceSheet"]
+                self.assertTrue(source_sheet.is_file())
+                self.assertEqual(record["sourceDrawings"], 6)
+                with Image.open(source_sheet) as sheet:
+                    self.assertEqual(sheet.size, (1536, 1024))
+                    cells = [sheet.crop((column * 512, row * 512, (column + 1) * 512, (row + 1) * 512)) for row in range(2) for column in range(3)]
+                    distinct = {cell.convert("RGB").tobytes() for cell in cells}
+                    self.assertGreaterEqual(len(distinct), 5)
+                webp = webp_path.read_bytes()
+                self.assertEqual(webp_path.stat().st_size, record["webpBytes"])
+                self.assertEqual(hashlib.sha256(webp).hexdigest(), record["sha256"])
+                frames, durations = _webp_frames_and_durations(webp)
+                self.assertEqual(frames, 60)
+                self.assertTrue(all(duration == 20 for duration in durations))
+                with Image.open(webp_path) as animation:
+                    self.assertEqual(animation.format, "WEBP")
+                    self.assertEqual(animation.n_frames, 60)
+                    animation.seek(0)
+                    first_frame = animation.convert("RGBA")
+                    animation.seek(30)
+                    midpoint = animation.convert("RGBA")
+                    self.assertIsNotNone(ImageChops.difference(first_frame, midpoint).getbbox())
 
 
 if __name__ == "__main__":

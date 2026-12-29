@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
+### Added
+
+- Las mascotas recorren seis dibujos secuenciales por cada una de las nueve actividades, interpolados a 50 fps en variantes masculina, femenina y neutral; usan pose fija con movimiento reducido o pestaña oculta. Los 28 candidatos 3D se renderizan a 50 fps y permanecen inactivos hasta su revisión técnica y visual.
+
 ## [0.10.2] - 2026-12-24
 
 ### Fixed

@@ -255,7 +255,7 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn('id="updateNotice" class="update-notice"', self.html)
         self.assertIn('id="updateNoticeArt"', self.html)
         self.assertIn('id="manualUpdateButton"', self.html)
-        self.assertIn('data-motion-src="./assets/branding/gymratik-cover-seated-breath-30fps.webp"', self.html)
+        self.assertIn('data-motion-src="./assets/branding/gymratik-cover-seated-breath-50fps.webp"', self.html)
         self.assertIn("connectionType === 'cellular'", self.html)
         self.assertIn("preference === 'always' || isWifi", self.html)
         self.assertIn("localStorage.getItem(NETWORK_PREFERENCE_KEY) || 'ask'", self.html)
@@ -338,7 +338,7 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn('id="appSplash" class="app-splash" role="status"', self.html)
         self.assertIn('class="splash-mascot-poses" aria-hidden="true"', self.html)
         self.assertIn('id="splashPoseArt" class="splash-pose"', self.html)
-        self.assertIn('data-motion-src="./assets/branding/gymratik-cover-seated-breath-30fps.webp"', self.html)
+        self.assertIn('data-motion-src="./assets/branding/gymratik-cover-seated-breath-50fps.webp"', self.html)
         self.assertIn('src="./assets/branding/gymratik-cover-seated-v1-poster.webp"', self.html)
         self.assertIn("Leyendo el avance guardado", self.html)
         self.assertIn('html.gymratik-loading .app-splash', self.html)
@@ -423,12 +423,12 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn('Mi avance', self.html)
         self.assertIn('Proteger avance', self.html)
 
-    def test_homepage_has_subtle_poster_drift_and_splash_uses_a_slow_closed_30fps_loop(self):
+    def test_homepage_has_subtle_poster_drift_and_splash_uses_a_slow_closed_50fps_loop(self):
         self.assertIn('class="hero-strength-stage" aria-hidden="true"', self.html)
         self.assertIn('id="heroStrengthArt" class="hero-strength-art"', self.html)
         self.assertIn('id="splashPoseArt"', self.html)
         self.assertIn('src="./assets/branding/gymratik-cover-seated-v1-poster.webp" alt="" width="372" height="332" fetchpriority="high"', self.html)
-        self.assertEqual(self.html.count('data-motion-src="./assets/branding/gymratik-cover-seated-breath-30fps.webp"'), 2)
+        self.assertEqual(self.html.count('data-motion-src="./assets/branding/gymratik-cover-seated-breath-50fps.webp"'), 2)
         self.assertIn("setCoverArtPlayback(splashPoseArt, pageVisible && splashVisible)", self.html)
         self.assertNotIn("setCoverArtPlayback(heroStrengthArt", self.html)
         self.assertNotIn("new IntersectionObserver", self.html)
@@ -447,7 +447,7 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn("margin:auto; aspect-ratio:3/2; object-fit:contain; object-position:center", self.html)
         source = ROOT / "assets/branding/gymratik-cover-seated-v1-source.png"
         self.assertTrue(source.is_file(), "La fuente original debe seguir disponible para edición en Krita")
-        animation = ROOT / "assets/branding/gymratik-cover-seated-breath-30fps.webp"
+        animation = ROOT / "assets/branding/gymratik-cover-seated-breath-50fps.webp"
         poster = ROOT / "assets/branding/gymratik-cover-seated-v1-poster.webp"
         self.assertTrue(animation.is_file())
         self.assertTrue(poster.is_file())
@@ -459,19 +459,19 @@ class HomepageContractTests(unittest.TestCase):
             self.assertEqual(cover.getchannel("A").getextrema()[0], 0)
         with Image.open(animation) as image:
             self.assertEqual(image.format, "WEBP")
-            self.assertGreaterEqual(image.n_frames, 180, "El ciclo lento debe mantener suficientes fotogramas")
+            self.assertGreaterEqual(image.n_frames, 300, "El ciclo lento debe mantener suficientes fotogramas")
             self.assertEqual(image.info.get("loop"), 0, "El loop debe repetirse sin límite")
             frame_durations = read_webp_frame_durations(animation)
             self.assertEqual(len(frame_durations), image.n_frames)
-            self.assertTrue(all(0 < duration <= 66 and duration % 33 == 0 for duration in frame_durations))
+            self.assertTrue(all(duration in {20, 40} for duration in frame_durations))
             cycle_ms = sum(frame_durations)
-            self.assertAlmostEqual(cycle_ms, 6_204, delta=33, msg="El ciclo debe mantener una cadencia efectiva de 30 fps")
+            self.assertAlmostEqual(cycle_ms, 6_200, delta=20, msg="El ciclo debe mantener una cadencia efectiva de 50 fps")
             image.seek(0)
             start = image.convert("RGBA")
-            self.assertEqual(start.size, (352, 314))
+            self.assertEqual(start.size, (288, 258))
             self.assertEqual(start.getpixel((0, 0))[3], 0)
             self.assertGreaterEqual(cycle_ms, 6_000, "La bienvenida animada debe moverse despacio")
-            self.assertLessEqual(cycle_ms / image.n_frames, 34, "El movimiento debe conservar al menos 29 fps")
+            self.assertLessEqual(cycle_ms / image.n_frames, 21, "El movimiento debe conservar una cadencia cercana a 50 fps")
             image.seek(image.n_frames - 1)
             end = image.convert("RGBA")
             loop_error = ImageStat.Stat(ImageChops.difference(start.convert("RGB"), end.convert("RGB"))).mean

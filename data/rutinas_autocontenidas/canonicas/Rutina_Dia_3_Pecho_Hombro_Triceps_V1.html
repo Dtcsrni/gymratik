@@ -3806,7 +3806,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
         portraitEl.alt = selectedVariant === 'neutral' ? 'Ratas Gymratik celebrando la sesión' : 'Rata Gymratik celebrando la sesión';
         portraitEl.loading = 'eager';
         portraitEl.src = selectedVariant === 'neutral'
-          ? '../../../data/profile/mascot-motion/neutral-exercise-25fps.gif'
+          ? '../../../data/profile/mascot-motion/neutral-exercise-50fps.gif'
           : `../../../data/profile/mascot-motion/states-v1/${selectedVariant}-pose-atlas.png`;
       };
       portraitEl.onload = () => {
@@ -4705,8 +4705,12 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
         const mascotMode = displayActivity.kind === 'complete' ? 'celebration' : displayActivity.kind;
         const poseState = ({ start: 'idle', ready: 'ready', preparing: 'preparing', approximation: 'warmup', strength: 'strength', cardio: 'cardio', mobility: 'mobility', rest: 'rest', celebration: 'approval' })[mascotMode] || 'idle';
         const mascotVariant = window.gymratikMascotVariant || 'neutral';
+        const activityMotionState = ['start', 'ready', 'preparing', 'approximation', 'strength', 'cardio', 'mobility', 'rest', 'celebration'].includes(mascotMode) ? mascotMode : 'start';
         const fallbackState = ['rest', 'idle', 'ready'].includes(poseState) ? 'rest' : 'exercise';
-        const mascotAsset = ['male', 'female'].includes(mascotVariant) ? `../../../data/profile/mascot-motion/states-v1/${mascotVariant}-${poseState}.png` : `../../../data/profile/mascot-motion/${mascotVariant}-${fallbackState}-still.webp`;
+        const mascotActivityGif = `../../../data/profile/mascot-motion/${mascotVariant}-activity-${activityMotionState}-50fps.webp`;
+        const mascotStillAsset = `../../../data/profile/mascot-motion/states-v1/${mascotVariant}-${poseState}.png`;
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+        const mascotAsset = !document.hidden && !reducedMotion ? mascotActivityGif : mascotStillAsset;
         mascot.hidden = false;
         mascot.dataset.motion = document.hidden ? 'paused' : mascotMode;
         mascot.closest('.summaryMascotWrap')?.setAttribute('data-motion', document.hidden ? 'paused' : mascotMode);
@@ -4717,7 +4721,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
           mascot.dataset.requestedSrc = mascotAsset;
           const revision = (Number(mascot.dataset.requestRevision) || 0) + 1;
           mascot.dataset.requestRevision = String(revision);
-          const candidates = [mascotAsset, `../../../data/profile/mascot-motion/${mascotVariant}-${fallbackState}-still.webp`, `../../../data/profile/mascot-motion/neutral-${fallbackState}-still.webp`].filter((asset, index, all) => asset && all.indexOf(asset) === index);
+          const candidates = [mascotAsset, mascotStillAsset, `../../../data/profile/mascot-motion/${mascotVariant}-${fallbackState}-still.webp`, `../../../data/profile/mascot-motion/neutral-${fallbackState}-still.webp`].filter((asset, index, all) => asset && all.indexOf(asset) === index);
           const loadCandidate = index => {
             if (index >= candidates.length || Number(mascot.dataset.requestRevision) !== revision) return;
             const probe = new Image();
@@ -4725,6 +4729,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
               if (Number(mascot.dataset.requestRevision) !== revision) return;
               mascot.src = candidates[index];
               mascot.dataset.loadedSrc = candidates[index];
+              mascot.classList.toggle('hasActivityMotion', candidates[index] === mascotActivityGif);
             };
             probe.onerror = () => loadCandidate(index + 1);
             probe.src = candidates[index];
@@ -8669,10 +8674,15 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 @media(prefers-reduced-motion:reduce){.exerciseTimerChip.is-countdown-final,.summaryActivityStatus.is-countdown-final{animation:none!important}}
 .summaryMascotWrap{position:absolute!important;z-index:8;top:-48px;right:16px;display:grid;width:clamp(108px,29vw,118px);height:clamp(108px,29vw,118px);place-items:center;overflow:visible;pointer-events:none;border:0;border-radius:0;background:transparent;box-shadow:none}
 .summaryMascotWrap::before{position:absolute;inset:16%;z-index:0;border-radius:50%;content:"";opacity:0;pointer-events:none;transform:scale(.76);background:radial-gradient(ellipse,rgba(101,242,221,.24),rgba(101,242,221,.08) 48%,transparent 76%)}
+.summaryMascotWrap::after{position:absolute;inset:7%;z-index:0;border:1px solid rgba(111,226,255,.48);border-radius:50%;content:"";opacity:0;pointer-events:none;transform:scale(.74) rotate(0deg);background:radial-gradient(circle at 8% 35%,rgba(119,247,255,.95) 0 2px,transparent 3px),radial-gradient(circle at 88% 68%,rgba(255,221,128,.95) 0 2px,transparent 3px)}
 #summaryActivityMascot{position:relative;z-index:1;display:block;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;transform-origin:50% 84%;transition:filter .2s ease;image-rendering:auto}
 #summaryToggle.isActive .summaryMascotWrap::before{animation:mascotEffortAura 1.15s ease-in-out infinite}
+#summaryToggle.isActive .summaryMascotWrap::after{opacity:.76;animation:mascotEnergyOrbit 2.2s linear infinite}
 #summaryToggle.isResting .summaryMascotWrap::before{background:radial-gradient(ellipse,rgba(255,210,119,.28),rgba(255,210,119,.08) 48%,transparent 76%);animation:mascotRecoveryAura 3.6s ease-in-out infinite}
-.summaryMascotWrap[data-motion="paused"]::before{animation:none!important}
+#summaryToggle.isResting .summaryMascotWrap::after{border-color:rgba(255,210,119,.5);background:radial-gradient(circle at 8% 35%,rgba(255,224,145,.95) 0 2px,transparent 3px),radial-gradient(circle at 88% 68%,rgba(255,224,145,.8) 0 2px,transparent 3px);opacity:.46;animation:mascotRecoveryOrbit 5s ease-in-out infinite}
+.summaryMascotWrap:has(#summaryActivityMascot[data-motion="preparing"])::after,.summaryMascotWrap:has(#summaryActivityMascot[data-motion="approximation"])::after{border-style:dashed;opacity:.68;animation:mascotEnergyOrbit 3s linear infinite}
+.summaryMascotWrap:has(#summaryActivityMascot[data-motion="cardio"])::after{border-width:2px;opacity:.72;animation:mascotEnergyOrbit .9s linear infinite}
+.summaryMascotWrap[data-motion="paused"]::before,.summaryMascotWrap[data-motion="paused"]::after{animation:none!important}
 #summaryToggle.isResting #summaryActivityMascot{filter:drop-shadow(0 0 8px rgba(255,210,119,.36))}
 #summaryToggle.isActive #summaryActivityMascot{filter:drop-shadow(0 0 8px rgba(101,242,221,.3))}
 #summaryActivityMascot[data-motion="start"]{animation:mascotIdleBreath 3.2s ease-in-out infinite}
@@ -8684,6 +8694,7 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 #summaryActivityMascot[data-motion="mobility"]{animation:mascotMobilityFlow 2.1s cubic-bezier(.4,0,.6,1) infinite}
 #summaryActivityMascot[data-motion="rest"]{animation:mascotRecoveryBreath 4s ease-in-out infinite}
 #summaryActivityMascot[data-motion="celebration"]{animation:mascotApprovalCelebrate 1.55s cubic-bezier(.2,.8,.2,1) infinite;filter:drop-shadow(0 0 9px rgba(255,220,116,.85))}
+#summaryActivityMascot.hasActivityMotion[data-motion]{animation:none!important}
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"]){border:0;border-radius:0;background:transparent;box-shadow:none}
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::before,.summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::after{position:absolute;z-index:2;color:#ffe18a;font-size:14px;line-height:1;pointer-events:none;animation:mascotSparkle .9s ease-in-out infinite alternate}
 .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"])::before{content:"✦";top:-5px;right:-4px}
@@ -8737,6 +8748,8 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 @keyframes mascotApprovalCelebrate{0%,100%{transform:translateY(1px) rotate(-2deg) scale(1)}22%{transform:translateY(-10px) rotate(3.4deg) scale(1.085,.95)}46%{transform:translateY(-3px) rotate(-2deg) scale(1.02,1.06)}70%{transform:translateY(-7px) rotate(2.8deg) scale(1.065,.98)}}
 @keyframes mascotEffortAura{0%,100%{opacity:.2;transform:scale(.72)}50%{opacity:.82;transform:scale(1.2)}}
 @keyframes mascotRecoveryAura{0%,100%{opacity:.16;transform:scale(.82)}50%{opacity:.58;transform:scale(1.08)}}
+@keyframes mascotEnergyOrbit{0%{transform:rotate(0deg) scale(.76);opacity:.24}50%{transform:rotate(180deg) scale(1.08);opacity:.82}100%{transform:rotate(360deg) scale(.76);opacity:.24}}
+@keyframes mascotRecoveryOrbit{0%,100%{transform:rotate(-12deg) scale(.9);opacity:.25}50%{transform:rotate(12deg) scale(1.04);opacity:.58}}
 @keyframes mascotToastApproval{0%,100%{transform:translateY(1px) rotate(-1deg)}35%{transform:translateY(-2px) rotate(1deg)}68%{transform:translateY(0) rotate(-.4deg)}}
 @keyframes mascotSparkle{from{opacity:.45;transform:scale(.7) rotate(-18deg)}to{opacity:1;transform:scale(1.15) rotate(18deg)}}
 .summaryExercise{position:relative;overflow:hidden;min-height:52px;transition:background-color .2s ease,border-color .2s ease,transform .18s ease}
@@ -8894,7 +8907,7 @@ main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{posi
 .motivationPhotoWrap.hasMascot .motivationPortrait.isMascot{position:relative;display:block;width:clamp(8rem,16vw,11rem)!important;height:clamp(8rem,16vw,11rem)!important;border:0!important;border-radius:0!important;background-color:transparent!important;background-repeat:no-repeat;background-position:50% 50%;background-size:300% 300%;box-shadow:none!important;filter:drop-shadow(0 0 15px rgba(240,68,93,.42));overflow:hidden;animation:completionPoseCycle 5.2s steps(1,end) infinite,completionMascotPose 2.3s ease-in-out infinite;will-change:background-position,transform}
 .motivationPhotoWrap.hasMascot .motivationPortrait.isMascot[data-mascot-variant="male"]{background-image:url("../../../data/profile/mascot-motion/states-v1/male-pose-atlas.png")}
 .motivationPhotoWrap.hasMascot .motivationPortrait.isMascot[data-mascot-variant="female"]{background-image:url("../../../data/profile/mascot-motion/states-v1/female-pose-atlas.png")}
-.motivationPhotoWrap.hasMascot .motivationPortrait.isMascot[data-mascot-variant="neutral"]{background-image:url("../../../data/profile/mascot-motion/neutral-exercise-25fps.gif");background-size:contain;background-position:center;animation:completionMascotPose 2.3s ease-in-out infinite}
+.motivationPhotoWrap.hasMascot .motivationPortrait.isMascot[data-mascot-variant="neutral"]{background-image:url("../../../data/profile/mascot-motion/neutral-exercise-50fps.gif");background-size:contain;background-position:center;animation:completionMascotPose 2.3s ease-in-out infinite}
 .motivationPhotoWrap.hasMascot .motivationPortrait.isMascot img,.motivationPhotoWrap.hasMascot #motivationInitials{display:none!important}
 .motivationPhotoWrap.hasMascot::before{position:absolute;inset:12% 8%;border-radius:50%;background:radial-gradient(ellipse,rgba(243,54,83,.3),rgba(243,54,83,.08) 48%,transparent 72%);filter:blur(13px);content:"";pointer-events:none;animation:completionMascotGlow 1.7s ease-in-out infinite}
 .motivationPhotoWrap::after{position:absolute;right:4%;top:5%;z-index:2;color:#ff7280;font-size:1.25rem;content:"✦";pointer-events:none;animation:completionSparkle 1s ease-in-out infinite}

@@ -191,7 +191,7 @@ def build_precache() -> list[str]:
         "./records.js",
         "./manifest.webmanifest",
         *manifest_icons,
-        "./assets/branding/gymratik-cover-seated-breath-30fps.webp",
+        "./assets/branding/gymratik-cover-seated-breath-50fps.webp",
         "./assets/branding/gymratik-cover-seated-v1-poster.webp",
         "./assets/branding/gymratik-plate-dark.webp",
         *[f"./assets/branding/routine-covers/day{day}.webp" for day in range(1, 5)],
@@ -203,9 +203,17 @@ def build_precache() -> list[str]:
         "./data/profile/mouse-female-effort.webp",
         "./data/profile/mouse-male-effort.webp",
         *[
-            f"./data/profile/mascot-motion/{variant}-{state}-25fps.gif"
+            f"./data/profile/mascot-motion/{variant}-{state}-50fps.gif"
             for variant in ("female", "male", "neutral")
             for state in ("exercise", "rest")
+        ],
+        *[
+            f"./data/profile/mascot-motion/{variant}-activity-{activity}-50fps.webp"
+            for variant in ("female", "male", "neutral")
+            for activity in (
+                "start", "ready", "preparing", "approximation", "strength",
+                "cardio", "mobility", "rest", "celebration",
+            )
         ],
         *[
             f"./data/profile/mascot-motion/{variant}-{state}-still.webp"
@@ -214,7 +222,7 @@ def build_precache() -> list[str]:
         ],
         *[
             f"./data/profile/mascot-motion/states-v1/{variant}-{state}.png"
-            for variant in ("female", "male")
+            for variant in ("female", "male", "neutral")
             for state in (
                 "idle", "ready", "preparing", "warmup", "strength",
                 "cardio", "mobility", "rest", "approval",

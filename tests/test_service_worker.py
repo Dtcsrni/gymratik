@@ -78,7 +78,7 @@ class ServiceWorkerContractTests(unittest.TestCase):
     def test_pose_loop_and_static_fallback_are_precached_offline(self):
         resources = set(build_precache())
         for asset in (
-            "./assets/branding/gymratik-cover-seated-breath-30fps.webp",
+            "./assets/branding/gymratik-cover-seated-breath-50fps.webp",
             "./assets/branding/gymratik-cover-seated-v1-poster.webp",
         ):
             with self.subTest(asset=asset):
@@ -190,14 +190,25 @@ class ServiceWorkerContractTests(unittest.TestCase):
         for variant in ("female", "male", "neutral"):
             for state in ("exercise", "rest"):
                 with self.subTest(variant=variant, state=state):
-                    self.assertIn(f"{variant}-{state}-25fps.gif", self.service_worker)
+                    self.assertIn(f"{variant}-{state}-50fps.gif", self.service_worker)
                     self.assertIn(f"{variant}-{state}-still.webp", self.service_worker)
+            for activity in ("start", "ready", "preparing", "approximation", "strength", "cardio", "mobility", "rest", "celebration"):
+                path = f"./data/profile/mascot-motion/{variant}-activity-{activity}-50fps.webp"
+                with self.subTest(variant=variant, activity=activity):
+                    self.assertIn(path, build_precache())
+                    self.assertTrue((ROOT / path.removeprefix("./")).is_file())
+                    self.assertIn(path, self.service_worker)
         for variant in ("female", "male"):
             atlas = f"./data/profile/mascot-motion/states-v1/{variant}-pose-atlas.png"
             with self.subTest(atlas=atlas):
                 self.assertIn(atlas, build_precache())
                 self.assertTrue((ROOT / atlas.removeprefix("./")).is_file())
                 self.assertIn(atlas, self.service_worker)
+        for pose in ("idle", "ready", "preparing", "warmup", "strength", "cardio", "mobility", "rest", "approval"):
+            path = f"./data/profile/mascot-motion/states-v1/neutral-{pose}.png"
+            with self.subTest(neutral_pose=pose):
+                self.assertIn(path, build_precache())
+                self.assertTrue((ROOT / path.removeprefix("./")).is_file())
 
     def test_every_warmup_choice_gif_and_poster_is_in_the_offline_precache(self):
         resources = set(build_precache())

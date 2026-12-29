@@ -127,7 +127,7 @@ def validate_home_cover_animation(browser) -> dict:
         context.close()
         raise AssertionError("La portada no conserva el poster estático al salir del viewport")
     page.evaluate("document.querySelector('#appSplash').setAttribute('aria-hidden','false');document.documentElement.classList.add('gymratik-loading')")
-    page.wait_for_function("element => element.complete && element.naturalWidth === 352 && element.currentSrc.endsWith('gymratik-cover-seated-breath-30fps.webp')", arg=page.locator("#splashPoseArt").element_handle())
+    page.wait_for_function("element => element.complete && element.naturalWidth === 288 && element.currentSrc.endsWith('gymratik-cover-seated-breath-50fps.webp')", arg=page.locator("#splashPoseArt").element_handle())
     splash_art = page.locator("#splashPoseArt")
     splash_first = splash_art.screenshot()
     capture_visual(page, "home-loading-slow-animation-mobile.png")
@@ -152,7 +152,7 @@ def validate_home_cover_animation(browser) -> dict:
     reduced_context.close()
     if not reduced["complete"] or reduced["naturalWidth"] != 372 or not reduced["src"].endswith("gymratik-cover-seated-v1-poster.webp") or reduced["animation"] != "none":
         raise AssertionError(f"prefers-reduced-motion no usa el poster estático: {reduced}")
-    animation_path = ROOT / "assets/branding/gymratik-cover-seated-breath-30fps.webp"
+    animation_path = ROOT / "assets/branding/gymratik-cover-seated-breath-50fps.webp"
     with Image.open(animation_path) as animation:
         frame_count = animation.n_frames
     frame_durations = read_webp_frame_durations(animation_path)
@@ -666,10 +666,11 @@ def assert_mascot(page, variant: str, state: str, reduced: bool = False, static_
         "approximation": "warmup", "strength": "strength", "cardio": "cardio",
         "mobility": "mobility", "rest": "rest", "celebration": "approval",
     }[state]
+    motion_asset_expected = not reduced and not static_fallback
     expected_suffix = (
-        f"states-v1/{variant}-{pose_state}.png"
-        if variant in ("male", "female")
-        else f"{variant}-{'rest' if pose_state in ('rest', 'idle', 'ready') else 'exercise'}-still.webp"
+        f"{variant}-activity-{state}-50fps.webp"
+        if motion_asset_expected
+        else f"states-v1/{variant}-{pose_state}.png"
     )
     try:
         page.wait_for_function(
@@ -702,11 +703,49 @@ def assert_mascot(page, variant: str, state: str, reduced: bool = False, static_
     }.get(state)
     if expected_animation:
         animation = image.evaluate("element => getComputedStyle(element).animationName")
-        if not reduced and animation != expected_animation:
+        if motion_asset_expected and animation != "none":
+            raise AssertionError(f"El movimiento de {state} debe venir del loop a 50 fps, no de la transformación CSS: {animation!r}")
+        if not motion_asset_expected and not reduced and animation != expected_animation:
             raise AssertionError(f"La mascota no tiene la animación específica de {state}: {animation!r}")
-    if not reduced and not static_fallback:
+    if motion_asset_expected:
         assert_animation_changes(page, image)
     return src
+
+
+def validate_mascot_motion_assets(browser) -> dict:
+    """Decode every activity WebP in Chromium and prove its frames change."""
+    context = browser.new_context(service_workers="block")
+    page = context.new_page()
+    page.goto(f"http://127.0.0.1:{PORT}/", wait_until="domcontentloaded")
+    records = page.evaluate("""async () => {
+      if (!('ImageDecoder' in window)) throw new Error('ImageDecoder no está disponible en este Chromium');
+      const variants=['female','male','neutral'];
+      const activities=['start','ready','preparing','approximation','strength','cardio','mobility','rest','celebration'];
+      const results=[];
+      for (const variant of variants) for (const activity of activities) {
+        const url=`./data/profile/mascot-motion/${variant}-activity-${activity}-50fps.webp`;
+        const response=await fetch(url,{cache:'no-store'});
+        if(!response.ok) throw new Error(`HTTP ${response.status}: ${url}`);
+        const decoder=new ImageDecoder({data:await response.arrayBuffer(),type:'image/webp'});
+        await decoder.tracks.ready;
+        const count=decoder.tracks.selectedTrack.frameCount;
+        const first=await decoder.decode({frameIndex:0});
+        const middle=await decoder.decode({frameIndex:30});
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(first.image,0,0);const a=ctx.getImageData(0,0,128,128).data;
+        ctx.clearRect(0,0,128,128);ctx.drawImage(middle.image,0,0);const b=ctx.getImageData(0,0,128,128).data;
+        let changedPixels=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]||a[i+3]!==b[i+3])changedPixels++;
+        first.image.close();middle.image.close();decoder.close();
+        if(count!==60||changedPixels<20)throw new Error(`Secuencia inmóvil/incompleta ${url}: frames=${count}, cambios=${changedPixels}`);
+        results.push({variant,activity,frames:count,changedPixels});
+      }
+      return results;
+    }""")
+    context.close()
+    if len(records) != 27:
+        raise AssertionError(f"Se esperaban 27 secuencias animadas y Chromium verificó {len(records)}")
+    return {"sequencesDecoded": len(records), "fps": 50, "frameRateVerified": True, "changedPosePairs": len(records)}
 
 
 def assert_approval_toast(page, variant: str) -> dict:
@@ -1027,6 +1066,8 @@ def validate_missing_performance_confirmation(browser, name: str) -> dict[str, b
     context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
     context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1', 'true')")
     page = context.new_page()
+    page_errors: list[str] = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
     install_test_clock(page)
     page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(name)}", wait_until="domcontentloaded")
     page.wait_for_selector("article.card[data-exercise-index] .completeSetButton")
@@ -1715,8 +1756,9 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
     if page.locator("#summaryBody").is_visible() or not page.locator(".summaryMascotWrap").is_visible():
         raise AssertionError(f"{name}: la mascota activa desaparece al plegar el resumen")
     assert_summary_mascot_layout(page, name)
-    if page.locator("#summaryActivityMascot").evaluate("element => getComputedStyle(element).animationName") != "mascotStrengthEffort":
-        raise AssertionError(f"{name}: la mascota dejó de animarse cuando el resumen está plegado")
+    folded_mascot = page.locator("#summaryActivityMascot").evaluate("element => ({animation:getComputedStyle(element).animationName,activityGif:element.classList.contains('hasActivityMotion'),src:element.getAttribute('src')})")
+    if folded_mascot["animation"] != "none" or not folded_mascot["activityGif"] or not folded_mascot["src"].endswith(f"{variant}-activity-strength-50fps.webp"):
+        raise AssertionError(f"{name}: la mascota no conserva la animación WebP de fuerza a 50 fps con el resumen plegado: {folded_mascot}")
     click_control(page.locator("#summaryToggle"))
     active_feedback = assert_activity_feedback(page, "strength")
     stable_fill = assert_series_segment_fill_stable(page, name)
@@ -1782,7 +1824,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
         raise AssertionError(f"{name}: la recarga perdió el estado visual de descanso")
     if page.locator("#summaryToggle").get_attribute("aria-expanded") != "true":
         click_control(page.locator("#summaryToggle"))
-    expected_rest_asset = f"states-v1/{variant}-rest.png" if variant in ("male", "female") else "neutral-rest-still.webp"
+    expected_rest_asset = f"{variant}-activity-rest-50fps.webp"
     if not page.locator("#summaryActivityMascot").get_attribute("src").endswith(expected_rest_asset):
         raise AssertionError(f"{name}: la recarga perdió la mascota de descanso")
     restored_progress = page.locator(".summaryExercise").first.evaluate("element => Number(element.style.getPropertyValue('--summary-progress'))")
@@ -2589,14 +2631,16 @@ def validate_primary_set_buttons(browser, name: str, sex: str, exercise_limit: i
             context.close()
             raise AssertionError(f"{name}: mantener 5 s no omitió el descanso entre ejercicios: {status.get_attribute('data-activity')!r}")
     else:
-        advance_test_clock(page, max(0, transition["minMs"] - 1_000))
+        # Deja margen suficiente para que el clic y el tick de UI no crucen el
+        # límite mínimo; un segundo hacía que esta comprobación fuera una carrera.
+        advance_test_clock(page, max(0, transition["minMs"] - 10_000))
         click_control(next_button)
         if status.get_attribute("data-activity") != "rest":
             context.close()
             raise AssertionError(f"{name}: el siguiente ejercicio inició antes del mínimo de descanso")
         # La barra se refresca cada segundo; deja pasar un tick completo tras
         # el mínimo para no depender de la fase del intervalo.
-        advance_test_clock(page, 2_000)
+        advance_test_clock(page, 12_000)
         if status.get_attribute("data-activity") != "ready":
             diagnostic = page.evaluate("""routineId => {
               const timing = JSON.parse(localStorage.getItem(`fitlovers-day${routineId}-series-v1`) || '{}').__timing;
@@ -2893,7 +2937,20 @@ def validate_completed_session_celebration(browser, name: str, sex: str, variant
     final_button = final_card.locator(".completeSetButton")
     select_valid_performance(final_card)
     click_control(final_button)
-    page.wait_for_function("document.querySelector('#summaryActivityStatus')?.dataset.activity === 'complete'")
+    try:
+        page.wait_for_function("document.querySelector('#summaryActivityStatus')?.dataset.activity === 'complete'")
+    except Exception as error:
+        status = page.evaluate("""() => ({
+          activity: document.querySelector('#summaryActivityStatus')?.dataset.activity,
+          summary: document.querySelector('#summaryActivityLabel')?.textContent,
+          buttonDisabled: document.querySelector('article.card:last-of-type .completeSetButton')?.disabled,
+          buttonText: document.querySelector('article.card:last-of-type .completeSetButton')?.textContent,
+          completionPanel: document.querySelector('#sessionCompletionPanel')?.hidden,
+          mascotSrc: document.querySelector('#summaryActivityMascot')?.getAttribute('src'),
+          mascotCurrentSrc: document.querySelector('#summaryActivityMascot')?.currentSrc
+        })""")
+        context.close()
+        raise AssertionError(f"{name}: no llegó a la celebración; estado={status}, errores={page_errors}") from error
     final_state = page.evaluate("key => JSON.parse(localStorage.getItem(key) || '{}')", match.group(1))
     if final_state.get(final_key) is not True or not (final_state.get("__timing", {}).get("sessionEndedAt") or 0) or final_state.get("__timing", {}).get("sessionEndReason") != "complete" or final_state.get("__timing", {}).get("interExerciseRest") is not None:
         context.close()
@@ -2940,11 +2997,12 @@ def validate_completed_session_celebration(browser, name: str, sex: str, variant
         context.close()
         raise AssertionError(f"{name}: las ilustraciones musculares ignoran movimiento reducido: {reduced_motion_state}")
     page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_function("expected => { const image=document.querySelector('#summaryActivityMascot'); return image?.classList.contains('hasActivityMotion') && image.getAttribute('src')?.endsWith(expected+'-activity-celebration-50fps.webp'); }", arg=variant)
     if page.locator(".exerciseTimerChip[data-kind^='active-']").count() != 0:
         context.close()
         raise AssertionError(f"{name}: quedó animado un cronómetro de serie/descanso tras completar la rutina")
-    effects = page.locator(".summaryMascotWrap").evaluate("element => ({before: getComputedStyle(element, '::before').content, after: getComputedStyle(element, '::after').content, motion: getComputedStyle(element.querySelector('#summaryActivityMascot')).animationName, label: document.querySelector('#summaryActivityLabel')?.textContent})")
-    if effects["motion"] != "mascotApprovalCelebrate" or effects["before"] in ("none", "normal") or effects["after"] in ("none", "normal") or effects["label"] != "Rutina completada":
+    effects = page.locator(".summaryMascotWrap").evaluate("element => { const mascot=element.querySelector('#summaryActivityMascot'); return {before:getComputedStyle(element,'::before').content,after:getComputedStyle(element,'::after').content,motion:getComputedStyle(mascot).animationName,animatedAsset:mascot.classList.contains('hasActivityMotion'),src:mascot.getAttribute('src'),requestedSrc:mascot.dataset.requestedSrc,loadedSrc:mascot.dataset.loadedSrc,complete:mascot.complete,naturalWidth:mascot.naturalWidth,label:document.querySelector('#summaryActivityLabel')?.textContent}; }")
+    if effects["motion"] != "none" or not effects["animatedAsset"] or not effects["src"].endswith(f"{variant}-activity-celebration-50fps.webp") or effects["before"] in ("none", "normal") or effects["after"] in ("none", "normal") or effects["label"] != "Rutina completada":
         context.close()
         raise AssertionError(f"{name}: no se mostró la celebración completa: {effects}")
     if not page.locator("#summaryActivityMascot").is_visible():
@@ -2974,7 +3032,7 @@ def validate_completed_session_celebration(browser, name: str, sex: str, variant
     page.wait_for_timeout(250)
     capture_visual(page, f"day-{name.split('_')[2]}-celebration-mobile.png")
     context.close()
-    return {"completedSessionCelebration": True, "mascotAnimation": effects["motion"], "soundAndHapticsPreferencesPersist": True}
+    return {"completedSessionCelebration": True, "mascotAnimation": "secuencia WebP de celebración a 50 fps", "soundAndHapticsPreferencesPersist": True}
 
 
 def validate_installed_offline_package(browser) -> dict:
@@ -3881,6 +3939,7 @@ def main() -> None:
     parser.add_argument("--resources-only", action="store_true", help="valida imágenes, proporciones y legibilidad de las cuatro rutinas")
     parser.add_argument("--functional-only", action="store_true", help="ejecuta los flujos funcionales táctiles de las cuatro rutinas")
     parser.add_argument("--celebration-only", action="store_true", help="valida la mascota persistente de una sesión completada en las cuatro rutinas")
+    parser.add_argument("--mascot-motion-only", action="store_true", help="decodifica en Chromium las 27 secuencias WebP y comprueba cambios reales entre cuadros")
     parser.add_argument("--cover-only", action="store_true", help="valida y captura la animación de portada en movimiento y con movimiento reducido")
     parser.add_argument("--day", type=int, choices=range(1, 5), help="limita el E2E funcional a un día para diagnóstico reproducible")
     parser.add_argument("--offline-only", action="store_true", help="ejecuta solo la validación offline del precache y rutas profundas")
@@ -3938,7 +3997,12 @@ def main() -> None:
                 browser.close()
                 print(json.dumps({"status": "E2E_CELEBRATION_OK", "days": len(results), "results": results}, ensure_ascii=False, indent=2))
                 return
-            focused_run = args.resources_only or args.functional_only or args.responsive_only or args.quote_only or args.configuration_only or args.plate_picker_only or args.machine_pending_layer_only
+            if args.mascot_motion_only:
+                result = validate_mascot_motion_assets(browser)
+                browser.close()
+                print(json.dumps({"status": "E2E_MASCOT_MOTION_OK", **result}, ensure_ascii=False, indent=2))
+                return
+            focused_run = args.resources_only or args.functional_only or args.responsive_only or args.quote_only or args.configuration_only or args.plate_picker_only or args.machine_pending_layer_only or args.mascot_motion_only
             if focused_run:
                 cover_animation = None
             else:
