@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "referenceCommit": "91af50eb6022b62e9d5e2680bf517023d071d61c",
+  "referenceCommit": "dae76cd4d9206126060ed166fc79a7cfd221280a",
   "pwaVersion": "0.15.0",
   "sourceSha256": {
     "app-version.json": "d033aeba9ca688773dc324dd175a0f09bedb54d57026790e4e1b8a7c2d5e11d4",
