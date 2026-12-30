@@ -24,6 +24,17 @@ class ProgressStoreContractTests(unittest.TestCase):
         self.assertIn("PROFILE_STORE", self.source)
         self.assertIn("META_STORE", self.source)
 
+    def test_operational_guides_match_the_current_database_schema(self):
+        import re
+
+        match = re.search(r"DB_VERSION = (\d+)", self.source)
+        self.assertIsNotNone(match)
+        for relative in ("README.md", "docs/08-operations/PWA_ANDROID.md"):
+            with self.subTest(document=relative):
+                text = (ROOT / relative).read_text(encoding="utf-8")
+                self.assertIn(f"`entrenamiento-progress` v{match.group(1)}", text)
+                self.assertIn("sessionDashboardSummary", text)
+
     def test_progress_store_migrates_legacy_progress_to_indexeddb_without_deleting_preexisting_data(self):
         self.assertIn("entrenamiento-progress-fallback-v3", self.source)
         self.assertNotIn("deleteObjectStore", self.source)
