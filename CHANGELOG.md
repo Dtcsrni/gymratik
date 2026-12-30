@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.4] - 2026-12-30
+
+### Fixed
+
+- Guardar el perfil ya no recarga la portada: actualiza el resumen en el lugar y
+  devuelve la vista al mensaje accesible de confirmación después de cerrar el editor.
+
 ## [0.26.3] - 2026-12-30
 
 ### Fixed

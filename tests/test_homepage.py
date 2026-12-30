@@ -864,7 +864,7 @@ console.log(JSON.stringify({{ok:true}}));
 
     def test_app_settings_are_outside_the_optional_profile_editor(self):
         profile_area = self.html.split('<section id="profile"', 1)[1].split('<section id="routines"', 1)[0]
-        self.assertIn('</form>\n          </details>\n          <div class="app-settings" aria-labelledby="appSettingsTitle">', profile_area)
+        self.assertIn('</form>\n          </details>\n          <p id="profileStatus" class="profile-status" role="status" aria-live="polite"></p>\n          <div class="app-settings" aria-labelledby="appSettingsTitle">', profile_area)
         self.assertIn('<h2 id="profileTitle">Mi perfil y ajustes</h2>', profile_area)
         self.assertIn('<h3 id="appSettingsTitle">Ajustes de la app</h3>', profile_area)
         settings_area = profile_area.split('<div class="app-settings"', 1)[1].split('</div>\n          </div>', 1)[0]
@@ -900,19 +900,24 @@ console.log(JSON.stringify({{ok:true}}));
         self.assertNotIn('window.confirm', reset_handler)
         self.assertIn('importDataButton.addEventListener(\'click\', () => importDataInput.click())', self.html)
 
-    def test_profile_editor_closes_and_page_reloads_after_successful_save(self):
+    def test_profile_save_confirms_in_place_without_reloading_the_page(self):
         self.assertIn('<details id="profileEditor" class="profile-editor" data-profile-state="optional">', self.html)
         self.assertIn('<summary id="profileEditorSummary">Completar perfil</summary>', self.html)
         save_handler = self.html.split("profileForm.addEventListener('submit'", 1)[1].split("profileSex.addEventListener", 1)[0]
         save_profile = save_handler.index('await window.TrainingProgressStore.saveProfile')
+        render_profile = save_handler.index('renderProfile(result.profile)')
+        success_message = save_handler.index('Perfil guardado en este dispositivo.')
         close_editor = save_handler.index('profileEditor.open = false')
-        reload_page = save_handler.index('reloadPageOnce()')
         self.assertLess(save_profile, close_editor)
-        self.assertLess(close_editor, reload_page)
+        self.assertLess(render_profile, success_message)
+        self.assertLess(success_message, close_editor)
+        self.assertNotIn('reloadPageOnce()', save_handler)
+        self.assertIn("profileStatus.scrollIntoView({ block: 'center', behavior: 'instant' })", save_handler)
+        self.assertIn("profileStatus.dataset.state = 'error'", save_handler)
+        self.assertIn("profileStatus.dataset.state = 'dirty'", self.html)
+        self.assertIn('</form>\n          </details>\n          <p id="profileStatus" class="profile-status" role="status" aria-live="polite"></p>', self.html)
 
-    def test_homepage_debounces_page_reloads_and_omits_generic_section_descriptions(self):
-        self.assertIn('PAGE_RELOAD_GUARD_MS = 4000', self.html)
-        self.assertIn('sessionStorage.getItem(PAGE_RELOAD_GUARD_KEY)', self.html)
+    def test_service_worker_page_reloads_are_debounced_and_generic_descriptions_are_omitted(self):
         client = (ROOT / "page-update-client.js").read_text(encoding="utf-8")
         self.assertIn("let reloadRequested = false", client)
         self.assertIn("if (reloadRequested) return", client)

@@ -3757,8 +3757,34 @@ def validate_configuration(browser) -> dict:
     page.locator('input[name="reminderDay"][value="1"]').check()
     page.locator('input[name="reminderDay"][value="5"]').check()
     page.locator("#remindersEnabled").check()
+    save_document_time_origin = page.evaluate("() => performance.timeOrigin")
+    context.set_offline(True)
     page.locator("#saveProfileButton").click()
-    page.wait_for_function("document.querySelector('#profileDisplayName')?.value === 'Perfil configuración E2E'", timeout=10_000)
+    page.wait_for_function(
+        "document.querySelector('#profileStatus')?.dataset.state === 'success' && "
+        "document.querySelector('#profileStatus')?.textContent === 'Perfil guardado en este dispositivo.' && "
+        "document.querySelector('#profileEditor')?.open === false",
+        timeout=10_000,
+    )
+    save_ui_state = page.evaluate(
+        "expected => { const status=document.querySelector('#profileStatus'); const rect=status?.getBoundingClientRect(); "
+        "return {sameDocument:performance.timeOrigin===expected, name:document.querySelector('#profileDisplayName')?.value, "
+        "summary:document.querySelector('#profileEditorSummary')?.textContent.trim(), "
+        "editorOpen:document.querySelector('#profileEditor')?.open, status:status?.textContent, state:status?.dataset.state, "
+        "statusRect:rect?{top:rect.top,bottom:rect.bottom}:null, viewportHeight:innerHeight, scrollY}; }",
+        save_document_time_origin,
+    )
+    if not (
+        save_ui_state["sameDocument"]
+        and save_ui_state["name"] == "Perfil configuración E2E"
+        and save_ui_state["summary"] == "Editar datos del perfil"
+        and save_ui_state["editorOpen"] is False
+        and save_ui_state["state"] == "success"
+        and save_ui_state["statusRect"]["bottom"] > 0
+        and save_ui_state["statusRect"]["top"] < save_ui_state["viewportHeight"]
+    ):
+        context.close()
+        raise AssertionError(f"Guardar el perfil debe reflejarlo y anunciarlo sin recargar la portada: {save_ui_state}")
     profile = page.evaluate("async () => await window.TrainingProgressStore.getProfile()")
     expected_profile = {
         "displayName": "Perfil configuración E2E",
@@ -3773,8 +3799,21 @@ def validate_configuration(browser) -> dict:
     if any(profile.get(key) != value for key, value in expected_profile.items()):
         context.close()
         raise AssertionError(f"El perfil/configuración no persistió los valores confirmados: {profile}")
+    context.set_offline(False)
     context.close()
-    return {"networkPreferences": ["always", "wifi", "ask"], "profileSettingsPersisted": expected_profile}
+    return {
+        "networkPreferences": ["always", "wifi", "ask"],
+        "profileSettingsPersisted": expected_profile,
+        "profileSave": {
+            "status": save_ui_state["status"],
+            "editorClosed": not save_ui_state["editorOpen"],
+            "pageReloaded": not save_ui_state["sameDocument"],
+            "savedWithoutNetwork": True,
+            "confirmationVisible": save_ui_state["statusRect"]["bottom"] > 0
+            and save_ui_state["statusRect"]["top"] < save_ui_state["viewportHeight"],
+            "indexedDBReadback": True,
+        },
+    }
 
 
 def validate_first_run_home(browser) -> dict:
