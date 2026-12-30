@@ -2991,7 +2991,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   </div>
 </section><section class="sessionGamification" id="sessionGamification" aria-labelledby="gamification-title">
   <div class="gamificationHeader"><div><div class="gamificationKicker">PROGRESO DE SESIÓN</div><h2 id="gamification-title">Objetivo del día</h2></div><strong class="gamificationLevel" id="gamificationLevel">Nivel 1 · En marcha</strong></div>
-  <div class="gamificationProgressLine"><strong id="gamificationXp">0 XP</strong><span id="gamificationSeries">0/23 series</span></div>
+  <div class="gamificationProgressLine"><strong id="gamificationXp">0 XP</strong><span id="gamificationSeries">0/23 series efectivas</span></div>
   <div class="gamificationBar" id="gamificationBar" role="progressbar" aria-label="Progreso de la sesión" aria-valuemin="0" aria-valuemax="460" aria-valuenow="0"><span id="gamificationBarFill"></span></div>
   <div class="gamificationMeta"><span id="gamificationNext">Completa una serie para empezar</span><span id="gamificationMilestones">Hitos 0/4</span></div>
   <div class="gamificationBadges" id="gamificationBadges" aria-label="Hitos de la sesión"><span data-badge="warmup">Calentamiento</span><span data-badge="series">Primera serie</span><span data-badge="exercise">Ejercicio completo</span><span data-badge="session">Rutina completa</span></div>
@@ -7994,6 +7994,7 @@ body{height:auto!important;min-height:100%!important;overflow-x:hidden!important
   const panel = document.getElementById('sessionGamification');
   if (!panel) return;
   const trackers = [...document.querySelectorAll('.exerciseTracker')];
+  const plannedEffectiveSeries = trackers.reduce((sum, tracker) => sum + (tracker.dataset.seriesKeys || '').trim().split(/\s+/).filter(Boolean).length, 0);
   const cards = [...document.querySelectorAll('article.card[data-exercise-index]')];
   const warmupPhase = document.getElementById('warmupPhase');
   const xpEl = document.getElementById('gamificationXp');
@@ -8031,7 +8032,7 @@ body{height:auto!important;min-height:100%!important;overflow-x:hidden!important
     const nextLevel = levels.find(entry => entry.threshold > progress.xp);
     const percent = Math.min(100, Math.round(progress.xp / maxXp * 100));
     if (xpEl) xpEl.textContent = `${progress.xp} XP`;
-    if (seriesEl) seriesEl.textContent = `${progress.doneSeries}/28 series`;
+    if (seriesEl) seriesEl.textContent = `${progress.doneSeries}/${plannedEffectiveSeries} series efectivas`;
     if (levelEl) levelEl.textContent = level.label;
     if (fill) fill.style.width = `${percent}%`;
     if (bar) { bar.setAttribute('aria-valuenow', String(progress.xp)); bar.setAttribute('aria-valuetext', `${progress.xp} de ${maxXp} XP`); }

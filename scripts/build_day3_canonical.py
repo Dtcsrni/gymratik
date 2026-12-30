@@ -139,7 +139,7 @@ def build_header(template: str) -> str:
     header = replace_all(
         header,
         {
-            "DÍA 1 · TIRÓN: ESPALDA Y BÍCEPS": "DÍA 3 · EMPUJE: PECHO, HOMBROS Y TRÍCEPS",
+            "DÍA 1 · ESPALDA, BÍCEPS Y DELTOIDES POSTERIORES": "DÍA 3 · EMPUJE: PECHO, HOMBROS Y TRÍCEPS",
             "Tirones verticales y remos · deltoides posterior · bíceps · pecho complementario": "Empujes horizontales y verticales · deltoides lateral · tríceps",
             "Tren superior": "Tren superior",
             "Máquinas + fotos reales": "Máquinas + guía visual",

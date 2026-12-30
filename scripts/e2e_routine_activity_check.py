@@ -4114,6 +4114,46 @@ def validate_timer_badge_grid(browser) -> dict:
     return {"viewportsPerRoutine": len(viewports), "routineViewportChecks": results, "exerciseDisplaysChecked": sum(item["exerciseDisplays"] for item in results), "chipsChecked": sum(item["chipsChecked"] for item in results)}
 
 
+def validate_gamification_series_counter(browser) -> dict:
+    """Comprueba que el progreso visible coincide con las series efectivas de cada día."""
+    expected_totals = (23, 23, 22, 22)
+    results = []
+    for (routine_name, _sex, _variant), expected in zip(ROUTINES, expected_totals):
+        context = browser.new_context(
+            viewport={"width": 412, "height": 915},
+            device_scale_factor=2,
+            is_mobile=True,
+            has_touch=True,
+            service_workers="block",
+        )
+        context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
+        page = context.new_page()
+        page.goto(
+            f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(routine_name)}",
+            wait_until="domcontentloaded",
+        )
+        page.wait_for_function(
+            "document.querySelector('#gamificationSeries')?.textContent.endsWith('series efectivas') === true"
+        )
+        planned = page.locator(".exerciseTracker").evaluate_all(
+            "trackers => trackers.reduce((sum, tracker) => sum + (tracker.dataset.seriesKeys || '').trim().split(/\\s+/).filter(Boolean).length, 0)"
+        )
+        visible = page.locator("#gamificationSeries").inner_text().strip()
+        expected_visible = f"0/{expected} series efectivas"
+        warmup_badge = page.locator("#gamificationBadges [data-badge='warmup']")
+        if planned != expected or visible != expected_visible:
+            context.close()
+            raise AssertionError(
+                f"{routine_name}: indicador de series no coincide con plan: planned={planned}, visible={visible!r}, expected={expected_visible!r}"
+            )
+        if warmup_badge.inner_text().strip() != "Calentamiento":
+            context.close()
+            raise AssertionError(f"{routine_name}: calentamiento no figura como hito independiente")
+        results.append({"routine": routine_name, "plannedEffectiveSeries": planned, "visibleCounter": visible})
+        context.close()
+    return {"daysChecked": len(results), "results": results}
+
+
 def validate_mobile_navigation(browser) -> dict:
     """Verify the mobile dock geometry and its real local destinations."""
     context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -4199,6 +4239,7 @@ def main() -> None:
     parser.add_argument("--machine-pending-layer-only", action="store_true", help="valida en móvil que el selector de máquina ocupada quede por encima del velo ámbar")
     parser.add_argument("--repetition-layout-only", action="store_true", help="verifica en los cuatro días que seleccionar repeticiones no mueva el selector hacia Quitar")
     parser.add_argument("--badge-grid-only", action="store_true", help="verifica que las pills del cronómetro ocupen dos columnas alineadas en los cuatro días")
+    parser.add_argument("--gamification-only", action="store_true", help="verifica que el progreso gamificado muestre las series efectivas reales de cada rutina")
     args = parser.parse_args()
     SCREENSHOT_DIR = args.screenshot_dir
     server = create_isolated_server()
@@ -4218,6 +4259,11 @@ def main() -> None:
                 result = validate_timer_badge_grid(browser)
                 browser.close()
                 print(json.dumps({"status": "E2E_BADGE_GRID_OK", **result}, ensure_ascii=False, indent=2))
+                return
+            if args.gamification_only:
+                result = validate_gamification_series_counter(browser)
+                browser.close()
+                print(json.dumps({"status": "E2E_GAMIFICATION_OK", **result}, ensure_ascii=False, indent=2))
                 return
             if args.offline_only:
                 result = validate_installed_offline_package(browser)

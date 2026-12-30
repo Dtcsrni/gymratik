@@ -45,6 +45,21 @@ CANONICAL = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
 
 
 class CanonicalRoutineValidationTests(unittest.TestCase):
+    def test_canonical_headers_match_their_day(self) -> None:
+        expected_titles = (
+            "DÍA 1 · ESPALDA, BÍCEPS Y DELTOIDES POSTERIORES",
+            "DÍA 2 · CUÁDRICEPS, GLÚTEOS E ISQUIOSURALES",
+            "DÍA 3 · PECHO, HOMBROS Y TRÍCEPS",
+            "DÍA 4 · PIERNA, CADERA Y ABDOMEN",
+        )
+        routine_paths = sorted(CANONICAL.glob("Rutina_Dia_*_V1.html"))
+        self.assertEqual(len(routine_paths), len(expected_titles))
+        for path, expected_title in zip(routine_paths, expected_titles):
+            match = re.search(r"<h1>([^<]+)</h1>", path.read_text(encoding="utf-8"))
+            with self.subTest(routine=path.name):
+                self.assertIsNotNone(match)
+                self.assertEqual(match.group(1), expected_title)
+
     def test_display_preferences_follow_document_metadata_and_are_idempotent(self) -> None:
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             with self.subTest(routine=path.name):
@@ -74,6 +89,23 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
             with self.subTest(routine=path.name):
                 source = path.read_text(encoding="utf-8")
                 self.assertEqual(standardize_shared_session_contract(source), source)
+
+    def test_gamification_series_counter_matches_each_routine_plan(self) -> None:
+        expected_series = {1: 23, 2: 23, 3: 22, 4: 22}
+        routine_paths = sorted(CANONICAL.glob("Rutina_Dia_*_V1.html"))
+        self.assertEqual(len(routine_paths), 4)
+        for day, path in enumerate(routine_paths, 1):
+            source = path.read_text(encoding="utf-8")
+            fallback = re.search(r'id="gamificationSeries">0/(\d+) series efectivas</span>', source)
+            with self.subTest(day=day, routine=path.name):
+                self.assertIsNotNone(fallback)
+                self.assertEqual(int(fallback.group(1)), expected_series[day])
+                self.assertIn("const plannedEffectiveSeries = trackers.reduce(", source)
+                self.assertRegex(
+                    source,
+                    r"seriesEl\.textContent\s*=\s*`\$\{progress\.doneSeries\}/\$\{plannedEffectiveSeries\} series efectivas`",
+                )
+                self.assertNotIn("progress.doneSeries}/28 series", source)
 
     def test_rest_intervals_match_all_routine_cards_and_minimum_timer_contract(self) -> None:
         previous_minima_seconds = {
@@ -274,10 +306,12 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
         self.assertIn("renderSessionRecap 2 veces", errors[0])
 
     def test_all_days_have_realistic_warmup_and_cardio_durations(self) -> None:
-        expected_minimums = {"Rutina_Dia_1_Espalda_Biceps_V1.html": "≥17 min",
-                             "Rutina_Dia_2_Pierna_Gluteo_V1.html": "≥19 min",
-                             "Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "≥18 min",
-                             "Rutina_Dia_4_Pierna_Equilibrio_V1.html": "≥19 min"}
+        expected_minimums = {
+            "Rutina_Dia_1_Espalda_Biceps_V1.html": "≥17 min",
+            "Rutina_Dia_2_Pierna_Gluteo_V1.html": "≥19 min",
+            "Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "≥18 min",
+            "Rutina_Dia_4_Pierna_Equilibrio_V1.html": "≥19 min",
+        }
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             source = path.read_text(encoding="utf-8")
             warmup = re.search(r'<section class="warmupGuide".*?</section>', source, re.S)

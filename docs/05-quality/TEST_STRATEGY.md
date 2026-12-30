@@ -19,6 +19,8 @@ Demostrar los comportamientos del [SRS activo](../01-requirements/SRS.md), vincu
 
 ## Casos críticos
 
+- **TST-TRN-028:** en cada rutina, comparar el denominador de progreso gamificado antes y después de inicializar con las series efectivas canónicas (23, 23, 22 y 22); el calentamiento se muestra como hito aparte y no altera ese total.
+
 - **TST-CAN-008:** comprobar en las cuatro rutinas el contrato de foco, bloqueo por máquina ocupada, zoom móvil desactivado, rótulos visuales por sección y almacenamiento/visualización independiente de carga de aproximación y última carga normal registrada; la última aproximación histórica por ejercicio se restaura con su unidad sin sustituir un borrador actual.
 - **TST-CAN-009:** comprobar en las cuatro rutinas el resumen de cierre completo/parcial, series y repeticiones confirmadas, ejercicios omitidos, duración, exclusión del calentamiento y reintento de guardado sin éxito prematuro.
 - **TST-CAN-010:** comprobar en las cuatro rutinas que cada serie se persiste automáticamente, la última serie cierra el día sin botón, omitir el último ejercicio cierra una sesión parcial y el control de cierre anticipado se identifica como opcional.

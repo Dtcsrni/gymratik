@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-30
+
+### Fixed
+
+- El progreso gamificado muestra el total real de series efectivas de cada día
+  (23, 23, 22 o 22) y mantiene el calentamiento como hito separado.
+
 ## [0.26.0] - 2026-12-30
 
 ### Added

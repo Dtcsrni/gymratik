@@ -129,7 +129,7 @@ EXERCISES = [
 def build_header(template: str) -> str:
     header = between(template, '<header class="hero">', "</header>")
     header = replace_all(header, {
-        "DÍA 1 · TIRÓN: ESPALDA Y BÍCEPS": "DÍA 4 · PIERNA Y CORE: CADERA Y ESTABILIDAD",
+        "DÍA 1 · ESPALDA, BÍCEPS Y DELTOIDES POSTERIORES": "DÍA 4 · PIERNA Y CORE: CADERA Y ESTABILIDAD",
         "Máquinas + fotos reales": "Máquinas + guía visual",
         "Perfil intermedio. Tren superior con prioridad en espalda y bíceps; deltoides posterior y pecho complementarios.": "Perfil intermedio. Tren inferior equilibrado con trabajo de rodilla, cadera, pantorrilla y core.",
     })

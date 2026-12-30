@@ -28,7 +28,7 @@ def replace_once(text: str, old: str, new: str) -> str:
 def build_header(day1_header: str) -> str:
     header = day1_header
     replacements = {
-        "DÍA 1 · TIRÓN: ESPALDA Y BÍCEPS": "DÍA 2 · PIERNA: CUÁDRICEPS Y GLÚTEOS",
+        "DÍA 1 · ESPALDA, BÍCEPS Y DELTOIDES POSTERIORES": "DÍA 2 · PIERNA: CUÁDRICEPS Y GLÚTEOS",
         "Tirones verticales y remos · deltoides posterior · bíceps · pecho complementario":
             "Patrón de sentadilla · extensión de cadera · flexión y extensión de rodilla · pantorrilla",
         "Tren superior": "Tren inferior",

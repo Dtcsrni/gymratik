@@ -31,6 +31,7 @@ actual.
 | UX-014 | Los ajustes Lite y de descargas estaban dentro de `details#profileEditor`, por lo que el usuario tenía que desplegar el formulario personal opcional para encontrarlos. | Los ajustes ahora forman un bloque visible separado bajo «Mi perfil y ajustes»; el E2E de primera visita confirma que Lite y red quedan en viewport sobre la navegación fija a 390×844 con el editor cerrado. La preferencia y sus contratos de persistencia no cambian. |
 | UX-015 | Exportar o importar el respaldo local exigía abrir el editor opcional del perfil, y los mensajes de esas acciones se escribían dentro del editor. | Los controles se trasladaron a «Datos locales y respaldo», dentro de Ajustes de la app. Exportar e importar son botones accesibles por teclado/tacto y tienen un estado propio con indicadores semánticos de espera, éxito, bloqueo o error. La exportación sigue generando JSON esquema 4; la importación mantiene validación de esquemas 3/4. |
 | UX-016 | La confirmación del reemplazo de respaldo y del reinicio general usaba el diálogo del navegador, con una presentación ajena a la app y sin un resumen visual de la acción. | Un diálogo de Gymratik explica el alcance, muestra «Volver» y una acción destructiva explícita, mantiene Tab/Shift+Tab dentro, recibe foco en cancelar, restaura el foco al cerrar, admite Escape y respeta movimiento reducido. No usa blur en el fondo. |
+| UX-017 | El panel de progreso de cada rutina reemplazaba el total canónico por el número fijo 28 después de cargar JavaScript; el Día 1 mostraba 0/23 en el resumen y 0/28 en el panel gamificado. | El denominador ahora se deriva de las series planificadas por rutina y se etiqueta «series efectivas». El calentamiento permanece como hito independiente. `test_gamification_series_counter_matches_each_routine_plan` y `scripts/e2e_routine_activity_check.py --gamification-only` cubren los cuatro días. |
 
 ## Validación disponible
 
@@ -67,7 +68,7 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.26.0 incluye 223 URL y suma 49 282 422 bytes, bajo el
+- El manifiesto 0.26.1 incluye 223 URL y suma 49 283 101 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.

@@ -66,7 +66,7 @@ dispositivo/validación humana. Un check estático no equivale a E2E.
 | FUN-PRO-025 | TST-PRO-025 persistencia IndexedDB y continuación limitada al mismo día | `tests/test_progress_store_runtime.py`; `scripts/e2e_progress_store_browser.py`; `scripts/e2e_routine_activity_check.py --functional-only` | mismo día restaura snapshot tras recarga; el upgrade real v4→v5 migra, consulta por índice y restaura al recargar; cambio de fecha conserva/expira; fallos sintéticos de escritura/migración conservan el reintento | A+V sintético y Playwright; actualización física de PWA instalada pendiente | Parcial |
 | FUN-TRN-023 | TST-TRN-023 señal única en los últimos 3 s de calentamiento, preparación y descanso | `test_all_routines_expose_final_countdown_feedback` | las cuatro rutinas comparten tono, vibración y pulso visual; solo una señal por cuenta regresiva activa en primer plano; preferencias apagadas suprimen señal; recarga no reproduce señales al abrir; movimiento reducido quita la animación | A+V sintético; E2E móvil de temporizadores pendiente | Partial |
 | NFR-REL-001 | TST-PWA-012 serie confirmada después de cierre inesperado | persistencia de capture en IndexedDB v5 | cerrar/reabrir tras guardar; no borrar datos del usuario | A+V; process death H | Parcial |
-| NFR-PRF-001 | TST-PERF-001 presupuesto de recursos, reloj ocioso y comparación Full/Lite | `tests.test_compress_raster_assets`; `tests.test_build_optimized_media`; `tests.routines.test_battery_motion`; `tests.test_display_preferences`; validación de manifiesto/medios | 4 rutinas y vistas principales; medios activos; inicio/fin de sesión y temporizador inactivo/activo; comparar CPU, cuadros, carga y energía en Full/Lite con condiciones fijas; impedir recodificación encadenada y conservar aprobaciones previas validadas | manifiesto 0.26.0: 49 282 422 bytes; PNG sin pérdida; medios con pérdida ≥42 dB; originales conservados; 69 derivados activos offline; E2E local pasado; medición física pendiente | Parcial |
+| NFR-PRF-001 | TST-PERF-001 presupuesto de recursos, reloj ocioso y comparación Full/Lite | `tests.test_compress_raster_assets`; `tests.test_build_optimized_media`; `tests.routines.test_battery_motion`; `tests.test_display_preferences`; validación de manifiesto/medios | 4 rutinas y vistas principales; medios activos; inicio/fin de sesión y temporizador inactivo/activo; comparar CPU, cuadros, carga y energía en Full/Lite con condiciones fijas; impedir recodificación encadenada y conservar aprobaciones previas validadas | manifiesto 0.26.1: 49 283 101 bytes; PNG sin pérdida; medios con pérdida ≥42 dB; originales conservados; 69 derivados activos offline; E2E local pasado; medición física pendiente | Parcial |
 | NFR-PRF-002 | TST-PERF-002 consultas acotadas de IndexedDB | `tests.test_progress_store_runtime`; `scripts/benchmark_history_queries.py`; `scripts/e2e_progress_store_browser.py` | 10 000 sesiones/10 000 actividades/1 000 archivos; `getHistory(50)` conserva orden y límite; restauración usa lookup; dashboard no lee archivos y mantiene sus agregados; exportación conserva los snapshots | Edge sintético pareado: historial 449.4→3.3 ms (−99.27 %); dashboard 500.25→440.25 ms (−11.99 %) con payload archivado de 8 KiB; GT6 físico pendiente | Verificado en host |
 | FUN-TRN-010 | TST-TRN-010 preparación fija de 16 s para aproximación y cada serie | contrato persistente en las cuatro rutinas | `scripts/e2e_routine_activity_check.py`: probar aproximación, primera serie, series posteriores al descanso y reanudación tras recarga; comprobar el vencimiento completo | A+V; Realme GT 6 H | Parcial |
 | FUN-TRN-011 | TST-TRN-011 mantener 5 s para omitir descanso | `test_series_flow_uses_one_button_and_enforces_minimum_rest`; `test_all_routines_expose_direct_decimal_load_entry_and_hold_feedback`; `test_hold_progress_style_is_shared_and_survives_button_state_backgrounds` | progreso visible y uniforme en los cuatro días y sus 28 ejercicios; liberar temprano cancela y reinicia; teclado, tacto y puntero; respetar el mínimo; `prefers-reduced-motion` elimina el pulso, no el llenado; omitir ejercicio conserva el patrón visual con 10 s | contrato CSS/Python; E2E móvil pendiente; Realme GT 6 H | Parcial |
@@ -88,6 +88,7 @@ dispositivo/validación humana. Un check estático no equivale a E2E.
 | NFR-PRI-003 | TST-PWA-024 no guardar tokens/credenciales | PWA no implementa autenticación | escanear `localStorage`, IndexedDB y bundle | A | Parcial |
 | NFR-USA-001 | TST-PWA-025 acción única y límite de acciones | `test_series_flow_uses_one_button_and_enforces_minimum_rest` | completar, descanso, hold 5 s y siguiente serie en cada día | A+V | Parcial |
 | NFR-USA-002 | TST-PWA-026 estado textual además de color | `test_routine_progress_rows_explain_state_group_and_percentage_accessibly`; `test_records_statuses_use_text_and_visual_state_tokens`; rol `progressbar`, estados de aviso y etiqueta de perfil | progreso pendiente/en curso/completado; objetivo ausente; carga, datos, vacío, aviso y error; perfil opcional o guardado; validar grupo muscular sin depender del color, reduced motion y orden final del CSS compartido | Contrato automatizado; contraste con lector de pantalla y Realme GT 6 pendientes | Parcial |
+| NFR-USA-004 | TST-TRN-028 total de series efectivas | `test_gamification_series_counter_matches_each_routine_plan`; `--gamification-only` | verificar fallback y contador inicializado de 23/23/22/22 series; mantener calentamiento como hito independiente | Estático y Chromium local | Aprobado: 90 pruebas y E2E 4/4; dispositivo físico pendiente |
 | NFR-MAI-002 | TST-PWA-027 cambio arquitectónico con ADR | revisión de docs/ADR | revisar diff de arquitectura | A | Aplicable si hay cambio arquitectónico |
 | NFR-COM-001 | TST-PWA-028 compatibilidad de contratos/migración | esquema JSON v4/v3 y actualización de IndexedDB v1/v2/v3/v4→v5 | importar/actualizar desde fixtures sin pérdida ni conversión silenciosa | A+V | Parcial |
 
@@ -197,6 +198,11 @@ Para cada tarjeta de cada día se verifica:
 7. Tocar el número de carga permite introducir un decimal válido, sincronizado
    con el deslizador. No se calibran saltos de máquinas sin identificar el
    modelo físico y su stack.
+8. El contador de progreso gamificado refleja las series efectivas planificadas
+   por día y no reutiliza un total común; el calentamiento aparece como hito
+   separado. `tests.routines.test_canonical_routines` verifica la fuente y
+   `scripts/e2e_routine_activity_check.py --gamification-only` verifica los
+   cuatro valores visibles después de ejecutar JavaScript.
 
 ## 5. Comandos reproducibles disponibles
 
@@ -204,6 +210,7 @@ Para cada tarjeta de cada día se verifica:
 python scripts/validate_repository.py
 python scripts/validate_contracts.py
 python -m unittest discover -s tests -p 'test_*.py' -q
+python scripts/e2e_routine_activity_check.py --gamification-only
 python scripts/e2e_routine_activity_check.py
 python scripts/validate_canonical_routines.py
 python scripts/validate_routine_media.py
