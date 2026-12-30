@@ -1014,20 +1014,19 @@
     return { routineId, cleared: true };
   }
 
-  async function readDatabase() {
+  async function readDatabase({ includeArchives = true } = {}) {
+    const storeNames = [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE];
+    if (includeArchives) storeNames.push(ROUTINE_ARCHIVE_STORE);
     const db = await openDatabase();
-    return transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readonly', (tx) => {
-      const progressRequest = tx.objectStore(PROGRESS_STORE).getAll();
-      const sessionsRequest = tx.objectStore(SESSION_STORE).getAll();
-      const activityRequest = tx.objectStore(ACTIVITY_STORE).getAll();
-      const archivesRequest = tx.objectStore(ROUTINE_ARCHIVE_STORE).getAll();
-      return { progressRequest, sessionsRequest, activityRequest, archivesRequest };
-    }).then(({ progressRequest, sessionsRequest, activityRequest, archivesRequest }) => ({
-      progress: progressRequest.result || [],
-      sessions: sessionsRequest.result || [],
-      activity: activityRequest.result || [],
-      archives: archivesRequest.result || [],
-    }));
+    const requests = await transaction(db, storeNames, 'readonly', (tx) => Object.fromEntries(
+      storeNames.map((storeName) => [storeName, tx.objectStore(storeName).getAll()]),
+    ));
+    return {
+      progress: requests[PROGRESS_STORE].result || [],
+      sessions: requests[SESSION_STORE].result || [],
+      activity: requests[ACTIVITY_STORE].result || [],
+      archives: includeArchives ? requests[ROUTINE_ARCHIVE_STORE].result || [] : [],
+    };
   }
 
   async function expireStaleActiveSessions() {
@@ -1167,7 +1166,7 @@
     requireInstalledApp();
     await migrateLegacyProgressToDatabase();
     await expireStaleActiveSessions();
-    const data = await backfillActivity(await readDatabase());
+    const data = await backfillActivity(await readDatabase({ includeArchives: false }));
     return dashboardFrom(data);
   }
 

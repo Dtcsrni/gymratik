@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-30
+
+### Added
+
+- El dashboard omite la lectura de snapshots archivados que no muestra; la
+  exportación completa conserva esos registros.
+
 ## [0.21.0] - 2026-12-30
 
 ### Added

@@ -1,4 +1,4 @@
-"""Compara las consultas locales de historial entre un commit y el runtime actual.
+"""Compara consultas locales de historial y dashboard entre dos runtimes.
 
 Uso: python scripts/benchmark_history_queries.py --base-ref <sha>
 Requiere Playwright para Python y Microsoft Edge disponible en el host.
@@ -46,7 +46,7 @@ def benchmark_runtime(browser, base_url: str, source: str, args: argparse.Namesp
         page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
         page.add_script_tag(content=source)
         return page.evaluate(
-            """async ({ sessionCount, activityCount, archiveCount, iterations }) => {
+            """async ({ sessionCount, activityCount, archiveCount, archivePayloadBytes, iterations }) => {
               await window.TrainingProgressStore.getHistory(1);
               const db = await new Promise((resolve, reject) => {
                 const request = indexedDB.open('entrenamiento-progress');
@@ -79,7 +79,7 @@ def benchmark_runtime(browser, base_url: str, source: str, args: argparse.Namesp
                 archives.put({
                   archiveId: `bench:${index}`, routineId: `day${index % 4 + 1}`,
                   recordedWeek: '2026-12-28', archivedAt: now - index * 1000,
-                  snapshot: { e1s1: true }
+                  snapshot: { e1s1: true, benchmarkPayload: 'x'.repeat(archivePayloadBytes) }
                 });
               }
               await new Promise((resolve, reject) => {
@@ -89,19 +89,33 @@ def benchmark_runtime(browser, base_url: str, source: str, args: argparse.Namesp
               });
               db.close();
               const elapsedMs = [];
+              const dashboardElapsedMs = [];
               let resultCount = 0;
+              let dashboardSummary;
               for (let index = 0; index < iterations; index += 1) {
                 const started = performance.now();
                 const result = await window.TrainingProgressStore.getHistory(50);
                 elapsedMs.push(Math.round((performance.now() - started) * 100) / 100);
                 resultCount = result.length;
               }
-              return { elapsedMs, resultCount };
+              for (let index = 0; index < iterations; index += 1) {
+                const started = performance.now();
+                const dashboard = await window.TrainingProgressStore.getDashboard();
+                dashboardElapsedMs.push(Math.round((performance.now() - started) * 100) / 100);
+                dashboardSummary = {
+                  sessionsStarted: dashboard.sessionsStarted,
+                  sessionsCompleted: dashboard.sessionsCompleted,
+                  recordedSeries: dashboard.recordedSeries,
+                  activityDays: dashboard.activityDays
+                };
+              }
+              return { elapsedMs, resultCount, dashboardElapsedMs, dashboardSummary };
             }""",
             {
                 "sessionCount": args.sessions,
                 "activityCount": args.activity,
                 "archiveCount": args.archives,
+                "archivePayloadBytes": args.archive_payload_bytes,
                 "iterations": args.iterations,
             },
         )
@@ -115,10 +129,11 @@ def main() -> int:
     parser.add_argument("--sessions", type=int, default=10_000)
     parser.add_argument("--activity", type=int, default=10_000)
     parser.add_argument("--archives", type=int, default=1_000)
+    parser.add_argument("--archive-payload-bytes", type=int, default=0)
     parser.add_argument("--iterations", type=int, default=5)
     args = parser.parse_args()
-    if min(args.sessions, args.activity, args.archives) < 0 or args.sessions < 50 or args.iterations < 1:
-        parser.error("sessions debe ser ≥50; activity/archives ≥0; iterations ≥1")
+    if min(args.sessions, args.activity, args.archives, args.archive_payload_bytes) < 0 or args.sessions < 50 or args.iterations < 1 or args.archive_payload_bytes > 65_536:
+        parser.error("sessions debe ser ≥50; activity/archives/payload ≥0; payload ≤65536; iterations ≥1")
 
     base_source = source_at(args.base_ref)
     current_source = (ROOT / "progress-store.js").read_text(encoding="utf-8")
@@ -137,13 +152,29 @@ def main() -> int:
         baseline_median = statistics.median(baseline["elapsedMs"])
         optimized_median = statistics.median(optimized["elapsedMs"])
         reduction = (1 - optimized_median / baseline_median) * 100 if baseline_median else 0
+        baseline_dashboard_median = statistics.median(baseline["dashboardElapsedMs"])
+        optimized_dashboard_median = statistics.median(optimized["dashboardElapsedMs"])
+        dashboard_reduction = (
+            (1 - optimized_dashboard_median / baseline_dashboard_median) * 100
+            if baseline_dashboard_median else 0
+        )
+        if baseline["dashboardSummary"] != optimized["dashboardSummary"]:
+            raise RuntimeError(
+                "El dashboard cambió sus agregados durante el benchmark: "
+                f"base={baseline['dashboardSummary']}, nuevo={optimized['dashboardSummary']}"
+            )
         print(json.dumps({
             "status": "HISTORY_QUERY_BENCHMARK_OK",
             "baseRef": args.base_ref,
-            "workload": {"sessions": args.sessions, "activity": args.activity, "archives": args.archives, "queryLimit": 50},
+            "workload": {"sessions": args.sessions, "activity": args.activity, "archives": args.archives, "archivePayloadBytes": args.archive_payload_bytes, "queryLimit": 50},
             "baseline": {**baseline, "medianMs": baseline_median},
             "optimized": {**optimized, "medianMs": optimized_median},
             "medianReductionPercent": round(reduction, 2),
+            "dashboardMedianMs": {
+                "baseline": baseline_dashboard_median,
+                "optimized": optimized_dashboard_median,
+            },
+            "dashboardMedianReductionPercent": round(dashboard_reduction, 2),
         }, ensure_ascii=False, indent=2))
         return 0
     finally:

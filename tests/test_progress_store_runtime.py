@@ -938,6 +938,13 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   assert.strictEqual(stores.get('sessions').getAllCalls(), 0, 'routine restoration does not scan sessions');
   assert.strictEqual(stores.get('activity').getAllCalls(), 0, 'routine restoration does not scan activity');
   assert.strictEqual(stores.get('routineArchive').getAllCalls(), 0, 'routine restoration does not scan archives');
+  stores.get('routineArchive').put({ archiveId: 'dashboard-archive', routineId: 'day1', archivedAt: Date.now(), recordedWeek: '2026-12-28', snapshot: { e1s1: true } });
+  const archiveReadsBeforeDashboard = stores.get('routineArchive').getAllCalls();
+  await window.TrainingProgressStore.getDashboard();
+  assert.strictEqual(stores.get('routineArchive').getAllCalls(), archiveReadsBeforeDashboard, 'the dashboard does not load archived snapshots it never displays');
+  const backup = await window.TrainingProgressStore.exportData();
+  assert.ok(backup.data.archives.some(record => record.archiveId === 'dashboard-archive'), 'export still includes archived snapshots');
+  assert.strictEqual(stores.get('routineArchive').getAllCalls(), archiveReadsBeforeDashboard + 1, 'only a full export reads the archive store');
   console.log(JSON.stringify({ ok: true, historyIds: Array.from(history, session => session.sessionId) }));
 })().catch(error => { console.error(error); process.exit(1); });
 """

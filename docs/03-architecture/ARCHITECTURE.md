@@ -23,7 +23,7 @@ flowchart LR
 - **display-preferences.js:** única puerta para leer/escribir el modo visual del dispositivo; publica cambios para que cada vista sincronice su presentación y el control local de medios.
 - **display-mode.css:** tokens y superficies OLED compartidos; consume `data-power-mode` sin participar en el modelo de progreso.
 - **Rutinas canónicas:** HTML autónomo, contratos de progreso y medios locales.
-- **progress-store.js:** validación y persistencia del perfil, sesiones y snapshots locales; migraciones no destructivas.
+- **progress-store.js:** validación y persistencia del perfil, sesiones y snapshots locales; migraciones no destructivas. El dashboard lee solo stores que usa; la exportación conserva el archivo completo.
 - **Service Worker:** preparar inventario estático, servirlo offline y activar versiones según ADR-017.
 - **Archivo JSON v4:** exportación/importación manual con entrada compatible v3, validada antes de reemplazar datos.
 
@@ -32,7 +32,7 @@ flowchart LR
 | Dato | Ubicación | Ciclo de vida |
 |---|---|---|
 | Portada, rutinas, iconos y medios offline | Cache API | Gestionado por la versión de la PWA |
-| Perfil, progreso, sesiones, actividad y archivo | IndexedDB `entrenamiento-progress` v5 (`profiles`, `routineProgress`, `sessions`, `activity`, `routineArchive`, `meta`) | Fuente operativa local al origen y perfil del navegador; el índice `sessions.historySortAt` acota la consulta de historial |
+| Perfil, progreso, sesiones, actividad y archivo | IndexedDB `entrenamiento-progress` v5 (`profiles`, `routineProgress`, `sessions`, `activity`, `routineArchive`, `meta`) | Fuente operativa local al origen y perfil del navegador; el índice `sessions.historySortAt` acota el historial y el dashboard omite snapshots archivados que no utiliza |
 | Datos legacy | claves antiguas en `localStorage` | Solo se leen durante migración; cada clave se retira después del commit en IndexedDB |
 | Preferencia de pantalla | `gymratik-display-mode-v1` en localStorage | Local al origen/navegador; fuera del perfil y respaldo de entrenamiento |
 | Exportación manual | Archivo JSON `gymratik-backup`, esquema 4 (importa v3 compatible) | Lo elige y guarda el usuario |
