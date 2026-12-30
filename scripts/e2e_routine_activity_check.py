@@ -3669,14 +3669,17 @@ def validate_first_run_home(browser) -> dict:
         context.close()
         raise AssertionError(f"La acción del perfil opcional conserva una etiqueta confusa: {state}")
     page.locator('.mobile-primary-nav a[href="#profile"]').click()
-    page.wait_for_function("location.hash === '#profile'")
+    page.wait_for_function(
+        "location.hash === '#profile' && Math.abs(document.querySelector('#profile').getBoundingClientRect().top - 20) < 2",
+        timeout=5_000,
+    )
     settings = page.evaluate(
         """() => ({
           profileOpen: document.querySelector('#profileEditor').open,
           profileHeading: document.querySelector('#profileTitle')?.textContent.trim() || '',
           heading: document.querySelector('#appSettingsTitle')?.textContent.trim() || '',
-          displayModeVisible: (() => { const node = document.querySelector('#displayModeLiteToggle'); const box = node.getBoundingClientRect(); return Boolean(box.width && box.height && getComputedStyle(node).visibility !== 'hidden'); })(),
-          networkPreferenceVisible: (() => { const node = document.querySelector('#networkPreference'); const box = node.getBoundingClientRect(); return Boolean(box.width && box.height && getComputedStyle(node).visibility !== 'hidden'); })()
+          displayModeVisible: (() => { const node = document.querySelector('#displayModeLiteToggle').closest('label'); const box = node.getBoundingClientRect(); const navTop = document.querySelector('.mobile-primary-nav').getBoundingClientRect().top; return Boolean(box.width && box.height && box.top >= 0 && box.bottom <= navTop && getComputedStyle(node).visibility !== 'hidden'); })(),
+          networkPreferenceVisible: (() => { const node = document.querySelector('#networkPreference'); const box = node.getBoundingClientRect(); const navTop = document.querySelector('.mobile-primary-nav').getBoundingClientRect().top; return Boolean(box.width && box.height && box.top >= 0 && box.bottom <= navTop && getComputedStyle(node).visibility !== 'hidden'); })()
         })"""
     )
     context.close()
