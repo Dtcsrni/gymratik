@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from repair_day1_canonical import apply_battery_motion, normalize_day1_gif_injector  # noqa: E402
 from pwa_battery import BATTERY_MOTION_SCRIPT  # noqa: E402
-from standardize_muscle_visuals import _move_routine_display_stylesheets_to_tail, standardize_muscle_visuals  # noqa: E402
+from standardize_muscle_visuals import ROUTINE_DISPLAY_STYLESHEETS, _move_routine_display_stylesheets_to_tail, standardize_muscle_visuals  # noqa: E402
 
 
 class BatteryAwareMotionTests(unittest.TestCase):
@@ -159,6 +159,12 @@ assert.equal(image.dataset.batteryPaused, 'true');
                 self.assertIn("syncTimingInterval();", source)
                 self.assertIn('<script src="../../../display-preferences.js"></script>', source)
                 self.assertIn('<meta name="theme-color" content="#000000">', source)
+                critical_style = '<style data-enhancement="routine-critical-oled-v1">'
+                self.assertEqual(source.count(critical_style), 1)
+                head_end = source.index('</head>')
+                critical_start = source.index(critical_style)
+                self.assertLess(critical_start, head_end)
+                self.assertGreater(critical_start, source.rfind('</style>', 0, critical_start))
                 display_stylesheet = '<link rel="stylesheet" href="../../../display-mode.css">'
                 ui_stylesheet = '<link rel="stylesheet" href="../../../ui-system.css">'
                 self.assertEqual(source.count(display_stylesheet), 1)
@@ -179,6 +185,24 @@ assert.equal(image.dataset.batteryPaused, 'true');
                 ui_stylesheet = '<link rel="stylesheet" href="../../../ui-system.css">'
                 self.assertGreater(moved.rfind(ui_stylesheet), moved.rfind('</style>'))
                 self.assertEqual(moved.count(ui_stylesheet), 1)
+
+    def test_display_stylesheet_tail_transform_cleans_removed_link_spacing(self) -> None:
+        late_style = '<style data-enhancement="section-ledger-load-v2">.late{color:white}</style>'
+        source = (
+            '<html><head></head><body><style>.base{color:black}</style>'
+            + '\n' * 64
+            + '\n'.join(ROUTINE_DISPLAY_STYLESHEETS)
+            + '\n'
+            + late_style
+            + '\n</body></html>'
+        )
+
+        moved = _move_routine_display_stylesheets_to_tail(source)
+
+        self.assertIn('</style>\n\n' + late_style, moved)
+        self.assertGreater(moved.index(late_style), moved.index('</style>'))
+        self.assertGreater(moved.rfind(ROUTINE_DISPLAY_STYLESHEETS[-1]), moved.index(late_style))
+        self.assertEqual(_move_routine_display_stylesheets_to_tail(moved), moved)
 
     def test_dynamic_exercise_gif_is_lazy_and_fallback_stays_ready(self) -> None:
         routines = [
@@ -217,6 +241,7 @@ assert.equal(image.dataset.batteryPaused, 'true');
         self.assertIn("window.clearInterval(timingInterval)", rebuilt)
         self.assertIn("if (document.hidden || !hasActiveTimingWork())", rebuilt)
         self.assertIn('<script src="../../../display-preferences.js"></script>', rebuilt)
+        self.assertIn('<style data-enhancement="routine-critical-oled-v1">', rebuilt)
         self.assertIn('<link rel="stylesheet" href="../../../display-mode.css">', rebuilt)
         self.assertIn('<link rel="stylesheet" href="../../../ui-system.css">', rebuilt)
         self.assertIn('.hero>div:first-of-type{padding-top:72px!important}', rebuilt)

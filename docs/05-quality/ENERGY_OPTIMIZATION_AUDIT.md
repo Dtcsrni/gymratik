@@ -8,13 +8,13 @@
 
 | Área | Estado del código | Implicación |
 |---|---|---|
-| Paleta OLED | Fondo negro y superficies de baja luminancia se aplican en modo completo; la preferencia Lite no controla la paleta. En rutinas, `display-mode.css` se carga después de los estilos embebidos para conservar la cascada final. No se instrumentó el primer pintado antes de esa hoja. | Reduce áreas claras en pantallas OLED una vez aplicada la hoja compartida; queda por verificar una posible diferencia transitoria durante la carga. El efecto depende del panel y del brillo configurado. |
+| Paleta OLED | Fondo negro y superficies de baja luminancia se aplican en modo completo; la preferencia Lite no controla la paleta. Cada rutina incluye una regla crítica inline al final de `<head>` y conserva `display-mode.css` al final del documento para la cascada compartida. Un E2E retrasa la hoja y comprueba que el primer pintado ya es negro. | Evita el gradiente inicial en la ruta probada. El efecto energético depende del panel y del brillo configurado; no se midió en teléfono físico. |
 | Movimiento de rutinas | El código pausa GIF fuera de pantalla, con pestaña oculta o con `prefers-reduced-motion`; cambia al póster cuando corresponde. Lite añade una condición explícita y permite restaurar la animación al salir. | Reduce decodificación y dibujo mientras la animación se omite. El GIF todavía puede estar dentro de la caché offline. |
 | Temporizadores | Hay un único intervalo de un segundo por rutina y solo mientras existe trabajo temporal activo y la página está visible; no se hace escritura al DOM si el valor no cambió. | Preserva la actualización que requiere una sesión y evita refresco periódico ocioso. |
 | Animaciones de vistas | Full conserva la animación decorativa durante la visualización; al ocultarse el documento, `display-mode.css` pausa las animaciones CSS en todas las páginas que exponen `data-page-hidden`. Las rutinas además cambian los GIF fuera de pantalla a su póster. | Evita mantener animaciones CSS en segundo plano. El modo Lite también elimina movimiento mientras permanece activo. |
 | Espera de paquete offline | La espera de instalación usa un reintento escalonado, reacciona a `online` y al regreso al primer plano, y cancela el timeout pendiente cuando la pestaña queda oculta. | Quita el intervalo periódico fijo de 30 s; no evita el costo de una descarga autorizada ni reduce el tamaño del paquete. |
 | Selector de discos | El fondo del diálogo conserva oscurecimiento estático; se quitó `backdrop-filter: blur(5px)`. | Evita una capa de desenfoque durante la interacción con el selector sin cambiar sus controles ni la legibilidad. |
-| Paquete offline | El manifiesto 0.18.0 incluye 223 URL y suma 49 252 739 bytes, por debajo del límite de 50 000 000. El manifiesto anterior a la optimización de medios medía 57 957 438 bytes. | Reduce la transferencia inicial y el almacenamiento de caché; no demuestra consumo sostenido de batería. |
+| Paquete offline | El manifiesto 0.19.1 incluye 223 URL y suma 49 257 914 bytes, por debajo del límite de 50 000 000. El manifiesto anterior a la optimización de medios medía 57 957 438 bytes. | Reduce la transferencia inicial y el almacenamiento de caché; no demuestra consumo sostenido de batería. |
 | Consultas locales | IndexedDB v5 consulta hasta 50 sesiones por un índice y restaura el avance por clave primaria, sin cargar actividad ni archivo completo para esas vistas. Edge de escritorio: mediana `getHistory(50)` 474.0→3.15 ms con fixtures sintéticos. | Reduce espera y trabajo en las vistas de historial/rutina; esta prueba no mide energía ni el costo del upgrade en un teléfono. |
 | Derivados de medios | `scripts/build_optimized_media.py` aprobó 27 WebP animados y 42 WebP estáticos lossless; el ahorro conjunto de los archivos aprobados es 8 734 350 bytes. Los cuatro iconos PWA permanecen PNG. Los candidatos no aprobados conservan su fuente como formato activo. | Los 69 derivados activos aparecen en el inventario offline; el E2E offline comprobó precache completo y rutas profundas sin solicitudes requeridas fallidas. Las fuentes originales siguen en el repositorio. |
 | Medios pesados | Los dos GIF más grandes del Día 2 pesan 7 123 900 y 4 339 552 bytes; los derivados aprobados miden 2 537 714 y 2 354 798 bytes respectivamente, con metadatos de animación validados. | Reduce la transferencia y almacenamiento de esos recursos en instalaciones nuevas sin retirar la animación ni el acceso offline. No es una medición de batería. |
@@ -84,15 +84,14 @@ Fuentes oficiales: [especificaciones realme GT 6 MEA](https://www.realme.com/mea
    consumo al contenido web.
 5. Aceptar solo una conclusión reproducible. Hasta ejecutar este protocolo, el
    ahorro físico de Full OLED o Lite permanece **sin medir**.
-6. En rutinas, inspeccionar la primera pintura con red limitada. La hoja OLED/Lite
-   se coloca al final para prevalecer sobre estilos embebidos; moverla al `<head>`
-   sin probar la cascada podría restaurar fondos y efectos anteriores.
+6. El E2E local ya demora `display-mode.css` y valida el lienzo OLED antes de
+   que esa hoja responda. Repetir la comprobación en Chrome de Android/Realme
+   GT 6 para confirmar diferencias del navegador y del dispositivo.
 
 ## Próximos cambios sujetos a evidencia
 
-- La integración final de medios requiere regenerar el `release-manifest.json`,
-  medir su tamaño real y ejecutar el E2E offline; la cifra de 49 223 088 bytes
-  es una proyección del dry-run, no el tamaño final publicado.
+- Tras cada cambio de runtime, regenerar `release-manifest.json`, medir su suma
+  real y ejecutar el E2E offline; la cifra cambia con cada paquete versionado.
 - Si la medición muestra costo de animación, priorizar póster estático en vistas
   que no requieren mostrar movimiento; conservar la reproducción a demanda en
   el modo completo.

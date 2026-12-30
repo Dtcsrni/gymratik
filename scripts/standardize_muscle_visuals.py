@@ -15,6 +15,12 @@ from pwa_battery import apply_battery_motion
 
 ROUTINE_DISPLAY_PREFERENCES_SCRIPT = '<script src="../../../display-preferences.js"></script>'
 ROUTINE_THEME_COLOR_META = '<meta name="theme-color" content="#000000">'
+ROUTINE_CRITICAL_OLED_STYLE = (
+    '<style data-enhancement="routine-critical-oled-v1">'
+    ':root{color-scheme:dark}html:root,html:root body{background-color:#000!important;'
+    'background-image:none!important;color-scheme:dark!important}'
+    '</style>'
+)
 ROUTINE_DISPLAY_STYLESHEETS = (
     '<link rel="stylesheet" href="../../../routine-liquid-glass-v13.css">',
     '<link rel="stylesheet" href="../../../display-mode.css">',
@@ -25,6 +31,13 @@ ROUTINE_DISPLAY_STYLESHEETS = (
 def _ensure_routine_display_head(source: str) -> str:
     """Load display preferences and OLED metadata before routine paint."""
     newline = '\r\n' if '\r\n' in source else '\n'
+    source = re.sub(
+        r'<style\b[^>]*data-enhancement=["\']routine-critical-oled-v1["\'][^>]*>.*?</style\s*>',
+        "",
+        source,
+        count=1,
+        flags=re.I | re.S,
+    )
     source = source.replace(ROUTINE_DISPLAY_PREFERENCES_SCRIPT, '')
     theme_color_meta = re.compile(r'<meta\b(?=[^>]*\bname=["\']theme-color["\'])[^>]*>', re.I)
     source = theme_color_meta.sub('', source)
@@ -68,6 +81,20 @@ def _ensure_routine_display_head(source: str) -> str:
         count=1,
         flags=re.I,
     )
+    head_close = re.search(r'</head\s*>', source, re.I)
+    if not head_close:
+        raise ValueError('La rutina canónica no contiene </head> para fijar el lienzo OLED inicial')
+    head_prefix = source[:head_close.start()].rstrip()
+    source = head_prefix + newline + ROUTINE_CRITICAL_OLED_STYLE + newline + source[head_close.start():]
+    head_close = re.search(r'</head\s*>', source, re.I)
+    head_markup = source[:head_close.start()]
+    head_markup = re.sub(
+        r'(</style>)(?:[ \t]*\r?\n){3,}(?=<style\b)',
+        lambda _: '</style>' + newline + newline,
+        head_markup,
+        flags=re.I,
+    )
+    source = head_markup + source[head_close.start():]
     return source
 
 
@@ -76,6 +103,12 @@ def _move_routine_display_stylesheets_to_tail(source: str) -> str:
     newline = '\r\n' if '\r\n' in source else '\n'
     for stylesheet in ROUTINE_DISPLAY_STYLESHEETS:
         source = source.replace(stylesheet, '')
+    source = re.sub(
+        r'(</style>)(?:[ \t]*\r?\n){3,}(?=<style\b)',
+        lambda _: '</style>' + newline + newline,
+        source,
+        flags=re.I,
+    )
     source = re.sub(
         r'(</script>)(?:[ \t]*\r?\n)+(?=<style data-enhancement="compact-routine-metrics-v1">)',
         lambda _: '</script>' + newline + newline,

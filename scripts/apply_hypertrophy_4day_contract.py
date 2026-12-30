@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from standardize_muscle_visuals import (
+    _ensure_routine_display_head,
     _move_routine_display_stylesheets_to_tail,
     apply_warmup_load_selector_contract,
     standardize_routine_home_link_clearance,
@@ -1465,7 +1466,6 @@ def apply() -> list[str]:
         updated = standardize_weekly_progress_reset(updated)
         updated = apply_interaction_redesign(updated)
         updated = standardize_repetition_reset_placement(updated)
-        updated = re.sub(r'\n{3,}(?=<style data-enhancement="section-ledger-load-v2">)', '\n\n', updated)
         if day == 4:
             # El peso muerto cambió de barra libre a Smith: separa su historial
             # del identificador numérico que antes pertenecía al movimiento previo.
@@ -1479,6 +1479,7 @@ def apply() -> list[str]:
             )
         updated = apply_plate_picker_contract(updated)
         updated = standardize_routine_home_link_clearance(updated)
+        updated = _ensure_routine_display_head(updated)
         updated = _move_routine_display_stylesheets_to_tail(updated)
         files[day].write_text(updated, encoding="utf-8", newline="\n")
         changed.append(filename)

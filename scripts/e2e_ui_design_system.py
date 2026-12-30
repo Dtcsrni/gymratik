@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -33,6 +34,74 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
     def log_message(self, _format, *_args):
         pass
+
+
+class DelayedDisplayModeHandler(QuietHandler):
+    request_started = threading.Event()
+    request_finished = threading.Event()
+
+    def do_GET(self):
+        if self.path.endswith("/display-mode.css"):
+            self.request_started.set()
+            time.sleep(2)
+            try:
+                super().do_GET()
+            finally:
+                self.request_finished.set()
+            return
+        super().do_GET()
+
+
+def verify_delayed_oled_first_paint(browser) -> dict:
+    DelayedDisplayModeHandler.request_started.clear()
+    DelayedDisplayModeHandler.request_finished.clear()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), DelayedDisplayModeHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    page = browser.new_page(viewport={"width": 412, "height": 915})
+    route = ROUTES[2]
+    try:
+        page.add_init_script(
+            "window.__gymratikPaintEntries=[];"
+            "new PerformanceObserver(list=>window.__gymratikPaintEntries.push(...list.getEntries().map(entry=>({name:entry.name,startTime:entry.startTime}))))"
+            ".observe({type:'paint',buffered:true})"
+        )
+        page.goto(f"http://127.0.0.1:{server.server_port}" + route, wait_until="commit")
+        if not DelayedDisplayModeHandler.request_started.wait(timeout=8):
+            raise AssertionError("La rutina no solicitó display-mode.css durante la navegación")
+        page.wait_for_function(
+            "window.__gymratikPaintEntries.some(entry=>entry.name==='first-contentful-paint')",
+            timeout=1_500,
+        )
+        state = page.evaluate(
+            "() => {const link=document.querySelector('link[href$=\"display-mode.css\"]');"
+            "return {mode:document.documentElement.dataset.powerMode,"
+            "firstContentfulPaint:window.__gymratikPaintEntries.find(entry=>entry.name==='first-contentful-paint')?.startTime,"
+            "htmlBackground:getComputedStyle(document.documentElement).backgroundColor,"
+            "htmlImage:getComputedStyle(document.documentElement).backgroundImage,"
+            "bodyBackground:getComputedStyle(document.body).backgroundColor,"
+            "bodyImage:getComputedStyle(document.body).backgroundImage,"
+            "criticalStyle:Boolean(document.querySelector('style[data-enhancement=\"routine-critical-oled-v1\"]')) ,"
+            "displayModeCssHasLoaded:Boolean(link?.sheet?.cssRules?.length)}}"
+        )
+        if DelayedDisplayModeHandler.request_finished.is_set():
+            raise AssertionError("display-mode.css terminó antes de capturar la primera pintura")
+        if state["mode"] != "full" or not state["criticalStyle"] or state["displayModeCssHasLoaded"]:
+            raise AssertionError(f"El escenario de primera pintura no quedó aislado: {state}")
+        if state["htmlBackground"] != "rgb(0, 0, 0)" or state["bodyBackground"] != "rgb(0, 0, 0)":
+            raise AssertionError(f"La primera pintura no mantiene el lienzo AMOLED negro: {state}")
+        if state["htmlImage"] != "none" or state["bodyImage"] != "none":
+            raise AssertionError(f"La primera pintura conserva fondos decorativos: {state}")
+        page.wait_for_function(
+            "() => {const link=document.querySelector('link[href$=\"display-mode.css\"]');return Boolean(link?.sheet?.cssRules?.length)}",
+            timeout=10_000,
+        )
+        return state
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
 
 
 def main() -> int:
@@ -79,6 +148,7 @@ def main() -> int:
                     snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite})
                     page.close()
                 context.close()
+                first_paint = verify_delayed_oled_first_paint(browser)
             finally:
                 browser.close()
     finally:
@@ -91,7 +161,7 @@ def main() -> int:
     for snapshot in snapshots[1:]:
         if snapshot["tokens"] != expected or snapshot["full"] != expected_full:
             raise AssertionError(f"Los tokens difieren entre vistas: {snapshots}")
-    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full}, ensure_ascii=False))
+    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "delayedFirstPaint": first_paint}, ensure_ascii=False))
     return 0
 
 
