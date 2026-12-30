@@ -16,6 +16,41 @@ body {
   background-image: none !important;
 }
 
+/* Conserva el movimiento de entrada y de estado sin mantener decoración en bucle. */
+:root[data-power-mode="full"] body::before,
+:root[data-power-mode="full"] body::after,
+:root[data-power-mode="full"] .hero::before,
+:root[data-power-mode="full"] .hero::after,
+:root[data-power-mode="full"] .hero-mascot-bg,
+:root[data-power-mode="full"] .hero-strength-art,
+:root[data-power-mode="full"][data-document-role="page"] .hero h1,
+:root[data-power-mode="full"] .eyebrow::after,
+:root[data-power-mode="full"] .heroChip,
+:root[data-power-mode="full"] .phaseRow .swap svg,
+:root[data-power-mode="full"] .nextArrow,
+:root[data-power-mode="full"] .cardGlow,
+:root[data-power-mode="full"] .milestone-hero::before,
+:root[data-power-mode="full"] .hero-art::before,
+:root[data-power-mode="full"] .hero-orbit,
+:root[data-power-mode="full"] .hero-spark,
+:root[data-power-mode="full"] .hero-mascot,
+:root[data-power-mode="full"] .hero-speech,
+:root[data-power-mode="full"] .hero-scroll-cue span,
+:root[data-power-mode="full"] .comparison-arrow,
+:root[data-power-mode="full"] #summaryToggle .summaryMascotWrap::before,
+:root[data-power-mode="full"] #summaryToggle .summaryMascotWrap::after,
+:root[data-power-mode="full"] #summaryActivityMascot,
+:root[data-power-mode="full"] .sessionCompletionPanel::before,
+:root[data-power-mode="full"] .sessionCompletionPanel::after,
+:root[data-power-mode="full"] .muscleAnatomyFigure img,
+:root[data-power-mode="full"] .muscleAnatomyFigure::after,
+:root[data-power-mode="full"] .motivationPhotoWrap.hasMascot .motivationPortrait,
+:root[data-power-mode="full"] .motivationPhotoWrap.hasMascot::before,
+:root[data-power-mode="full"] .motivationPhotoWrap::after,
+:root[data-power-mode="full"] #gymratikEncouragement .toastMascot {
+  animation-iteration-count: 2 !important;
+}
+
 :root :is(
   .hero,
   .page,

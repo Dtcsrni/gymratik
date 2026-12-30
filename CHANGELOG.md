@@ -4,6 +4,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.6] - 2026-12-30
+
+### Fixed
+
+- Las animaciones decorativas de Full terminan después de dos ciclos para evitar
+  renderizado repetido cuando los estados ya son estables. Los temporizadores y
+  gestos mantienen su feedback mientras la interacción está activa.
+
 ## [0.26.5] - 2026-12-30
 
 ### Fixed

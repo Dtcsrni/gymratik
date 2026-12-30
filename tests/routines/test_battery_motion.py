@@ -17,6 +17,19 @@ from standardize_muscle_visuals import ROUTINE_DISPLAY_STYLESHEETS, _move_routin
 
 
 class BatteryAwareMotionTests(unittest.TestCase):
+    def test_full_mode_caps_decorative_animation_cycles_without_touching_timed_feedback(self) -> None:
+        stylesheet = (ROOT / "display-mode.css").read_text(encoding="utf-8")
+        policy = re.search(
+            r"(?s)/\* Conserva el movimiento de entrada y de estado.*?\n}\n",
+            stylesheet,
+        )
+        self.assertIsNotNone(policy)
+        self.assertIn(':root[data-power-mode="full"] .milestone-hero::before', policy.group(0))
+        self.assertIn(':root[data-power-mode="full"] #summaryActivityMascot', policy.group(0))
+        self.assertIn("animation-iteration-count: 2 !important", policy.group(0))
+        self.assertNotIn("is-countdown-final", policy.group(0))
+        self.assertNotIn("is-holding", policy.group(0))
+
     def test_workout_status_motion_is_finite_and_transition_scoped(self) -> None:
         routines = sorted((ROOT / "data/rutinas_autocontenidas/canonicas").glob("Rutina_Dia_*_V1.html"))
         self.assertEqual(len(routines), 4)

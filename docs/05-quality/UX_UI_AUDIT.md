@@ -18,6 +18,7 @@ actual.
 | PERF-002 | El arranque incompleto tenía `setInterval(..., 30000)`, incluso sin una tarea útil si la red no estaba disponible o la pestaña quedaba atrás. | Controlador aislado con reintento al volver a primer plano o recuperar conexión, espera exponencial acotada a cinco minutos y cancelación al ocultar la página. |
 | PERF-003 | El selector de discos aplicaba desenfoque de fondo durante un diálogo de interacción. | Se conserva un velo oscuro estático y se retira el desenfoque; una prueba de contrato verifica ambos. |
 | PERF-004 | Los pulsos de HUD, foco, descanso, progreso y máquina ocupada repetían animaciones CSS sin fin aunque el estado ya estaba expresado por texto y color. | Cada transición conserva una señal de una pasada, de hasta 650 ms; al terminar, etiqueta, color y estado quedan estables. Se conserva feedback repetido solo durante la cuenta regresiva final y gestos sostenidos. `--interaction-feedback-only` verifica nueve estados, Full, Lite y movimiento reducido en las cuatro rutinas. No se atribuye un porcentaje de ahorro sin medición física. |
+| PERF-005 | El E2E de seis vistas observó ciclos CSS decorativos indefinidos en las portadas: 3 en la portada principal, 9 en el hero de historial y 2 en la rutina visible, además de animaciones funcionales de carga/temporizador. | `display-mode.css` limita la decoración ambiental y las poses CSS de estado a dos ciclos en Full. `scripts/e2e_ui_design_system.py` recorre seis vistas y comprueba que temporizador final y gesto sostenido conservan su feedback. No estima ahorro eléctrico ni limita los GIF de demostración. |
 | UX-019 | El bloqueo por máquina ocupada y el foco de ejercicio tenían contratos estáticos, pero faltaba una prueba de teclado en pantalla móvil con el resumen plegado. | `scripts/e2e_routine_activity_check.py --interaction-feedback-only` recorre Tab/Shift+Tab, confirma el badge y foco, impide abrir Técnica durante el bloqueo, verifica que controles bloqueados no activen acciones y que los atributos/tabulación se restauren al liberar. Chromium móvil sintético: 4/4; prueba física pendiente. |
 | UX-020 | Guardar el perfil recargaba toda la portada y volvía a mostrar su splash de inicio, interrumpiendo la posición y ocultando la confirmación junto al formulario. | El perfil se refleja en pantalla en la misma página, el formulario se cierra y la vista vuelve al estado de confirmación accesible; se validan campos de IndexedDB, guardado offline, ausencia de recarga y error visible. `scripts/e2e_routine_activity_check.py --configuration-only` y `test_profile_save_confirms_in_place_without_reloading_the_page`. |
 | UX-021 | La explicación del respaldo era un párrafo largo y no decía de forma explícita que las copias no se generan ni se sincronizan automáticamente. | La interfaz muestra primero una indicación breve y destacada de respaldo manual; el formato, almacenamiento local, reemplazo y regla de continuidad quedan en detalles plegables. El E2E móvil de primera visita comprueba el mensaje, el disclosure y el acceso a las acciones sin abrir el perfil. |
@@ -80,16 +81,19 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.26.4 incluye 223 URL y suma 49 286 908 bytes, bajo el
+- El manifiesto 0.26.6 incluye 223 URL y suma 49 291 911 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium local validó la versión 0.15.0 en los cuatro días, incluido el
-  avance, persistencia, cierre y celebración. No se conectó un Realme GT 6 ni
-  se midió energía física.
+- Chromium móvil sintético validó la versión 0.26.6 con
+  `python scripts/e2e_routine_activity_check.py --functional-only`: cuatro
+  días, 28 ejercicios y 90 series prescritas, con avance, persistencia, cierre
+  y celebración. También pasaron las verificaciones de interacción y precache
+  offline de esta versión. No se conectó un Realme GT 6 ni se midió energía
+  física.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el

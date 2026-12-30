@@ -28,6 +28,63 @@ TOKENS = (
 )
 
 
+def verify_ambient_motion_budget(page) -> dict[str, object]:
+    motion = page.evaluate("""() => {
+      const isBoundedAmbient = animation => {
+        const target = animation.effect?.target;
+        const pseudo = animation.effect?.pseudoElement || '';
+        if (!(target instanceof Element)) return false;
+        if (target.matches('body,.hero')) return pseudo === '::before' || pseudo === '::after';
+        if (target.matches('.milestone-hero')) return pseudo === '::before';
+        if (target.matches('.hero-art')) return pseudo === '::before';
+        if (target.matches('#summaryToggle .summaryMascotWrap')) return pseudo === '::before' || pseudo === '::after';
+        if (target.matches('.sessionCompletionPanel,.muscleAnatomyFigure,.motivationPhotoWrap.hasMascot')) {
+          return pseudo === '::before' || pseudo === '::after';
+        }
+        return target.matches([
+          '#heroStrengthArt', '.hero-mascot-bg', 'html[data-document-role="page"] .hero h1',
+          '.eyebrow', '.heroChip', '.phaseRow .swap svg', '.nextArrow', '.cardGlow',
+          '.hero-orbit', '.hero-spark', '.hero-mascot', '.hero-speech', '.hero-scroll-cue span',
+          '.comparison-arrow', '#summaryActivityMascot', '.muscleAnatomyFigure img',
+          '.motivationPhotoWrap.hasMascot .motivationPortrait', '#gymratikEncouragement .toastMascot'
+        ].join(',')) && (!pseudo || (target.matches('.eyebrow') && pseudo === '::after'));
+      };
+      const animations = document.getAnimations({subtree:true}).filter(isBoundedAmbient).map(animation => ({
+        name: animation.animationName,
+        iterations: animation.effect?.getComputedTiming().iterations,
+        state: animation.playState,
+      }));
+      return {decorativeAnimations: animations.length, unbounded: animations.filter(item => item.iterations === Infinity)};
+    }""")
+    if motion["unbounded"]:
+        raise AssertionError(f"Hay animación decorativa indefinida en Full: {motion!r}")
+    return motion
+
+
+def verify_functional_motion_is_preserved(page) -> dict[str, str]:
+    motion = page.evaluate("""() => {
+      const timer = document.createElement('span');
+      timer.className = 'exerciseTimerChip is-countdown-final';
+      const hold = document.createElement('button');
+      hold.className = 'completeSetButton is-holding';
+      document.body.append(timer, hold);
+      const mascot = document.querySelector('#summaryActivityMascot');
+      if (!mascot) throw new Error('Falta la mascota de actividad para comprobar el feedback de estado');
+      mascot.dataset.motion = 'strength';
+      const result = {
+        countdownIterations: getComputedStyle(timer).animationIterationCount,
+        heldGestureIterations: getComputedStyle(hold).animationIterationCount,
+        mascotIterations: getComputedStyle(mascot).animationIterationCount,
+      };
+      timer.remove();
+      hold.remove();
+      return result;
+    }""")
+    if motion != {"countdownIterations": "infinite", "heldGestureIterations": "infinite", "mascotIterations": "2"}:
+        raise AssertionError(f"El límite decorativo alteró el feedback funcional de temporizador/gesto: {motion!r}")
+    return motion
+
+
 class QuietHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -110,6 +167,7 @@ def main() -> int:
     thread.start()
     base_url = f"http://127.0.0.1:{server.server_port}"
     snapshots = []
+    functional_motion = None
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
@@ -122,6 +180,9 @@ def main() -> int:
                     default_mode = page.evaluate("document.documentElement.dataset.powerMode")
                     if default_mode != "full":
                         raise AssertionError(f"El modo predeterminado no es full en {route}: {default_mode}")
+                    ambient_motion = verify_ambient_motion_budget(page)
+                    if route.endswith("Rutina_Dia_1_Espalda_Biceps_V1.html"):
+                        functional_motion = verify_functional_motion_is_preserved(page)
                     values = page.evaluate(
                         "tokens => {const style=getComputedStyle(document.documentElement);"
                         "const probe=document.createElement('div');document.documentElement.append(probe);"
@@ -168,7 +229,7 @@ def main() -> int:
                     )
                     if lite != {"canvas": "rgb(0, 0, 0)", "surface": "rgb(5, 8, 11)", "raised": "rgb(9, 13, 17)"}:
                         raise AssertionError(f"Lite no conserva los tokens OLED esperados en {route}: {lite}")
-                    snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite, "recommendationQuality": recommendation_quality})
+                    snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite, "recommendationQuality": recommendation_quality, "ambientMotion": ambient_motion})
                     page.close()
                 context.close()
                 first_paint = verify_delayed_oled_first_paint(browser)
@@ -184,7 +245,7 @@ def main() -> int:
     for snapshot in snapshots[1:]:
         if snapshot["tokens"] != expected or snapshot["full"] != expected_full:
             raise AssertionError(f"Los tokens difieren entre vistas: {snapshots}")
-    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "homepageRecommendation": snapshots[0]["recommendationQuality"], "delayedFirstPaint": first_paint}, ensure_ascii=False))
+    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "homepageRecommendation": snapshots[0]["recommendationQuality"], "ambientMotion": [snapshot["ambientMotion"] for snapshot in snapshots], "functionalMotion": functional_motion, "delayedFirstPaint": first_paint}, ensure_ascii=False))
     return 0
 
 

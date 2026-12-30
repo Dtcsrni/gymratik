@@ -30,9 +30,10 @@ respaldo de entrenamiento.
    de tema negro y las hojas compartidas después de los estilos en línea.
 6. En modo completo, los pulsos de HUD, foco, descanso, progreso y máquina
    ocupada se ejecutan una vez por cambio de estado y duran como máximo 650 ms.
-   El texto, color y estado permanecen visibles. Se conservan señales repetidas
-   solo durante una cuenta regresiva final o un gesto sostenido; Lite y
-   `prefers-reduced-motion` apagan toda animación decorativa.
+   El texto, color y estado permanecen visibles. Los ciclos decorativos de las
+   vistas principales terminan tras un máximo de dos iteraciones; se conservan
+   señales repetidas solo durante una cuenta regresiva final o un gesto
+   sostenido. Lite y `prefers-reduced-motion` apagan toda animación decorativa.
 
 ## Consecuencias
 
@@ -62,5 +63,8 @@ respaldo de entrenamiento.
 - `TST-PERF-001` mantiene medición física separada de la validación estática;
   ninguna cifra de ahorro se infiere del tema oscuro o de CSS.
 - `TST-PERF-003` verifica en las cuatro rutinas el límite de una iteración para
-  los indicadores de estado, y Chromium comprueba Lite/movimiento reducido.
-  Esto no demuestra una reducción cuantificada de batería física.
+  los indicadores de estado; `scripts/e2e_ui_design_system.py` verifica seis
+  vistas y limita el movimiento ambiental a dos ciclos, preservando el feedback
+  repetido de cuenta regresiva y gesto sostenido. Chromium comprueba
+  Lite/movimiento reducido. Esto no demuestra una reducción cuantificada de
+  batería física.
