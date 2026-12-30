@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "referenceCommit": "a665c0f3aaa6d660a76295e7c2fc8d6bae3dfb4a",
-  "pwaVersion": "0.24.0",
+  "referenceCommit": "5706ca55401f0acc51edc51139bed179cb19baae",
+  "pwaVersion": "0.25.0",
   "sourceSha256": {
-    "app-version.json": "763343a65650fb63e3e79f17e5bf31fd26dfada07df0d23201f9aaf95b919050",
+    "app-version.json": "33c947d535790b7fa8e07afdc30e6a108372de1721634b47c6b8384764ca8f4f",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "68a8d752bcf1619aec266f0fc4bc3f2de315d497021723be63cf09ed3e8634b2",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "a975967e7946c5c3812793cf0ac89f4aebb74aedc6573a987f3f1733ad4c4e9a",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "7f5e709b7ef301203864f4a4e27a4c5b5ad7e7cc2deafdf908fdf3157d2caed0",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "2054d364713cafb14be6f94c57140ac2e76b037bb5ba5bfb9b27d97425c89770",
-    "index.html": "69b095122189b7122cb803355387abf5129343d94424b1e576f4b71b26b98639",
+    "index.html": "59dcefb24885347ada1c62deef5c36fc12c9f2903ae40fde9b7d8da3553ec6d9",
     "progress-store.js": "aa24a651a30841118bf94ed358ba856b90aa1024bd9b32252b4df4924dd6a289",
     "records.css": "776ca5b94c943afa3b232bd8bf4ca08ffa6d6acb9be766bd784f30258f94a47d",
     "records.html": "0cee32c5dccb2b7a40f1ae5001a4299b04363b17a0682f3a3ffa45caa39aed30",
     "records.js": "29bc9e2758706baea9fe9ba44f2027dae60132d502398f8c3318f5623e81d2ad",
-    "release-manifest.json": "698d013a20e83156f76c82cb7caddb915d4f189ba3b262b943357bf560e0ba0b",
-    "sw.js": "d1abfef9e43b136cd686209c1ea41629554ce69542fbdb2407d7e489f4c8c49c",
+    "release-manifest.json": "e6232c6817d47186e13d17755067c2f65b97ac01639b2f495f907461195a68f5",
+    "sw.js": "e5ef82fc7996e7c75ad2eacfaa687ac9673fb35e0327a2b3920612cf2c59d68e",
     "ui-system.css": "62041ebf0558a9dfd5d314ba8c4f7303e6ce93c2f02129b8466fd75470341a76"
   },
   "excludedLocalArtifacts": [
