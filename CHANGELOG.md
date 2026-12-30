@@ -4,6 +4,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-30
+
+### Added
+
+- Conserva la portada y «Empezar Día 1» visibles en una instalación nueva; el
+  perfil opcional ya no abre ni redirige automáticamente y su acción indica
+  «Guardar perfil».
+
 ## [0.22.0] - 2026-12-30
 
 ### Added

@@ -853,13 +853,18 @@ console.log(JSON.stringify({{ok:true}}));
         self.assertIn("profileEditor.dataset.profileState = profileConfigured ? 'ready' : 'optional'", self.html)
         self.assertIn('profileConfigured ? \'Editar datos del perfil\' : \'Completar perfil\'', self.html)
         self.assertIn('Aún no hay datos que guardar.', self.html)
-        self.assertIn('if (!profileIsDefined)', self.html)
-        self.assertIn('profileEditor.open = true', self.html)
+        self.assertIn('profileConfigured ? \'Guardar cambios\' : \'Guardar perfil\'', self.html)
+
+    def test_first_run_keeps_home_primary_action_ahead_of_optional_profile(self):
+        self.assertIn('id="nextSessionCta"', self.html)
+        self.assertIn('<details id="profileEditor" class="profile-editor" data-profile-state="optional">', self.html)
+        self.assertIn('Un par de datos opcionales para personalizar tu experiencia.', self.html)
+        self.assertNotIn('routeToProfileWhenMissingData', self.html)
+        self.assertNotIn("window.location.hash = 'profile'", self.html)
 
     def test_profile_editor_closes_and_page_reloads_after_successful_save(self):
         self.assertIn('<details id="profileEditor" class="profile-editor" data-profile-state="optional">', self.html)
         self.assertIn('<summary id="profileEditorSummary">Completar perfil</summary>', self.html)
-        self.assertIn("profileEditor.open = true", self.html)
         save_handler = self.html.split("profileForm.addEventListener('submit'", 1)[1].split("profileSex.addEventListener", 1)[0]
         save_profile = save_handler.index('await window.TrainingProgressStore.saveProfile')
         close_editor = save_handler.index('profileEditor.open = false')

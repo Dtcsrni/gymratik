@@ -3625,6 +3625,50 @@ def validate_configuration(browser) -> dict:
     return {"networkPreferences": ["always", "wifi", "ask"], "profileSettingsPersisted": expected_profile}
 
 
+def validate_first_run_home(browser) -> dict:
+    """Verify a fresh local profile does not displace the home training action."""
+    context = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    context.add_init_script(
+        "sessionStorage.setItem('gymratik-install-confirmed-v1','true');"
+        "localStorage.setItem('gymratik-network-preference-v2','ask');"
+        "sessionStorage.setItem('gymratik-network-permission-v1-answer','denied');"
+    )
+    page = context.new_page()
+    page.goto(f"http://127.0.0.1:{PORT}/", wait_until="domcontentloaded")
+    page.wait_for_function(
+        "!document.querySelector('#appSplash') || getComputedStyle(document.querySelector('#appSplash')).visibility === 'hidden'",
+        timeout=15_000,
+    )
+    page.wait_for_function(
+        "document.querySelector('#recommendationQuality')?.dataset.quality !== 'loading'",
+        timeout=10_000,
+    )
+    page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+    state = page.evaluate(
+        """() => {
+          const cta = document.querySelector('#nextSessionCta').getBoundingClientRect();
+          return {
+            hash: location.hash,
+            profileOpen: document.querySelector('#profileEditor').open,
+            profileLabel: document.querySelector('#profileEditorSummary').textContent.trim(),
+            profileSaveLabel: document.querySelector('#saveProfileButton').textContent.trim(),
+            ctaLabel: document.querySelector('#nextSessionCta').textContent.trim(),
+            ctaBounds: { top: cta.top, bottom: cta.bottom },
+            viewportHeight: innerHeight,
+            title: document.querySelector('#pageTitle').textContent.trim()
+          };
+        }"""
+    )
+    context.close()
+    if state["hash"] == "#profile" or state["profileOpen"]:
+        raise AssertionError(f"El perfil opcional se abrió automáticamente al iniciar: {state}")
+    if state["ctaLabel"] != "Empezar Día 1" or not (0 <= state["ctaBounds"]["top"] < state["ctaBounds"]["bottom"] <= state["viewportHeight"]):
+        raise AssertionError(f"El CTA de inicio no quedó visible en el primer viewport móvil: {state}")
+    if state["profileSaveLabel"] != "Guardar perfil":
+        raise AssertionError(f"La acción del perfil opcional conserva una etiqueta confusa: {state}")
+    return state
+
+
 def validate_plate_picker_layout(browser, routines=ROUTINES) -> list[dict]:
     """Comprueba legibilidad, ajuste y traspaso de la suma al control de carga."""
     results = []
@@ -4037,6 +4081,7 @@ def main() -> None:
     parser.add_argument("--offline-only", action="store_true", help="ejecuta solo la validación offline del precache y rutas profundas")
     parser.add_argument("--quote-only", action="store_true", help="valida citas atribuidas de culturistas, alternancia Gymratik, enlaces, retrato/iniciales y layout móvil")
     parser.add_argument("--configuration-only", action="store_true", help="valida preferencias de red, perfil y persistencia")
+    parser.add_argument("--first-run-only", action="store_true", help="valida que el primer inicio móvil mantenga visible el CTA con perfil opcional")
     parser.add_argument("--load-warning-only", action="store_true", help="valida solo la confirmación de cargas sospechosas kg/lb")
     parser.add_argument("--plate-picker-only", action="store_true", help="valida el layout móvil del selector de discos en las cuatro rutinas")
     parser.add_argument("--machine-pending-layer-only", action="store_true", help="valida en móvil que el selector de máquina ocupada quede por encima del velo ámbar")
@@ -4088,6 +4133,11 @@ def main() -> None:
                 result = validate_configuration(browser)
                 browser.close()
                 print(json.dumps({"status": "E2E_CONFIGURATION_OK", "result": result}, ensure_ascii=False, indent=2))
+                return
+            if args.first_run_only:
+                result = validate_first_run_home(browser)
+                browser.close()
+                print(json.dumps({"status": "E2E_FIRST_RUN_HOME_OK", "result": result}, ensure_ascii=False, indent=2))
                 return
             if args.celebration_only:
                 results = [validate_completed_session_celebration(browser, name, sex, variant) for name, sex, variant in ROUTINES]

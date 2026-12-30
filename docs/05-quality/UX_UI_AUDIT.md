@@ -27,6 +27,7 @@ actual.
 | UX-010 | El recomendador ya distinguía volumen medido de fallback en `dataQuality`, pero la portada mostraba solo el motivo en prosa y no la calidad de la evidencia. | Un estado compacto junto al CTA muestra la cantidad de series detalladas de los últimos siete días o avisa cuando faltan datos por ejercicio; también distingue sesión activa y rotación completa. El estado incluye texto y color para no depender solo del color. |
 | UX-011 | El estado de fallback agrupaba la falta total de sesiones recientes con el historial sin detalles y los registros parciales; además, una pestaña no instalada podía quedarse con el estado de carga. | El recomendador separa «sin series recientes», «sesiones recientes sin detalle», «detalles incompletos» y «volumen medido». Al iniciar, la portada indica que está revisando las sesiones locales; si no está instalada, explica que debe instalarse para analizar registros, y ante una lectura fallida muestra un error local. Cada caso usa texto y color semántico. |
 | UX-012 | El dashboard materializaba todos los snapshots archivados al calcular series, sesiones y actividad, aunque ese resumen no usa el archivo semanal. | El dashboard omite el store `routineArchive`; las exportaciones siguen leyéndolo. Con carga sintética y seis pares de mediciones alternadas, la mediana local de `getDashboard()` fue 500.25→440.25 ms (−11.99 %) y los agregados coincidieron. |
+| UX-013 | En una instalación nueva, la lectura inicial del perfil vacío abría automáticamente el editor y cambiaba el hash a `#profile`, desplazando el CTA «Empezar Día 1» fuera de la primera visita a la portada, aunque el perfil es opcional. | El perfil vacío conserva la portada y el editor cerrado; el CTA de iniciar queda en el primer viewport móvil. El botón indica «Guardar perfil». `test_first_run_keeps_home_primary_action_ahead_of_optional_profile` y `scripts/e2e_routine_activity_check.py --first-run-only` cubren el contrato. |
 
 ## Validación disponible
 
@@ -52,10 +53,13 @@ actual.
   carga, ausencia de series recientes, historial sin detalle, datos medidos,
   fallback parcial, sesión activa y ciclo completo. `scripts/e2e_ui_design_system.py`
   comprueba también el estado de una pestaña no instalada en móvil.
+- `scripts/e2e_routine_activity_check.py --first-run-only` comprueba la primera
+  visita de una instalación sin perfil a 390×844: ruta de portada, perfil
+  opcional cerrado, etiqueta de guardado y CTA visible.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.22.0 incluye 223 URL y suma 49 265 150 bytes, bajo el
+- El manifiesto 0.23.0 incluye 223 URL y suma 49 263 444 bytes, bajo el
   presupuesto de 50 000 000. El manifiesto anterior
   0.17.0 incluía 223 URL y sumaba 49 249 937 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
