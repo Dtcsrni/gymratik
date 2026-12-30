@@ -205,7 +205,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   const result = await window.TrainingProgressStore.checkStorage();
   assert.strictEqual(result.indexedDB, true);
   assert.strictEqual([...records.keys()].some(key => key.includes('health-check-')), false, 'temporary check record must be removed in the same transaction');
-  assert.deepStrictEqual([...stores.keys()].sort(), ['activity', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessions']);
+  assert.deepStrictEqual([...stores.keys()].sort(), ['activity', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessionDashboardSummary', 'sessions']);
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
@@ -848,7 +848,7 @@ const payload = {
     activity: [{ activityKey: 'day1:day1:10:2026-09-21T10:00', routineId: 'day1', completedSeries: 3, dayKey: '2026-09-21', updatedAt: 10 }]
   }
 };
-window.TrainingProgressStore.importData(payload).then(() => Promise.all([window.TrainingProgressStore.getProfile(), window.TrainingProgressStore.getHistory(), window.TrainingProgressStore.exportData()])).then(([profile, history, backup]) => {
+window.TrainingProgressStore.importData(payload).then(() => Promise.all([window.TrainingProgressStore.getProfile(), window.TrainingProgressStore.getHistory(), window.TrainingProgressStore.exportData(), window.TrainingProgressStore.getDashboard()])).then(([profile, history, backup, dashboard]) => {
   assert.strictEqual(profile.displayName, 'Respaldo');
   assert.strictEqual(profile.schemaVersion, 3);
   assert.strictEqual(history.length, 1);
@@ -860,6 +860,7 @@ window.TrainingProgressStore.importData(payload).then(() => Promise.all([window.
   assert.strictEqual(backup.data.progress.length, 1);
   assert.strictEqual(backup.data.activity.length, 1);
   assert.strictEqual(backup.schemaVersion, 4);
+  assert.strictEqual(dashboard.sessionsCompleted, 1, 'import atomically restores the compact session summary used by the dashboard');
   console.log(JSON.stringify({ ok: true }));
 }).catch((error) => { console.error(error); process.exit(1); });
 """
@@ -945,6 +946,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   stores.get('sessions').records.get('tie-a').startedAt = Date.now() - 1000;
   stores.get('sessions').records.get('tie-a').endedAt = Date.now();
   stores.get('sessions').records.get('tie-a').performance = [{ benchmarkPayload: sessionPayload }];
+  stores.get('sessionDashboardSummary').put({sessionId:'tie-a',routineId:'day1',startedAt:Date.now()-1000,endedAt:Date.now(),status:'completed',completionKind:'complete',completedSeries:3});
   const today = new Date();
   const dayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   stores.get('activity').put({ activityKey: 'dashboard-activity', routineId: 'day1', sessionId: 'tie-a', dayKey, capturedAt: Date.now(), completedSeries: 3, warmupCompleted: true, performance: [{ detail: 'retained' }] });
@@ -1036,7 +1038,7 @@ async function verify(oldVersion) {
   for (let day = 1; day <= 4; day += 1) {
     assert.strictEqual(backup.data.archives.some(item => item.routineId === `day${day}` && item.snapshot[`e${day}s1`] === true), true);
   }
-  assert.deepStrictEqual([...window.indexedDB._stores.keys()].sort(), ['activity', 'meta', 'oldProfile', 'oldProgress', 'profiles', 'routineArchive', 'routineProgress', 'sessions']);
+  assert.deepStrictEqual([...window.indexedDB._stores.keys()].sort(), ['activity', 'meta', 'oldProfile', 'oldProgress', 'profiles', 'routineArchive', 'routineProgress', 'sessionDashboardSummary', 'sessions']);
   assert.strictEqual(events.some(event => event.name === 'training-database-upgraded' && event.detail.previousVersion === oldVersion && event.detail.preservedExistingStores === true), true);
 }
 async function verifyExistingV3Data() {

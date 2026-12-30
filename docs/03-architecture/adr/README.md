@@ -32,7 +32,8 @@ e integraciones quedan diferidos.
 | [ADR-028](ADR-028-indexeddb-v4-session-persistence.md) | Persistencia de sesión diaria y migración transaccional local | Accepted |
 | [ADR-029](ADR-029-indexeddb-v5-bounded-queries.md) | Consultas acotadas e índice de historial en IndexedDB v5 | Accepted |
 | [ADR-030](ADR-030-tokens-visuales-compartidos-pwa.md) | Tokens visuales compartidos para superficies, estados y foco PWA | Accepted |
-| [ADR-031](ADR-031-lectura-acotada-del-dashboard.md) | Lectura acotada del dashboard local | Accepted |
+| [ADR-031](ADR-031-lectura-acotada-del-dashboard.md) | Lectura acotada del dashboard local | Superseded |
+| [ADR-032](ADR-032-resumen-transaccional-de-sesiones-del-dashboard.md) | Resumen transaccional de sesiones del dashboard | Accepted |
 
 ## Plantilla
 

@@ -4,6 +4,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.7] - 2026-12-30
+
+### Changed
+
+- La portada lee un resumen compacto de sesiones en IndexedDB v6; la actualización
+  conserva sesiones anteriores y sincroniza el resumen en escrituras, importaciones
+  y borrados.
+
 ## [0.26.6] - 2026-12-30
 
 ### Fixed
@@ -496,6 +504,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 - Se mantiene la carga de calentamiento en el registro separado de las series normales.
 
 ## [Unreleased]
+
+## [0.26.7] - 2026-12-30
+
+### Changed
+
+- La portada lee un resumen compacto de sesiones en IndexedDB v6; la actualización
+  conserva sesiones anteriores y sincroniza el resumen en escrituras, importaciones
+  y borrados.
 
 ### Added
 

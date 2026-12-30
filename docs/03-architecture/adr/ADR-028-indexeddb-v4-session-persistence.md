@@ -45,6 +45,6 @@ La versión anterior utiliza IndexedDB v3, fallback heredado en `localStorage` y
 ## Evidencia y pendientes
 
 - **Verificado en host:** `python -m unittest -q tests.test_progress_store_runtime tests.test_progress_store tests.routines.test_canonical_routines` comprueba fixtures v1/v2, datos v3 sintéticos, fallos de escritura/migración y reintentos.
-- **Verificado en navegador real:** `python scripts/e2e_progress_store_browser.py` sembró en Microsoft Edge los esquemas históricos IndexedDB v1 y v2 y los actualizó a v5; también actualizó v4→v5. Conservó progreso, sesiones, actividad, stores desconocidos y snapshots, completó el backfill, retiró claves legacy solo tras commit y restauró el estado tras recarga.
+- **Verificado en navegador real:** `python scripts/e2e_progress_store_browser.py` sembró en Microsoft Edge los esquemas históricos IndexedDB v1 y v2 y los actualizó a v5; también actualizó v4→v6. Conservó progreso, sesiones, actividad, stores desconocidos y snapshots, completó el backfill, retiró claves legacy solo tras commit y restauró el estado tras recarga.
 - **Verificado en flujo funcional:** `python scripts/e2e_routine_activity_check.py --functional-only` pasó los cuatro días con persistencia/recarga y caducidad de sesión.
 - **Pendiente:** actualizar una PWA instalada desde IndexedDB v1/v2 y validar restauración tras proceso terminado en dispositivo físico, incluido Realme GT 6. La emulación de Edge no demuestra comportamiento instalado ni consumo energético del teléfono.

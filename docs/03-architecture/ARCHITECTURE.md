@@ -8,7 +8,7 @@ PWA estática con persistencia local. No hay API de usuario, cuenta, backend de 
 flowchart LR
     U[Usuario] --> UI[Portada y rutinas PWA]
     UI --> PS[progress-store.js]
-    PS --> IDB[IndexedDB v5]
+    PS --> IDB[IndexedDB v6]
     PS --> LS[localStorage legacy solo durante migración]
     SW[Service Worker] --> CACHE[Cache API: recursos estáticos]
     UI --> SW
@@ -32,7 +32,7 @@ flowchart LR
 | Dato | Ubicación | Ciclo de vida |
 |---|---|---|
 | Portada, rutinas, iconos y medios offline | Cache API | Gestionado por la versión de la PWA |
-| Perfil, progreso, sesiones, actividad y archivo | IndexedDB `entrenamiento-progress` v5 (`profiles`, `routineProgress`, `sessions`, `activity`, `routineArchive`, `meta`) | Fuente operativa local al origen y perfil del navegador; el índice `sessions.historySortAt` acota el historial y el dashboard omite snapshots archivados que no utiliza |
+| Perfil, progreso, sesiones, actividad y archivo | IndexedDB `entrenamiento-progress` v6 (`profiles`, `routineProgress`, `sessions`, `sessionDashboardSummary`, `activity`, `routineArchive`, `meta`) | Fuente operativa local al origen y perfil del navegador; el índice `sessions.historySortAt` acota el historial y el dashboard lee resúmenes compactos de sesión y omite snapshots archivados |
 | Datos legacy | claves antiguas en `localStorage` | Solo se leen durante migración; cada clave se retira después del commit en IndexedDB |
 | Preferencia de pantalla | `gymratik-display-mode-v1` en localStorage | Local al origen/navegador; fuera del perfil y respaldo de entrenamiento |
 | Exportación manual | Archivo JSON `gymratik-backup`, esquema 4 (importa v3 compatible) | Lo elige y guarda el usuario |
@@ -52,6 +52,8 @@ No existe sincronización automática. El archivo exportado es una representaci�
 - [ADR-017](adr/ADR-017-politica-de-actualizacion-y-cache-pwa.md): actualización de recursos y caché acotada.
 - [ADR-018](adr/ADR-018-retencion-manual-de-datos-pwa.md): retención manual y archivo de avances semanales.
 - [ADR-028](adr/ADR-028-indexeddb-v4-session-persistence.md): persistencia de sesión diaria y migración a IndexedDB v4.
-- [ADR-029](adr/ADR-029-indexeddb-v5-bounded-queries.md): índice de historial y consultas acotadas en IndexedDB v5.
+- [ADR-029](adr/ADR-029-indexeddb-v5-bounded-queries.md): índice de historial y consultas acotadas.
+
+- [ADR-032](adr/ADR-032-resumen-transaccional-de-sesiones-del-dashboard.md): resumen transaccional de sesiones en IndexedDB v6.
 
 Las arquitecturas Android, IA, nube e integraciones descritas en documentos antiguos están diferidas; no aplican a esta vista activa.

@@ -43,7 +43,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-PRO-022 | RISK-004 | SDD-001 | TST-PRO-022 | Partial |
 | FUN-PRO-023 | RISK-004, RISK-011 | ADR-027 | TST-PRO-023, TST-PERF-001 | Partial; medición física pendiente |
 | FUN-PRO-024 | RISK-004 | SDD-004 | TST-PRO-024 | Implemented; navegador móvil pendiente |
-| FUN-PRO-025 | RISK-004, RISK-014 | ADR-028, ADR-029 | TST-PRO-025 | Partial; upgrades v1/v2/v4→v5 verificados en Microsoft Edge con restauración/backup; PWA instalada y GT6 pendientes |
+| FUN-PRO-025 | RISK-004, RISK-014 | ADR-028, ADR-029, ADR-032 | TST-PRO-025 | Partial; upgrades v1/v2/v4→v6 verificados en Microsoft Edge con restauración/backup; PWA instalada y GT6 pendientes |
 | FUN-TRN-010 | RISK-004 | SDD-001 | TST-TRN-010 | Partial |
 | FUN-TRN-011 | RISK-004 | SDD-001 | TST-TRN-011 | Partial |
 | FUN-TRN-012 | RISK-004 | SDD-001 | TST-TRN-012 | Partial |

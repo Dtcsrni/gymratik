@@ -1,4 +1,4 @@
-"""Prueba de navegador para actualizar IndexedDB v4 a v5 con datos existentes.
+"""Prueba de navegador para actualizar IndexedDB heredado a v6 con datos existentes.
 
 Uso: python scripts/e2e_progress_store_browser.py
 Requiere Playwright para Python y Microsoft Edge disponible en el host.
@@ -86,7 +86,7 @@ def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
       const backup = await window.TrainingProgressStore.exportData();
       const recentHistory = await window.TrainingProgressStore.getHistory(10);
       const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open('entrenamiento-progress', 5);
+        const request = indexedDB.open('entrenamiento-progress', 6);
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
@@ -100,6 +100,11 @@ def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
+      const summaryRows = await new Promise((resolve, reject) => {
+        const request = db.transaction(['sessionDashboardSummary'], 'readonly').objectStore('sessionDashboardSummary').getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
       const progress = backup.data.progress;
       const sessions = backup.data.sessions;
       const activity = backup.data.activity;
@@ -110,6 +115,7 @@ def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
         profileName: backup.profile.displayName,
         historyIndexPresent: sessionStore.indexNames.contains('historySortAt'),
         missingTimestampBackfilled: fallbackSession?.historySortAt === -fallbackSession?.endedAt,
+        dashboardSummaryBackfilled: summaryRows.length >= 2 && summaryRows.some(row => row.sessionId === 'v4-day2-session') && summaryRows.some(row => row.sessionId === 'v4-fallback-time'),
         backupHidesHistoryIndex: sessions.every(row => !Object.prototype.hasOwnProperty.call(row, 'historySortAt')),
         historyOrderCorrect: recentHistory.some(row => row.sessionId === 'v4-day2-session') && recentHistory.some(row => row.sessionId === 'v4-fallback-time') && recentHistory.findIndex(row => row.sessionId === 'v4-day2-session') < recentHistory.findIndex(row => row.sessionId === 'v4-fallback-time'),
         historyApiHidesIndex: recentHistory.every(row => !Object.prototype.hasOwnProperty.call(row, 'historySortAt')),
@@ -123,13 +129,14 @@ def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
       db.close();
       return result;
     }""")
-    expected_stores = ['activity', 'futureData', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessions']
+    expected_stores = ['activity', 'futureData', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessionDashboardSummary', 'sessions']
     required = (
-        migrated['version'] == 5
+        migrated['version'] == 6
         and migrated['stores'] == expected_stores
         and migrated['profileName'] == seeded['profileName']
         and migrated['historyIndexPresent']
         and migrated['missingTimestampBackfilled']
+        and migrated['dashboardSummaryBackfilled']
         and migrated['backupHidesHistoryIndex']
         and migrated['historyOrderCorrect']
         and migrated['historyApiHidesIndex']
@@ -141,7 +148,7 @@ def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
         and migrated['legacyKeyRemovedAfterCommit']
     )
     if not required:
-        raise AssertionError(f"La actualización real IndexedDB v4→v5 no conservó/migró el estado esperado: {migrated!r}")
+        raise AssertionError(f"La actualización real IndexedDB v4→v6 no conservó/migró el estado esperado: {migrated!r}")
 
     page.reload(wait_until="domcontentloaded")
     page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
@@ -164,7 +171,7 @@ def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
 
 
 def verify_indexeddb_legacy_upgrade(page, base_url: str, legacy_version: int) -> dict[str, object]:
-    """Seed the historical v1/v2 stores in Edge, upgrade to v5, and read them back."""
+    """Seed the historical v1/v2 stores in Edge, upgrade to v6, and read them back."""
     if legacy_version not in {1, 2}:
         raise ValueError(f"Versión heredada no soportada: {legacy_version}")
     page.route(
@@ -250,7 +257,7 @@ def verify_indexeddb_legacy_upgrade(page, base_url: str, legacy_version: int) ->
       const history = await window.TrainingProgressStore.getHistory(10);
       const backup = await window.TrainingProgressStore.exportData();
       const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open('entrenamiento-progress', 5);
+        const request = indexedDB.open('entrenamiento-progress', 6);
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
@@ -262,6 +269,7 @@ def verify_indexeddb_legacy_upgrade(page, base_url: str, legacy_version: int) ->
       const oldProgress = await read('routineProgress', 'day1');
       const oldSession = await read('sessions', sessionId);
       const oldActivity = legacyVersion === 2 ? await read('activity', activityKey) : null;
+      const summary = await read('sessionDashboardSummary', sessionId);
       const sessionIndex = db.transaction(['sessions'], 'readonly').objectStore('sessions').indexNames;
       const result = {
         version: db.version,
@@ -271,30 +279,32 @@ def verify_indexeddb_legacy_upgrade(page, base_url: str, legacy_version: int) ->
         legacyActivityPreserved: legacyVersion === 1 ? oldActivity === null : oldActivity?.activityKey === activityKey,
         profileIdBackfilled: oldProgress?.profileId === 'local-default' && oldSession?.profileId === 'local-default',
         historyIndexBackfilled: sessionIndex.contains('historySortAt') && oldSession?.historySortAt === -oldSession?.updatedAt,
+        dashboardSummaryBackfilled: summary?.sessionId === sessionId && summary?.routineId === 'day1' && summary?.status === 'completed',
         historyApiHidesIndex: history.every(row => !Object.prototype.hasOwnProperty.call(row, 'historySortAt')),
         legacySnapshotRestored: state?.e1s1 === true && backup.data.progress.some(row => row.routineId === 'day2' && row.snapshot?.e1s1 === true),
         legacyKeyRemovedAfterCommit: localStorage.getItem('fitlovers-day2-series-v1') === null,
-        schemaMetaUpdated: (await read('meta', 'schemaVersion'))?.value === 5,
+        schemaMetaUpdated: (await read('meta', 'schemaVersion'))?.value === 6,
       };
       db.close();
       return result;
     }""", {"legacyVersion": legacy_version, "sessionId": seeded["sessionId"], "activityKey": seeded["activityKey"]})
-    expected_stores = ['activity', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessions']
+    expected_stores = ['activity', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessionDashboardSummary', 'sessions']
     required = (
-        migrated['version'] == 5
+        migrated['version'] == 6
         and migrated['stores'] == expected_stores
         and migrated['legacyProgressPreserved']
         and migrated['legacySessionPreserved']
         and migrated['legacyActivityPreserved']
         and migrated['profileIdBackfilled']
         and migrated['historyIndexBackfilled']
+        and migrated['dashboardSummaryBackfilled']
         and migrated['historyApiHidesIndex']
         and migrated['legacySnapshotRestored']
         and migrated['legacyKeyRemovedAfterCommit']
         and migrated['schemaMetaUpdated']
     )
     if not required:
-        raise AssertionError(f"La actualización real IndexedDB v{legacy_version}→v5 no conservó/migró el estado esperado: {migrated!r}")
+        raise AssertionError(f"La actualización real IndexedDB v{legacy_version}→v6 no conservó/migró el estado esperado: {migrated!r}")
 
     page.reload(wait_until="domcontentloaded")
     page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
@@ -335,7 +345,7 @@ def main() -> int:
                 context.close()
             finally:
                 browser.close()
-        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV5': result}, ensure_ascii=False, indent=2))
+        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV6': result}, ensure_ascii=False, indent=2))
         return 0
     finally:
         server.shutdown()

@@ -1,6 +1,6 @@
 # ADR-031 — Lectura acotada del dashboard local
 
-**Estado:** Accepted
+**Estado:** Superseded by ADR-032
 **Fecha:** 2026-12-30
 **Requisitos:** FUN-PRO-002, FUN-PRO-003, NFR-PRF-002
 **Pruebas:** `tests.test_progress_store_runtime`; `scripts/benchmark_history_queries.py`
@@ -18,8 +18,8 @@ portada ejecuta esta lectura al iniciar y al actualizar el avance.
    predeterminado para conservar la exportación completa.
 2. `getDashboard()` solicita `includeArchives: false`; conserva las lecturas de
    progreso, sesiones y actividad que usan sus agregados y el backfill.
-3. No se introduce una tabla de resumen ni se copian datos. La exportación
-   continúa incluyendo el archivo semanal.
+3. Se excluye el archivo semanal de la consulta del dashboard. La decisión de
+   no mantener un resumen de sesiones queda reemplazada por ADR-032.
 
 ## Consecuencias
 

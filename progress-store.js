@@ -2,9 +2,10 @@
   'use strict';
 
   const DB_NAME = 'entrenamiento-progress';
-  const DB_VERSION = 5;
+  const DB_VERSION = 6;
   const PROGRESS_STORE = 'routineProgress';
   const SESSION_STORE = 'sessions';
+  const SESSION_SUMMARY_STORE = 'sessionDashboardSummary';
   const ACTIVITY_STORE = 'activity';
   const PROFILE_STORE = 'profiles';
   const META_STORE = 'meta';
@@ -168,6 +169,10 @@
           store.createIndex('status', 'status');
           store.createIndex('endedAt', 'endedAt');
         }
+        if (!db.objectStoreNames.contains(SESSION_SUMMARY_STORE)) {
+          const store = db.createObjectStore(SESSION_SUMMARY_STORE, { keyPath: 'sessionId' });
+          store.createIndex('routineId', 'routineId');
+        }
         if (!db.objectStoreNames.contains(ACTIVITY_STORE)) {
           const store = db.createObjectStore(ACTIVITY_STORE, { keyPath: 'activityKey' });
           store.createIndex('routineId', 'routineId');
@@ -189,6 +194,7 @@
           store.createIndex('archivedAt', 'archivedAt');
         }
         const sessionStore = request.transaction.objectStore(SESSION_STORE);
+        const summaryStore = request.transaction.objectStore(SESSION_SUMMARY_STORE);
         if (!sessionStore.indexNames.contains('profileId')) sessionStore.createIndex('profileId', 'profileId');
         if (!sessionStore.indexNames.contains('historySortAt')) sessionStore.createIndex('historySortAt', 'historySortAt');
         const sessionCursor = sessionStore.openCursor();
@@ -207,6 +213,7 @@
             changed = true;
           }
           if (changed) cursor.update(session);
+          summaryStore.put(toDashboardSession(session));
           cursor.continue();
         };
         const archiveStore = request.transaction.objectStore(ROUTINE_ARCHIVE_STORE);
@@ -434,6 +441,23 @@
     };
   }
 
+  function toDashboardSession(session) {
+    return {
+      sessionId: session.sessionId,
+      routineId: session.routineId,
+      startedAt: session.startedAt,
+      endedAt: session.endedAt,
+      status: session.status,
+      completionKind: session.completionKind,
+      completedSeries: session.completedSeries,
+    };
+  }
+
+  function putSession(tx, session) {
+    tx.objectStore(SESSION_STORE).put(session);
+    tx.objectStore(SESSION_SUMMARY_STORE).put(toDashboardSession(session));
+  }
+
   function toActivity(record) {
     const capturedAt = record.capturedAt || record.updatedAt || Date.now();
     const startedAt = Number(record.startedAt || record.sessionStartedAt) || 0;
@@ -607,7 +631,7 @@
       if (!values.size) return { migrated: false, count: 0 };
       const legacy = collectLegacyMigration(values);
       const db = await openDatabase();
-      await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, PROFILE_STORE, ROUTINE_ARCHIVE_STORE, META_STORE], 'readwrite', (tx) => {
+      await transaction(db, [PROGRESS_STORE, SESSION_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE, PROFILE_STORE, ROUTINE_ARCHIVE_STORE, META_STORE], 'readwrite', (tx) => {
         const progressStore = tx.objectStore(PROGRESS_STORE);
         const progressRequest = progressStore.getAll();
         progressRequest.onsuccess = () => {
@@ -636,7 +660,7 @@
           legacy.sessions.forEach(session => {
             const previous = existing.get(session.sessionId);
             if (!previous || nonNegativeNumber(session.updatedAt) >= nonNegativeNumber(previous.updatedAt)) {
-              sessionStore.put({
+              putSession(tx, {
                 ...session,
                 historySortAt: -(Number(session.updatedAt) || Number(session.endedAt) || Number(session.startedAt) || 0),
               });
@@ -680,7 +704,7 @@
     }
     return enqueueWrite(record.routineId, async () => {
       const db = await openDatabase();
-      await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
+      await transaction(db, [PROGRESS_STORE, SESSION_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
         const progressStore = tx.objectStore(PROGRESS_STORE);
         const existingRequest = progressStore.get(record.routineId);
         existingRequest.onsuccess = () => {
@@ -691,7 +715,7 @@
           }
           progressStore.put(record);
         };
-        if (record.sessionId) tx.objectStore(SESSION_STORE).put(toSession(record));
+        if (record.sessionId) putSession(tx, toSession(record));
         if (record.warmupCompleted && record.doneSeries > 0) tx.objectStore(ACTIVITY_STORE).put(toActivity(record));
       });
       emit('training-progress-updated', { source: 'indexeddb', record });
@@ -730,9 +754,9 @@
       : null;
     return enqueueWrite(routineId, async () => {
       const db = await openDatabase();
-      await transaction(db, [PROGRESS_STORE, SESSION_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
+      await transaction(db, [PROGRESS_STORE, SESSION_STORE, SESSION_SUMMARY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
         tx.objectStore(PROGRESS_STORE).delete(routineId);
-        if (record.sessionId) tx.objectStore(SESSION_STORE).put(toSession(record));
+        if (record.sessionId) putSession(tx, toSession(record));
         if (archive) tx.objectStore(ROUTINE_ARCHIVE_STORE).put(archive);
       });
       emit('training-progress-updated', { source: 'indexeddb', routineId, reset: true, archived: Boolean(archive) });
@@ -949,13 +973,14 @@
     await migrateLegacyProgressToDatabase();
     await Promise.all([...writeQueues.values()].map((queue) => queue.catch(() => {})));
     const db = await openDatabase();
-    await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, PROFILE_STORE, ROUTINE_ARCHIVE_STORE, META_STORE], 'readwrite', (tx) => {
+    await transaction(db, [PROGRESS_STORE, SESSION_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE, PROFILE_STORE, ROUTINE_ARCHIVE_STORE, META_STORE], 'readwrite', (tx) => {
       tx.objectStore(PROGRESS_STORE).clear();
       tx.objectStore(SESSION_STORE).clear();
+      tx.objectStore(SESSION_SUMMARY_STORE).clear();
       tx.objectStore(ACTIVITY_STORE).clear();
       tx.objectStore(ROUTINE_ARCHIVE_STORE).clear();
       imported.data.progress.forEach((record) => tx.objectStore(PROGRESS_STORE).put(record));
-      imported.data.sessions.forEach((session) => tx.objectStore(SESSION_STORE).put(session));
+      imported.data.sessions.forEach((session) => putSession(tx, session));
       imported.data.activity.forEach((item) => tx.objectStore(ACTIVITY_STORE).put(item));
       imported.data.archives.forEach((record) => tx.objectStore(ROUTINE_ARCHIVE_STORE).put(record));
       tx.objectStore(PROFILE_STORE).put(imported.profile);
@@ -972,9 +997,10 @@
     await migrateLegacyProgressToDatabase();
     await Promise.all([...writeQueues.values()].map((queue) => queue.catch(() => {})));
     const db = await openDatabase();
-    await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
+    await transaction(db, [PROGRESS_STORE, SESSION_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
       tx.objectStore(PROGRESS_STORE).clear();
       tx.objectStore(SESSION_STORE).clear();
+      tx.objectStore(SESSION_SUMMARY_STORE).clear();
       tx.objectStore(ACTIVITY_STORE).clear();
       tx.objectStore(ROUTINE_ARCHIVE_STORE).clear();
     });
@@ -1001,9 +1027,10 @@
     await migrateLegacyProgressToDatabase();
     await (writeQueues.get(routineId) || Promise.resolve()).catch(() => {});
     const db = await openDatabase();
-    await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
+    await transaction(db, [PROGRESS_STORE, SESSION_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
       tx.objectStore(PROGRESS_STORE).delete(routineId);
       deleteByRoutine(tx, SESSION_STORE, routineId);
+      deleteByRoutine(tx, SESSION_SUMMARY_STORE, routineId);
       deleteByRoutine(tx, ACTIVITY_STORE, routineId);
       deleteByRoutine(tx, ROUTINE_ARCHIVE_STORE, routineId);
     });
@@ -1029,11 +1056,26 @@
     };
   }
 
+  async function readDashboardDatabase() {
+    const db = await openDatabase();
+    const requests = await transaction(db, [PROGRESS_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE], 'readonly', (tx) => ({
+      progress: tx.objectStore(PROGRESS_STORE).getAll(),
+      sessions: tx.objectStore(SESSION_SUMMARY_STORE).getAll(),
+      activity: tx.objectStore(ACTIVITY_STORE).getAll(),
+    }));
+    return {
+      progress: requests.progress.result || [],
+      sessions: requests.sessions.result || [],
+      activity: requests.activity.result || [],
+      archives: [],
+    };
+  }
+
   async function expireStaleActiveSessions() {
     const today = timeKeys().dayKey;
     const now = Date.now();
     const db = await openDatabase();
-    await transaction(db, [PROGRESS_STORE, SESSION_STORE], 'readwrite', (tx) => {
+    await transaction(db, [PROGRESS_STORE, SESSION_STORE, SESSION_SUMMARY_STORE], 'readwrite', (tx) => {
       const progressStore = tx.objectStore(PROGRESS_STORE);
       const request = progressStore.getAll();
       request.onsuccess = () => {
@@ -1050,7 +1092,7 @@
             record.snapshot.__timing.sessionExpiredAt = now;
           }
           progressStore.put(record);
-          if (record.sessionId) tx.objectStore(SESSION_STORE).put(toSession(record));
+          if (record.sessionId) putSession(tx, toSession(record));
         });
       };
     });
@@ -1166,7 +1208,7 @@
     requireInstalledApp();
     await migrateLegacyProgressToDatabase();
     await expireStaleActiveSessions();
-    const data = await backfillActivity(await readDatabase({ includeArchives: false }));
+    const data = await backfillActivity(await readDashboardDatabase());
     return dashboardFrom(data);
   }
 

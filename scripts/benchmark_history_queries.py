@@ -53,20 +53,31 @@ def prepare_runtime(browser, base_url: str, source: str, args: argparse.Namespac
                 request.onsuccess = () => resolve(request.result);
                 request.onerror = () => reject(request.error);
               });
-              const tx = db.transaction(['sessions', 'activity', 'routineArchive'], 'readwrite');
+              const storeNames = ['sessions', 'activity', 'routineArchive'];
+              if (db.objectStoreNames.contains('sessionDashboardSummary')) storeNames.push('sessionDashboardSummary');
+              const tx = db.transaction(storeNames, 'readwrite');
               const sessions = tx.objectStore('sessions');
+              const dashboardSummaries = db.objectStoreNames.contains('sessionDashboardSummary')
+                ? tx.objectStore('sessionDashboardSummary') : null;
               const activity = tx.objectStore('activity');
               const archives = tx.objectStore('routineArchive');
               const now = Date.now();
               for (let index = 0; index < sessionCount; index += 1) {
                 const timestamp = now - (sessionCount - index) * 1000;
-                sessions.put({
+                const session = {
                   sessionId: `bench:${index}`, routineId: `day${index % 4 + 1}`,
                   startedAt: timestamp - 3600000, endedAt: timestamp, updatedAt: timestamp,
                   historySortAt: -timestamp, status: 'completed', completedSeries: 10,
                   totalSeries: 23,
                   performance: sessionPayloadBytes ? [{ exerciseId: '1', benchmarkPayload: 'x'.repeat(sessionPayloadBytes) }] : [],
                   warmupPerformance: []
+                };
+                sessions.put(session);
+                if (dashboardSummaries) dashboardSummaries.put({
+                  sessionId: session.sessionId, routineId: session.routineId,
+                  startedAt: session.startedAt, endedAt: session.endedAt,
+                  status: session.status, completionKind: session.completionKind,
+                  completedSeries: session.completedSeries
                 });
               }
               for (let index = 0; index < activityCount; index += 1) {
