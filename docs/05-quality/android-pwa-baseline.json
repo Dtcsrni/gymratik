@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "referenceCommit": "a87ca9c30195311a905f0461b31c89400e6f7d4b",
-  "pwaVersion": "0.12.0",
+  "pwaVersion": "0.13.0",
   "sourceSha256": {
-    "app-version.json": "80711c681e52786073d9b56cd4740f784a17461939cb876bbf3e8fef6a59c27c",
-    "release-manifest.json": "f4f370718bf39e62ea4ea75353c1d3fc935ef04862551193dfc426765bc24fa2",
-    "sw.js": "8b57a34b90e764009f3165a288b51a1722ab529a6a4dcc3960ecf6b18efedbb4",
-    "index.html": "e73415283afcc2cb84f74bf380916caa8feb65ac06b7963731de69df2ba16677",
+    "app-version.json": "8ddfc6f658699aadcd0017d1e1ec14e49f9d510e7b7e2d98d34c31801fcd8a4f",
+    "release-manifest.json": "b3cb47b7db809070f1cb9b9fd5633c3d23c139b2ed66ecbb8759c6226040fb59",
+    "sw.js": "ebbee2c8b08d6c6fec4c34fcc6e45a5d9305e288c8724db96683bd7bcd72a2e1",
+    "index.html": "d46786df963e869e67dc9a91f2b3deaa3c2de1621de01658fec047a5eb1c47cd",
     "progress-store.js": "a94376e8a5cad68858fec5d63d3d0fc72148ac0422e909b0ec80640ea04c768c",
     "records.html": "92ab3c289e59689fadc554f88001d67b131c9f0ae844c65f9b0fa17237772df8",
     "records.js": "cec303157198a562d1dba89ef8331f9c0affb3d999fdf4656fad265115c3ead8",

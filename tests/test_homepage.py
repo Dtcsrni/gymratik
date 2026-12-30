@@ -921,6 +921,21 @@ console.log(JSON.stringify({ok:true,weekSessions:week.length,recommendations:['d
         self.assertIn("addEventListener('controllerchange'", client)
         self.assertIn('window.location.reload()', client)
 
+    def test_completed_service_worker_update_reloads_once_and_marks_startup_check(self):
+        client = ROOT / "page-update-client.js"
+        script = r"""
+const fs=require('fs');const vm=require('vm');const handlers={};const values=new Map();let reloads=0;
+const storage={setItem:(key,value)=>values.set(key,String(value)),getItem:key=>values.get(key)||null,removeItem:key=>values.delete(key)};
+const worker={controller:{postMessage(){}},addEventListener:(type,handler)=>(handlers[type]??=[]).push(handler)};
+const context={navigator:{serviceWorker:worker},sessionStorage:storage,Date:{now:()=>12345},console:{error(){}},document:{querySelector:()=>null},window:{__gymratikPageUpdateClient:false,sessionStorage:storage,location:{reload:()=>reloads++},clearTimeout(){},setTimeout(){return 1},addEventListener(){},dispatchEvent(){}}};
+vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),context);
+handlers.message[0]({data:{type:'APP_UPDATED'}});handlers.controllerchange[0]();
+console.log(JSON.stringify({reloads,activationPending:values.get('gymratik-update-activation-pending-v1')}));
+"""
+        result = subprocess.run(["node", "-e", script, str(client)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"reloads": 1, "activationPending": "12345"})
+
     def test_all_top_level_screens_share_service_worker_update_reload(self):
         client = (ROOT / "page-update-client.js").read_text(encoding="utf-8")
         self.assertIn("addEventListener('controllerchange'", client)

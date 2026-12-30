@@ -8,6 +8,7 @@
   let activationPending = false;
   let startupCheckRunning = false;
   let rollbackRequested = false;
+  let reloadRequested = false;
   let retryToast = null;
   let readinessTimer = 0;
   let dismissTimer = 0;
@@ -21,6 +22,13 @@
     window.clearTimeout(dismissTimer);
     retryToast?.remove();
     retryToast = null;
+  }
+
+  function reloadAfterUpdate() {
+    if (reloadRequested) return;
+    reloadRequested = true;
+    try { sessionStorage.setItem(activationKey, String(Date.now())); } catch (_) {}
+    window.location.reload();
   }
 
   function offerRetry(cause = 'timeout') {
@@ -98,6 +106,7 @@
     }
   });
   navigator.serviceWorker.addEventListener('message', event => {
+    if (event.data?.type === 'APP_UPDATED') reloadAfterUpdate();
     if (event.data?.type === 'GYMRATIK_ROLLBACK_READY') window.location.reload();
     if (event.data?.type === 'GYMRATIK_ROLLBACK_UNAVAILABLE' && activationPending) {
       rollbackRequested = false;
@@ -110,11 +119,5 @@
     if (document.querySelector('.exerciseTracker') && window.GymratikInstallGate?.isInstalled()) validateStartup();
   }, { once: true });
 
-  let reloadRequested = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloadRequested) return;
-    reloadRequested = true;
-    try { sessionStorage.setItem(activationKey, String(Date.now())); } catch (_) {}
-    window.location.reload();
-  });
+  navigator.serviceWorker.addEventListener('controllerchange', reloadAfterUpdate);
 })();

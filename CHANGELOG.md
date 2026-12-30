@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-29
+
+### Added
+
+- Al finalizar la activación de una actualización, la aplicación se recarga automáticamente y valida de nuevo el almacenamiento local.
+
 ## [0.12.0] - 2026-12-29
 
 ### Added
