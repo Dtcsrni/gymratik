@@ -545,7 +545,13 @@
     renderLoads(sessions);
     renderRoutines(sessions);
     renderHistory(sessions);
-    status.textContent = `${sessions.length} de ${allSessions.length} sesiones disponibles · lectura local, sin cambios en tus datos.`;
+    status.dataset.state = sessions.length > 0 ? 'ready' : 'empty';
+    milestoneStatus.dataset.state = allSessions.length > 0 ? 'ready' : 'empty';
+    status.textContent = !allSessions.length
+      ? 'Aún no hay sesiones registradas en este dispositivo.'
+      : !sessions.length
+        ? 'No hay sesiones en este periodo. Cambia el filtro para ver otros entrenamientos.'
+        : `${sessions.length} de ${allSessions.length} sesiones disponibles · lectura local, sin cambios en tus datos.`;
     content.hidden = false;
   }
   let allSessions = [];
@@ -554,12 +560,14 @@
     if (!window.GymratikInstallGate?.isInstalled() || !window.TrainingProgressStore?.getHistory) {
       status.textContent = 'Para proteger tu privacidad, los registros solo se consultan desde la PWA instalada en este dispositivo.';
       milestoneStatus.textContent = 'Abre esta vista desde la PWA instalada de Gymratik para preparar tus hitos locales.';
-      status.dataset.state = 'error';
+      status.dataset.state = 'notice';
+      milestoneStatus.dataset.state = 'notice';
       content.hidden = true;
       return;
     }
     try {
-      status.dataset.state = '';
+      status.dataset.state = 'loading';
+      milestoneStatus.dataset.state = 'loading';
       const [history, profile] = await Promise.all([
         window.TrainingProgressStore.getHistory(50),
         window.TrainingProgressStore.getProfile ? window.TrainingProgressStore.getProfile() : Promise.resolve(null),
@@ -573,6 +581,7 @@
       status.textContent = 'No se pudieron leer los registros locales. Tu información no se modificó; vuelve a intentarlo desde la portada.';
       milestoneStatus.textContent = 'No se pudieron preparar tus hitos. Tus datos locales no se modificaron.';
       status.dataset.state = 'error';
+      milestoneStatus.dataset.state = 'error';
       content.hidden = true;
     }
   }

@@ -89,19 +89,23 @@ function renderCase(installed, getHistory) {
     GymratikInstallGate: { isInstalled: () => installed },
     TrainingProgressStore: { getHistory, getProfile: () => Promise.resolve({ units: 'metric' }) }
   };
-  vm.runInNewContext(source, { window, document, console: { error() {} }, Date, Intl, Map, Set, Number, Math, String, Array, Object, JSON });
+  vm.runInNewContext(source, { window, document, console: { error(...args) { process.stderr.write(args.map(value => value?.stack || String(value)).join(' ')); } }, Date, Intl, Map, Set, Number, Math, String, Array, Object, JSON });
   return elements;
 }
 (async () => {
   const uninstalled = renderCase(false, () => Promise.resolve([]));
   assert.match(uninstalled.milestoneStatus.textContent, /PWA instalada/);
   assert.doesNotMatch(uninstalled.milestoneStatus.textContent, /Preparando/);
+  assert.strictEqual(uninstalled.dataStatus.dataset.state, 'notice');
+  assert.strictEqual(uninstalled.milestoneStatus.dataset.state, 'notice');
   assert.strictEqual(uninstalled.recordsContent.hidden, true);
   const unavailable = renderCase(true, () => Promise.reject(new Error('IndexedDB no disponible')));
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.match(unavailable.milestoneStatus.textContent, /no se pudieron preparar tus hitos/i);
   assert.doesNotMatch(unavailable.milestoneStatus.textContent, /Preparando/);
   assert.match(unavailable.dataStatus.textContent, /Tu información no se modificó/);
+  assert.strictEqual(unavailable.dataStatus.dataset.state, 'error');
+  assert.strictEqual(unavailable.milestoneStatus.dataset.state, 'error');
   assert.strictEqual(unavailable.recordsContent.hidden, true);
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
@@ -122,6 +126,17 @@ function renderCase(installed, getHistory) {
         self.assertLess(self.page.index('<meta charset="utf-8">'), self.page.index('<meta name="theme-color" content="#000000">'))
         self.assertLess(self.page.index('<meta name="theme-color" content="#000000">'), self.page.index('<script src="./display-preferences.js"></script>'))
         self.assertLess(self.page.index('<script src="./display-preferences.js"></script>'), self.page.index('<link rel="stylesheet" href="./records.css">'))
+        self.assertEqual(self.page.count('<link rel="stylesheet" href="./ui-system.css">'), 1)
+        self.assertIn('<body data-ui-surface="records">', self.page)
+
+    def test_records_statuses_use_text_and_visual_state_tokens(self):
+        self.assertIn('data-state="loading"', self.page)
+        self.assertIn("status.dataset.state = sessions.length > 0 ? 'ready' : 'empty'", self.script)
+        self.assertIn("status.dataset.state = 'notice'", self.script)
+        self.assertIn("status.dataset.state = 'error'", self.script)
+        shared_styles = (ROOT / 'ui-system.css').read_text(encoding='utf-8')
+        self.assertIn('.status[data-state="ready"]::before', shared_styles)
+        self.assertIn('.status[data-state="error"]::before', shared_styles)
 
     def test_records_visual_refresh_matches_shared_palette_and_touch_targets(self):
         self.assertIn('--cyan:#8bdeff', self.style)
@@ -144,19 +159,22 @@ const elements = Object.fromEntries(ids.map(id => [id,new Element(id)]));
 elements.heroArt = new Element('hero-art');
 global.document = { documentElement:{dataset:{}}, hidden:false, querySelector:s=>s === '.hero-art' ? elements.heroArt : elements[s.slice(1)], createElement:()=>new Element(), createElementNS:()=>new Element(), addEventListener(){} };
 const now = Date.now();
+let historyRows = [];
+const windowListeners = {};
 const session = (sessionId, offset, load, reps=8, otherRecords=[]) => ({sessionId,routineId:'day1',label:'Día 1 · Tirón',startedAt:now-offset,updatedAt:now-offset,status:'completed',completedSeries:2,totalSeries:3,performance:[{exerciseId:'row',exerciseName:'Remo horizontal en máquina',setNumber:1,reps,load,loadUnit:'kg',loadKg:load},...otherRecords]});
-global.window = { addEventListener(){}, GymratikInstallGate:{isInstalled:()=>true}, TrainingProgressStore:{getHistory:async limit=>{
+historyRows = [
+  session('fixture-1',5000,20,8,[{exerciseId:'row',exerciseName:'Remo horizontal en máquina',setNumber:2,reps:10,load:2,loadUnit:'kg',loadKg:2}]),
+  session('fixture-2',4000,22.5,7),
+  session('fixture-3',3000,80),
+  session('fixture-4',2000,20),
+  session('fixture-5',1000,12.5),
+];
+global.window = { addEventListener(name, callback){ windowListeners[name]=callback; }, GymratikInstallGate:{isInstalled:()=>true}, TrainingProgressStore:{getHistory:async limit=>{
   assert.equal(limit,50);
-  return [
-    session('fixture-1',5000,20,8,[{exerciseId:'row',exerciseName:'Remo horizontal en máquina',setNumber:2,reps:10,load:2,loadUnit:'kg',loadKg:2}]),
-    session('fixture-2',4000,22.5,7),
-    session('fixture-3',3000,80),
-    session('fixture-4',2000,20),
-    session('fixture-5',1000,12.5),
-  ];
+  return historyRows;
 },getProfile:async()=>({units:'metric',sex:'female'}),capture(){throw new Error('la vista no debe escribir');},clearAll(){throw new Error('la vista no debe borrar');}} };
 require(__SCRIPT__);
-setTimeout(()=>{
+setTimeout(async()=>{
   assert.equal(elements.statSessions.textContent,'5');
   assert.equal(elements.statSets.textContent,'10');
   assert.equal(elements.statReps.textContent,'49');
@@ -189,6 +207,17 @@ setTimeout(()=>{
   assert.equal(flaggedHistoryRow.children[1].children[0].textContent,'Revisar · no cuenta para hitos');
   assert.equal(elements.heroArt.dataset.sex,'female');
   assert.equal(elements.recordsContent.hidden,false);
+  assert.equal(elements.dataStatus.dataset.state,'ready');
+  historyRows = [session('fixture-old',40*86400000,20)];
+  elements.periodFilter.value = '7';
+  await windowListeners.pageshow();
+  assert.equal(elements.dataStatus.dataset.state,'empty');
+  assert.match(elements.dataStatus.textContent,/No hay sesiones en este periodo/);
+  historyRows = [];
+  await windowListeners.pageshow();
+  assert.equal(elements.dataStatus.dataset.state,'empty');
+  assert.match(elements.dataStatus.textContent,/Aún no hay sesiones registradas/);
+  assert.equal(elements.milestoneStatus.dataset.state,'empty');
 },20);
 """.replace("__SCRIPT__", json.dumps(str(ROOT / "records.js")))
         result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=False)

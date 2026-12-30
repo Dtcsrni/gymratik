@@ -18,6 +18,7 @@ ROUTINE_THEME_COLOR_META = '<meta name="theme-color" content="#000000">'
 ROUTINE_DISPLAY_STYLESHEETS = (
     '<link rel="stylesheet" href="../../../routine-liquid-glass-v13.css">',
     '<link rel="stylesheet" href="../../../display-mode.css">',
+    '<link rel="stylesheet" href="../../../ui-system.css">',
 )
 
 
@@ -88,6 +89,17 @@ def _move_routine_display_stylesheets_to_tail(source: str) -> str:
     prefix = source[:close_body].rstrip()
     suffix = source[close_body:]
     return prefix + newline + newline.join(ROUTINE_DISPLAY_STYLESHEETS) + newline + suffix
+
+
+def standardize_routine_home_link_clearance(source: str) -> str:
+    """Reserve enough vertical room for the persistent home link on narrow screens."""
+    previous = '.hero>div:first-of-type{padding-top:56px!important}'
+    expected = '.hero>div:first-of-type{padding-top:72px!important}'
+    previous_count = source.count(previous)
+    expected_count = source.count(expected)
+    if previous_count > 1 or (previous_count == 0 and expected_count != 1):
+        raise ValueError('No se pudo verificar el espacio superior del enlace Portada en móvil')
+    return source.replace(previous, expected)
 
 ROUTINE_COVER_STYLE = '''<style data-enhancement="routine-day-cover-v1">
 .routineDayCover{position:relative;width:min(100%,780px);height:clamp(180px,28vw,320px);margin:10px auto 2px;overflow:hidden;border:1px solid rgba(114,220,255,.18);border-radius:20px;background:radial-gradient(ellipse at 50% 72%,rgba(26,111,119,.25),transparent 68%),linear-gradient(135deg,rgba(8,30,44,.48),rgba(5,18,29,.12));isolation:isolate}
@@ -456,7 +468,7 @@ body:has(.sessionCompletionPanel:not([hidden])) #gymratikEncouragement{display:n
 @media(max-width:640px){.sessionCompletionPanel:not([hidden]){width:calc(100vw - 1.25rem)!important;max-width:calc(100vw - 1.25rem)!important;min-width:0!important;box-sizing:border-box!important;grid-template-columns:minmax(0,6.5rem) minmax(0,1fr)!important;align-items:start!important;gap:.7rem!important;padding:.8rem!important;overflow-x:clip!important}.sessionCompletionPanel:not([hidden])>*{min-width:0!important;max-width:100%!important}.sessionCompletionPanel .completionOrb{display:none!important}.motivationPhotoWrap{grid-column:1;align-items:flex-start}.motivationPortrait{width:min(100%,6.5rem)!important;height:clamp(7.25rem,34vw,8.5rem)!important}.motivationPhotoCredit{text-align:left;font-size:.52rem}.sessionCompletionCopy{grid-column:2;align-self:center}.sessionCompletionCopy p{font-size:clamp(.98rem,4.3vw,1.12rem)!important}.sessionCompletionActions{grid-column:1/-1!important;flex-wrap:wrap!important;min-width:0!important}.newMotivation,.soundToggle{min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:360px){.sessionCompletionPanel:not([hidden]){grid-template-columns:5.5rem minmax(0,1fr)!important;gap:.55rem!important;padding:.68rem!important}.motivationPortrait{width:5.5rem!important;height:6.7rem!important}.sessionCompletionCopy p{font-size:.96rem!important}}
 @media(max-width:640px){.sessionCompletionPanel::before,.sessionCompletionPanel::after{inset:0!important;transform:none!important;animation:none!important}.sessionCompletionPanel .motivationPortrait img:not([hidden]){transform:none!important;transform-origin:50% 18%!important;object-fit:cover!important;object-position:50% 18%!important}}
-@media(max-width:640px){.routine-home-link{top:.15rem!important;left:.65rem!important;min-height:44px!important;padding:.45rem .68rem!important;font-size:.82rem!important}.hero>div:first-of-type{padding-top:56px!important}.routine-home-link .gymratikIcon{width:1rem;height:1rem;flex-basis:1rem}}
+@media(max-width:640px){.routine-home-link{top:.15rem!important;left:.65rem!important;min-height:44px!important;padding:.45rem .68rem!important;font-size:.82rem!important}.hero>div:first-of-type{padding-top:72px!important}.routine-home-link .gymratikIcon{width:1rem;height:1rem;flex-basis:1rem}}
 @media(prefers-reduced-motion:reduce){.gymratikIcon{transition:none!important}}
 </style>'''
 
@@ -4047,6 +4059,7 @@ def standardize_muscle_visuals(source: str) -> str:
     source = apply_warmup_load_selector_contract(source)
     newline = "\r\n" if "\r\n" in source else "\n"
     source = apply_battery_motion(source, newline)
+    source = standardize_routine_home_link_clearance(source)
     source = _ensure_routine_display_head(source)
     return _move_routine_display_stylesheets_to_tail(source)
 

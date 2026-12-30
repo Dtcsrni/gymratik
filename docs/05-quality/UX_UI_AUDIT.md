@@ -19,6 +19,9 @@ actual.
 | PERF-003 | El selector de discos aplicaba desenfoque de fondo durante un diálogo de interacción. | Se conserva un velo oscuro estático y se retira el desenfoque; una prueba de contrato verifica ambos. |
 | UX-003 | En una pestaña no instalada o cuando falla la lectura de IndexedDB, el indicador principal del historial seguía anunciando «Preparando tus hitos…» aunque la vista ya había entrado en un estado de error. | El estado de hitos ahora comunica el requisito de instalación o el fallo de lectura, y confirma que los datos locales permanecen sin cambios; `tests.test_records` cubre ambas rutas. |
 | UX-004 | Las señales `training-progress-updated` y `training-profile-updated` solo alcanzaban la pestaña que guardó el cambio; otra portada o historial visible podía mostrar datos locales antiguos hasta recuperar el primer plano. | `progress-store.js` difunde invalidaciones pequeñas con `BroadcastChannel`; las pestañas visibles vuelven a leer IndexedDB, las ocultas esperan a `visibilitychange` y ningún dato del perfil/entrenamiento se envía por el canal. `test_indexeddb_updates_notify_visible_tabs_without_broadcasting_personal_data` cubre el contrato. |
+| UX-005 | En escritorio, la portada medía cerca de 827 px de alto y la tarjeta de próxima sesión cerca de 653 px; la imagen lateral crecía con el texto y retrasaba la lectura del CTA. En avance por rutina y en historial faltaban señales visuales explícitas para distinguir progreso activo, completado, datos vacíos y avisos. | `ui-system.css` limita y adapta la tarjeta por ancho; la portada agrega porcentaje, series y estado textual por rutina, con acentos por grupo muscular, y marca el perfil como opcional o guardado. El historial comunica carga, disponible, vacío, aviso y error con etiquetas existentes y marcadores visuales. Las animaciones de llegada son breves, no se repiten y se desactivan con `prefers-reduced-motion`. |
+| UX-006 | El E2E en 320×568 encontró que el botón «Portada» de la rutina quedaba a 5 px de la etiqueta de la cabecera y se solapaba con ella. | El contrato de estilos compartido reserva 72 px sobre el contenido de cabecera en anchos de hasta 640 px; el E2E responsivo vuelve a comprobar la separación en los cuatro días. |
+| UX-007 | En 640×360, el resumen flotante mostraba solo dos filas enteras porque su límite de alto era menor que tres filas de ejercicios. | El resumen móvil ajusta su alto al espacio de pantalla para dejar visibles tres ejercicios; conserva el desplazamiento para el resto y mantiene el cierre bajo las áreas seguras. |
 
 ## Validación disponible
 
@@ -33,10 +36,14 @@ actual.
   en 320, 360, 390 y 560 px.
 - `tests.test_plate_picker_contract` comprueba que el selector conserva el
   oscurecimiento y no aplica `backdrop-filter`.
+- `tests.test_homepage` valida porcentaje/estado/grupo de cada fila y movimiento
+  reducido; `tests.test_records` cubre los estados de carga, aviso, vacío y error;
+  `tests.routines.test_battery_motion` comprueba la carga final e idempotente de
+  la hoja compartida en las cuatro rutinas.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.16.0 incluye 222 recursos y suma 49 232 284 bytes, bajo el
+- El manifiesto 0.17.0 incluye 223 URL y suma 49 249 937 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.

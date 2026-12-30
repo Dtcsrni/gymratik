@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006372490","imageBytes":"000000042999717","totalBytes":"000000049372207"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006391245","imageBytes":"000000042999717","totalBytes":"000000049390962"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -524,14 +524,15 @@
   </style>
   <link rel="stylesheet" href="./display-mode.css">
   <link rel="stylesheet" href="./app-navigation.css">
+  <link rel="stylesheet" href="./ui-system.css">
 </head>
-<body>
+<body data-ui-surface="home">
   <div id="appSplash" class="app-splash" role="status" aria-label="Cargando Gymratik">
     <div class="splash-card"><div class="splash-mascot-poses" aria-hidden="true"><img id="splashPoseArt" class="splash-pose" src="./assets/branding/gymratik-cover-seated-v1-poster.webp" data-motion-src="./assets/branding/gymratik-cover-seated-breath-50fps.webp" alt="" width="372" height="332"></div><div class="splash-copy"><span class="splash-brand">Gymratik</span><p id="splashTitle">Preparando tu entrenamiento</p><p id="splashDetail" class="splash-detail" aria-live="polite">Leyendo el avance guardado en este dispositivo…</p><p id="splashNetworkState" class="splash-network-state" aria-live="polite">Actualización: pendiente de comprobar.</p><span class="splash-progress" aria-hidden="true"></span><div id="splashNetworkActions" class="splash-network-actions" role="group" aria-label="Permiso de descarga" hidden><button id="splashAllowNetwork" class="button primary" type="button">Permitir en esta apertura</button><button id="splashSkipNetwork" class="button secondary" type="button">Continuar sin descargar</button></div><button id="splashRetry" class="button secondary splash-retry" type="button" hidden>Reintentar lectura local</button></div></div>
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.16.0, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.16.0">v0.16.0</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.17.0, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.17.0">v0.17.0</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -573,7 +574,7 @@
           <div class="hero-actions"><div class="hero-primary-action"><a id="nextSessionCta" class="button" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html">Empezar Día 1</a><div class="recommendation-reason" role="status" aria-live="polite"><span class="recommendation-reason-label">Por qué recomendamos este día</span><p id="nextSessionReason" class="next-session-reason">Rutina base para iniciar la rotación semanal.</p></div></div><a class="button secondary" href="#routines">Ver plan completo</a><a class="button secondary" href="#profile">Mi perfil</a></div>
           <p class="hero-trust"><span class="status-dot" aria-hidden="true"></span>Tu avance se guarda en este dispositivo.</p>
         </div>
-        <aside class="next-session-card" aria-labelledby="nextSessionTitle">
+        <aside class="next-session-card" data-routine-group="pull" aria-labelledby="nextSessionTitle">
           <img id="nextSessionImage" class="next-session-image" src="./assets/branding/routine-covers/day1.webp" alt="Lámina anatómica: espalda y bíceps destacados para el Día 1">
           <div class="next-session-content">
             <p id="nextSessionKicker" class="card-kicker">Siguiente en tu rotación</p>
@@ -606,7 +607,7 @@
       <section id="profile" aria-labelledby="profileTitle">
         <div class="section-head"><div><p class="eyebrow">Datos personales locales</p><h2 id="profileTitle">Mi perfil</h2></div></div>
         <div class="profile-panel">
-          <details id="profileEditor" class="profile-editor">
+          <details id="profileEditor" class="profile-editor" data-profile-state="optional">
             <summary id="profileEditorSummary">Completar perfil</summary>
             <form id="profileForm" class="profile-form" novalidate>
             <div class="profile-identity"><img id="profileAvatar" class="profile-avatar" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><div class="profile-avatar-copy"><p id="profileIntro">Un par de datos opcionales para personalizar tu experiencia. Se guardan solo en este dispositivo; puedes cambiarlos después.</p></div></div>
@@ -637,10 +638,10 @@
       <section id="routines" aria-labelledby="routinesTitle">
         <div class="section-head"><div><p class="eyebrow">Plan completo</p><h2 id="routinesTitle">Tus sesiones</h2></div></div>
         <div class="routine-grid">
-          <a class="routine-card" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"><div class="routine-visual"><img class="routine-cover-art" src="./assets/branding/routine-covers/day1.webp" alt="Lámina anatómica: espalda, bíceps y deltoides posteriores destacados para el Día 1" loading="eager"><span class="routine-day">Día 1</span><span class="routine-status">7 ejercicios · 23 series</span></div><div class="routine-body"><h3>Espalda, bíceps y deltoides posteriores</h3><p>Jalones, remos y curls; incluye deltoides posteriores y press de pecho complementario.</p><span class="routine-link"><span>Abrir sesión</span><span>→</span></span></div></a>
-          <a class="routine-card" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html"><div class="routine-visual"><img class="routine-cover-art" src="./assets/branding/routine-covers/day2.webp" alt="Lámina anatómica: cuádriceps, glúteos, isquiosurales y pantorrillas destacados para el Día 2" loading="lazy"><span class="routine-day">Día 2</span><span class="routine-status">7 ejercicios · 23 series</span></div><div class="routine-body"><h3>Cuádriceps, glúteos e isquiosurales</h3><p>Trabajo de abductores de cadera y pantorrillas como complemento.</p><span class="routine-link"><span>Abrir sesión</span><span>→</span></span></div></a>
-          <a class="routine-card" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html"><div class="routine-visual"><img class="routine-cover-art" src="./assets/branding/routine-covers/day3.webp" alt="Lámina anatómica: pectorales, hombros y tríceps destacados para el Día 3" loading="lazy"><span class="routine-day">Día 3</span><span class="routine-status">7 ejercicios · 22 series</span></div><div class="routine-body"><h3>Pecho, hombros y tríceps</h3><p>Presses y aperturas para pecho, con trabajo directo de hombros y tríceps.</p><span class="routine-link"><span>Abrir sesión</span><span>→</span></span></div></a>
-          <a class="routine-card" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html"><div class="routine-visual"><img class="routine-cover-art" src="./assets/branding/routine-covers/day4.webp" alt="Lámina anatómica: cuádriceps, glúteos, isquiosurales, pantorrillas y abdomen destacados para el Día 4" loading="lazy"><span class="routine-day">Día 4</span><span class="routine-status">7 ejercicios · 22 series</span></div><div class="routine-body"><h3>Pierna, cadera y abdomen</h3><p>Cuádriceps, glúteos, isquiosurales, abductores, aductores, pantorrillas y abdomen.</p><span class="routine-link"><span>Abrir sesión</span><span>→</span></span></div></a>
+          <a class="routine-card" data-routine-group="pull" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"><div class="routine-visual"><img class="routine-cover-art" src="./assets/branding/routine-covers/day1.webp" alt="Lámina anatómica: espalda, bíceps y deltoides posteriores destacados para el Día 1" loading="eager"><span class="routine-day">Día 1</span><span class="routine-status">7 ejercicios · 23 series</span></div><div class="routine-body"><h3>Espalda, bíceps y deltoides posteriores</h3><p>Jalones, remos y curls; incluye deltoides posteriores y press de pecho complementario.</p><span class="routine-link"><span>Abrir sesión</span><span>→</span></span></div></a>
+          <a class="routine-card" data-routine-group="lower" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html"><div class="routine-visual"><img class="routine-cover-art" src="./assets/branding/routine-covers/day2.webp" alt="Lámina anatómica: cuádriceps, glúteos, isquiosurales y pantorrillas destacados para el Día 2" loading="lazy"><span class="routine-day">Día 2</span><span class="routine-status">7 ejercicios · 23 series</span></div><div class="routine-body"><h3>Cuádriceps, glúteos e isquiosurales</h3><p>Trabajo de abductores de cadera y pantorrillas como complemento.</p><span class="routine-link"><span>Abrir sesión</span><span>→</span></span></div></a>
+          <a class="routine-card" data-routine-group="push" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html"><div class="routine-visual"><img class="routine-cover-art" src="./assets/branding/routine-covers/day3.webp" alt="Lámina anatómica: pectorales, hombros y tríceps destacados para el Día 3" loading="lazy"><span class="routine-day">Día 3</span><span class="routine-status">7 ejercicios · 22 series</span></div><div class="routine-body"><h3>Pecho, hombros y tríceps</h3><p>Presses y aperturas para pecho, con trabajo directo de hombros y tríceps.</p><span class="routine-link"><span>Abrir sesión</span><span>→</span></span></div></a>
+          <a class="routine-card" data-routine-group="core" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html"><div class="routine-visual"><img class="routine-cover-art" src="./assets/branding/routine-covers/day4.webp" alt="Lámina anatómica: cuádriceps, glúteos, isquiosurales, pantorrillas y abdomen destacados para el Día 4" loading="lazy"><span class="routine-day">Día 4</span><span class="routine-status">7 ejercicios · 22 series</span></div><div class="routine-body"><h3>Pierna, cadera y abdomen</h3><p>Cuádriceps, glúteos, isquiosurales, abductores, aductores, pantorrillas y abdomen.</p><span class="routine-link"><span>Abrir sesión</span><span>→</span></span></div></a>
         </div>
       </section>
       <section class="how-to" aria-labelledby="howToTitle"><div><p class="eyebrow">En el gimnasio</p><h2 id="howToTitle">Tres pasos y a entrenar.</h2></div><ol class="how-to-list"><li>Calienta siguiendo la guía de la sesión.</li><li>Registra cada serie al terminarla.</li><li>Revisa tu avance antes de irte.</li></ol></section>
@@ -762,6 +763,7 @@
     const pageTitle = document.querySelector('#pageTitle');
     const nextSessionCta = document.querySelector('#nextSessionCta');
     const nextSessionLink = document.querySelector('#nextSessionLink');
+    const nextSessionCard = document.querySelector('.next-session-card');
     const nextSessionImage = document.querySelector('#nextSessionImage');
     const nextSessionKicker = document.querySelector('#nextSessionKicker');
     const nextSessionTitle = document.querySelector('#nextSessionTitle');
@@ -836,10 +838,10 @@
     const routineMuscleLabels = routineMuscleProfileData.labels || {};
     const routineMuscleProfiles = routineMuscleProfileData.routines || {};
     const routineCatalog = [
-      { routineId: 'day1', day: 'Día 1', title: 'Espalda, bíceps y deltoides posteriores', summary: 'Jalones, remos y curls; incluye deltoides posteriores y press de pecho complementario.', trainingGroup: 'upper', weekFocus: 'Espalda, bíceps y deltoides posteriores', totalExercises: 7, totalSeries: 23, image: './assets/branding/routine-covers/day1.webp', href: './data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html' },
-      { routineId: 'day2', day: 'Día 2', title: 'Cuádriceps, glúteos e isquiosurales', summary: 'Trabajo de abductores de cadera y pantorrillas como complemento.', trainingGroup: 'lower', weekFocus: 'Cuádriceps, glúteos e isquiosurales', totalExercises: 7, totalSeries: 23, image: './assets/branding/routine-covers/day2.webp', href: './data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html' },
-      { routineId: 'day3', day: 'Día 3', title: 'Pecho, hombros y tríceps', summary: 'Presses y aperturas para pecho, con trabajo directo de hombros y tríceps.', trainingGroup: 'upper', weekFocus: 'Pecho, hombros y tríceps', totalExercises: 7, totalSeries: 22, image: './assets/branding/routine-covers/day3.webp', href: './data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html' },
-      { routineId: 'day4', day: 'Día 4', title: 'Pierna, cadera y abdomen', summary: 'Cuádriceps, glúteos, isquiosurales, abductores, aductores, pantorrillas y abdomen.', trainingGroup: 'lower', weekFocus: 'Pierna, cadera y abdomen', totalExercises: 7, totalSeries: 22, image: './assets/branding/routine-covers/day4.webp', href: './data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html' },
+      { routineId: 'day1', day: 'Día 1', title: 'Espalda, bíceps y deltoides posteriores', summary: 'Jalones, remos y curls; incluye deltoides posteriores y press de pecho complementario.', trainingGroup: 'upper', visualGroup: 'pull', weekFocus: 'Espalda, bíceps y deltoides posteriores', totalExercises: 7, totalSeries: 23, image: './assets/branding/routine-covers/day1.webp', href: './data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html' },
+      { routineId: 'day2', day: 'Día 2', title: 'Cuádriceps, glúteos e isquiosurales', summary: 'Trabajo de abductores de cadera y pantorrillas como complemento.', trainingGroup: 'lower', visualGroup: 'lower', weekFocus: 'Cuádriceps, glúteos e isquiosurales', totalExercises: 7, totalSeries: 23, image: './assets/branding/routine-covers/day2.webp', href: './data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html' },
+      { routineId: 'day3', day: 'Día 3', title: 'Pecho, hombros y tríceps', summary: 'Presses y aperturas para pecho, con trabajo directo de hombros y tríceps.', trainingGroup: 'upper', visualGroup: 'push', weekFocus: 'Pecho, hombros y tríceps', totalExercises: 7, totalSeries: 22, image: './assets/branding/routine-covers/day3.webp', href: './data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html' },
+      { routineId: 'day4', day: 'Día 4', title: 'Pierna, cadera y abdomen', summary: 'Cuádriceps, glúteos, isquiosurales, abductores, aductores, pantorrillas y abdomen.', trainingGroup: 'lower', visualGroup: 'core', weekFocus: 'Pierna, cadera y abdomen', totalExercises: 7, totalSeries: 22, image: './assets/branding/routine-covers/day4.webp', href: './data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html' },
     ];
     const fallbackRoutineProgress = routineCatalog.map(({ routineId, day, title, totalExercises, totalSeries }) => ({ routineId, label: `${day} · ${title}`, totalExercises, totalSeries }));
     let activeProfile = null;
@@ -959,6 +961,7 @@
       remindersEnabled.checked = profile?.remindersEnabled === true;
       renderProfileAvatar(profileSex.value);
       const profileConfigured = hasUserProfileData(profile);
+      if (profileEditor) profileEditor.dataset.profileState = profileConfigured ? 'ready' : 'optional';
       if (profileEditorSummary) profileEditorSummary.textContent = profileConfigured ? 'Editar datos del perfil' : 'Completar perfil';
       if (saveProfileButton) saveProfileButton.textContent = profileConfigured ? 'Guardar cambios' : 'Guardar y continuar';
       if (latestDashboard) {
@@ -1406,6 +1409,7 @@
         continuing = true;
       }
       const catalog = selectedRoutine;
+      if (nextSessionCard) nextSessionCard.dataset.routineGroup = catalog.visualGroup || 'pull';
       renderWeeklyTrainingSummary(history, now, dashboard.routines);
       pageTitle.textContent = continuing
         ? 'Retoma tu sesión.'
@@ -1447,6 +1451,59 @@
       nextSessionLink.textContent = continuing ? 'Continuar sesión →' : recommendation.planComplete ? 'Ver plan de la próxima semana →' : 'Abrir sesión →';
     }
 
+    function createRoutineProgressRow(routine, index = 0) {
+      const done = boundedNumber(routine.doneSeries);
+      const total = boundedNumber(routine.totalSeries);
+      const percent = total > 0 ? Math.round(Math.min(1, done / total) * 100) : 0;
+      const state = total > 0 && done >= total ? 'complete' : done > 0 ? 'active' : 'pending';
+      const stateLabel = state === 'complete' ? 'Completada' : state === 'active' ? 'En curso' : 'Por iniciar';
+      const stateMark = state === 'complete' ? '✓' : state === 'active' ? '↗' : '○';
+      const group = routineCatalog.find(item => item.routineId === routine.routineId)?.visualGroup || 'pull';
+      const row = document.createElement('article');
+      row.className = 'routine-progress-item';
+      row.dataset.state = state;
+      row.dataset.routineGroup = group;
+      row.style.setProperty('--progress-row-index', String(Math.min(index, 3)));
+
+      const heading = document.createElement('div');
+      heading.className = 'routine-progress-heading';
+      const title = document.createElement('span');
+      title.textContent = String(routine.label || 'Rutina');
+      const count = document.createElement('strong');
+      count.textContent = total > 0 ? `${done}/${total} series` : `${done} series registradas`;
+      heading.append(title, count);
+
+      const detail = document.createElement('div');
+      detail.className = 'routine-progress-detail';
+      const status = document.createElement('span');
+      status.className = 'routine-progress-state';
+      const mark = document.createElement('span');
+      mark.className = 'routine-progress-state-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = stateMark;
+      status.append(mark, document.createTextNode(stateLabel));
+      const percentLabel = document.createElement('span');
+      percentLabel.className = 'routine-progress-percent';
+      percentLabel.textContent = `${percent}%`;
+      detail.append(status, percentLabel);
+
+      const meter = document.createElement('div');
+      meter.className = 'progress-meter';
+      meter.setAttribute('role', 'progressbar');
+      meter.setAttribute('aria-label', String(routine.label || 'Avance de rutina'));
+      meter.setAttribute('aria-valuemin', '0');
+      meter.setAttribute('aria-valuemax', '100');
+      meter.setAttribute('aria-valuenow', String(percent));
+      meter.setAttribute('aria-valuetext', total > 0
+        ? `${done} de ${total} series · ${stateLabel}`
+        : `Sin objetivo de series definido · ${stateLabel}`);
+      const fill = document.createElement('span');
+      fill.style.width = `${percent}%`;
+      meter.append(fill);
+      row.append(heading, detail, meter);
+      return row;
+    }
+
     function renderProgress(rawDashboard) {
       latestDashboard = rawDashboard;
       const dashboard = normalizeDashboard(rawDashboard);
@@ -1468,7 +1525,7 @@
         return startedAt >= weekStart && startedAt < weekEnd && Number(session.completedSeries) > 0;
       }).length;
       progressWeekSessions.textContent = String(sessionsThisWeek);
-      routineProgressList.innerHTML = dashboard.routines.map((routine) => `<div class="routine-progress-item"><span>${routine.label}</span><strong>${routine.doneSeries}/${routine.totalSeries}</strong><div class="progress-meter" role="progressbar" aria-label="${routine.label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${routine.percent}"><span style="width:${routine.percent}%"></span></div></div>`).join('');
+      routineProgressList.replaceChildren(...dashboard.routines.map(createRoutineProgressRow));
       const temporalNote = temporal.sameMinute ? 'Actualizado este minuto.' : temporal.sameHour ? 'Actividad registrada esta hora.' : temporal.sameDay ? 'Actividad registrada hoy.' : temporal.otherDay ? 'La última actividad pertenece a otro día.' : '';
       progressNote.textContent = dashboard.lastActivity ? `Último registro: ${formatLastActivity(dashboard.lastActivity)} · ${activityDays} días con actividad. ${temporalNote}` : 'Aún no hay series registradas en este dispositivo.';
     }

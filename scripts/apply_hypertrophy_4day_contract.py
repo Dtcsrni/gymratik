@@ -13,6 +13,7 @@ from pathlib import Path
 from standardize_muscle_visuals import (
     _move_routine_display_stylesheets_to_tail,
     apply_warmup_load_selector_contract,
+    standardize_routine_home_link_clearance,
     standardize_quote_portrait_loading,
     standardize_exercise_history_visuals,
     standardize_shared_session_contract,
@@ -681,7 +682,7 @@ MOBILE_SUMMARY_REDESIGN = r'''<style data-enhancement="mobile-summary-layout-v1"
   #floatingSessionSummary .summaryFocusBadge{margin:0!important;padding:.14rem .34rem!important;font-size:.51rem!important;line-height:1.12!important}
   #summaryActivityMascot[data-motion="celebration"]{filter:drop-shadow(0 0 12px rgba(255,82,102,.92))}
   .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"]){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-  #floatingSessionSummary .sessionSummaryList{flex:1 1 auto!important;min-height:min(132px,24dvh)!important;max-height:min(28dvh,132px)!important}
+  #floatingSessionSummary .sessionSummaryList{flex:1 1 auto!important;min-height:min(132px,32dvh)!important;max-height:min(38dvh,150px)!important}
   main.cards article.card .phaseRow{grid-template-columns:minmax(0,1fr)!important;gap:.55rem!important;align-items:stretch!important}
   main.cards article.card .phaseRow>.phaseCol{min-width:0!important;width:100%!important}
   main.cards article.card .phaseRow .phaseLabel{max-width:100%!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important}
@@ -1477,6 +1478,7 @@ def apply() -> list[str]:
                 "record.exerciseId === (item.historyExerciseId || String(item.index + 1))",
             )
         updated = apply_plate_picker_contract(updated)
+        updated = standardize_routine_home_link_clearance(updated)
         updated = _move_routine_display_stylesheets_to_tail(updated)
         files[day].write_text(updated, encoding="utf-8", newline="\n")
         changed.append(filename)

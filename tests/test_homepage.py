@@ -648,6 +648,50 @@ assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster
         self.assertIn('id="resetAllButton"', self.html)
         self.assertIn('clearAll()', self.html)
 
+    def test_routine_progress_rows_explain_state_group_and_percentage_accessibly(self):
+        shared_stylesheet = '<link rel="stylesheet" href="./ui-system.css">'
+        self.assertEqual(self.html.count(shared_stylesheet), 1)
+        self.assertGreater(self.html.index(shared_stylesheet), self.html.rfind('</style>'))
+        self.assertIn('<body data-ui-surface="home">', self.html)
+        for group in ('pull', 'lower', 'push', 'core'):
+            self.assertIn(f'data-routine-group="{group}"', self.html)
+        start = self.html.index('    function createRoutineProgressRow(')
+        end = self.html.index('\n    function renderProgress(', start)
+        helper = self.html[start:end]
+        script = r"""
+const assert = require('node:assert/strict');
+class Element {
+  constructor() { this.dataset = {}; this.attributes = {}; this.children = []; this.textContent = ''; this.style = { setProperty(name, value) { this[name] = value; } }; }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  append(...nodes) { this.children.push(...nodes); }
+}
+global.document = { createElement() { return new Element(); }, createTextNode(text) { return { textContent: text }; } };
+const boundedNumber = value => { const number = Number(value); return Number.isFinite(number) ? Math.max(0, number) : 0; };
+const routineCatalog = [{ routineId: 'day2', visualGroup: 'lower' }];
+__HELPER__
+const active = createRoutineProgressRow({ routineId: 'day2', label: '<Rutina>', doneSeries: 4, totalSeries: 23 }, 2);
+assert.equal(active.dataset.state, 'active');
+assert.equal(active.dataset.routineGroup, 'lower');
+assert.equal(active.children[0].children[0].textContent, '<Rutina>');
+assert.equal(active.children[2].attributes['aria-valuenow'], '17');
+assert.equal(active.children[2].attributes['aria-valuetext'], '4 de 23 series · En curso');
+assert.equal(active.children[2].children[0].style.width, '17%');
+assert.equal(createRoutineProgressRow({ routineId: 'day2', doneSeries: 0, totalSeries: 23 }).dataset.state, 'pending');
+assert.equal(createRoutineProgressRow({ routineId: 'day2', doneSeries: 23, totalSeries: 23 }).dataset.state, 'complete');
+assert.equal(createRoutineProgressRow({ routineId: 'day2', doneSeries: 2, totalSeries: 0 }).children[0].children[1].textContent, '2 series registradas');
+console.log(JSON.stringify({ ok: true }));
+""".replace('__HELPER__', helper)
+        result = subprocess.run(['node', '-e', script], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+        styles = (ROOT / 'ui-system.css').read_text(encoding='utf-8')
+        self.assertIn('body[data-ui-surface="home"] .hero', styles)
+        self.assertIn('@media (prefers-reduced-motion: no-preference)', styles)
+        self.assertIn('@media (prefers-reduced-motion: reduce)', styles)
+        self.assertNotIn('infinite', styles)
+        self.assertIn('.routine-progress-state', styles)
+        self.assertIn('#profileEditor[data-profile-state="ready"] > summary::after', styles)
+
     def test_homepage_selects_active_session_or_next_routine_from_latest_activity(self):
         next_session = self.html.split('function renderNextSession', 1)[1].split('function renderProgress', 1)[0]
         self.assertIn('activeSession', next_session)
@@ -776,13 +820,15 @@ console.log(JSON.stringify({{measured:measured.volume,recommended:recommendation
         self.assertNotIn('id="profileHeightCm"', quick_fields)
         self.assertIn('<summary>Personalizar más (opcional)</summary>', self.html)
         self.assertIn('id="profileEditorSummary"', self.html)
+        self.assertIn('data-profile-state="optional"', self.html)
+        self.assertIn("profileEditor.dataset.profileState = profileConfigured ? 'ready' : 'optional'", self.html)
         self.assertIn('profileConfigured ? \'Editar datos del perfil\' : \'Completar perfil\'', self.html)
         self.assertIn('Aún no hay datos que guardar.', self.html)
         self.assertIn('if (!profileIsDefined)', self.html)
         self.assertIn('profileEditor.open = true', self.html)
 
     def test_profile_editor_closes_and_page_reloads_after_successful_save(self):
-        self.assertIn('<details id="profileEditor" class="profile-editor">', self.html)
+        self.assertIn('<details id="profileEditor" class="profile-editor" data-profile-state="optional">', self.html)
         self.assertIn('<summary id="profileEditorSummary">Completar perfil</summary>', self.html)
         self.assertIn("profileEditor.open = true", self.html)
         save_handler = self.html.split("profileForm.addEventListener('submit'", 1)[1].split("profileSex.addEventListener", 1)[0]
@@ -860,6 +906,7 @@ const context = {
   routineMuscleProfiles: JSON.parse(html.match(/<script type="application\/json" id="routineMuscleProfileData">([\s\S]*?)<\/script>/)[1]).routines,
   routineMuscleLabels: JSON.parse(html.match(/<script type="application\/json" id="routineMuscleProfileData">([\s\S]*?)<\/script>/)[1]).labels,
   document: { createElement: () => ({ style: { setProperty() {} }, setAttribute() {}, append() {} }) },
+  nextSessionCard: { dataset: {} },
   recentSessions: [],
   weekTrainingCount: { textContent: '' },
   weekTrainingPills: { replaceChildren() {}, append() {} },
@@ -905,6 +952,7 @@ const context = {
   routineMuscleProfiles: JSON.parse(html.match(/<script type="application\/json" id="routineMuscleProfileData">([\s\S]*?)<\/script>/)[1]).routines,
   routineMuscleLabels: JSON.parse(html.match(/<script type="application\/json" id="routineMuscleProfileData">([\s\S]*?)<\/script>/)[1]).labels,
   document: { createElement: () => ({ style: { setProperty() {} }, setAttribute() {}, append() {} }) },
+  nextSessionCard: { dataset: {} },
   recentSessions: [],
   weekTrainingCount: { textContent: '' },
   weekTrainingPills: { replaceChildren() {}, append() {} },

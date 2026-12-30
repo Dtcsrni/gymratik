@@ -12,12 +12,13 @@
   <link rel="stylesheet" href="./records.css">
   <link rel="stylesheet" href="./display-mode.css">
   <link rel="stylesheet" href="./app-navigation.css">
+  <link rel="stylesheet" href="./ui-system.css">
   <script src="./install-gate.js"></script>
   <script src="./progress-store.js"></script>
   <script src="./page-update-client.js" defer></script>
   <title>Hitos y registros · Gymratik</title>
 </head>
-<body>
+<body data-ui-surface="records">
   <main class="records-shell">
     <header class="records-header">
       <a class="records-brand" href="./" aria-label="Gymratik, volver a portada">GYMRATIK <span>REGISTRO LOCAL</span></a>
@@ -78,7 +79,7 @@
         <option value="30" selected>Últimos 30 días</option>
         <option value="all">Todo el historial disponible (hasta 50 sesiones)</option>
       </select>
-      <p id="dataStatus" class="status" role="status" aria-live="polite">Cargando tus registros guardados…</p>
+      <p id="dataStatus" class="status" data-state="loading" role="status" aria-live="polite">Cargando tus registros guardados…</p>
     </section>
     <section id="recordsContent" hidden>
       <section class="stats-grid" aria-label="Resumen del periodo">

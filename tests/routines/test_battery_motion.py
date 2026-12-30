@@ -160,9 +160,13 @@ assert.equal(image.dataset.batteryPaused, 'true');
                 self.assertIn('<script src="../../../display-preferences.js"></script>', source)
                 self.assertIn('<meta name="theme-color" content="#000000">', source)
                 display_stylesheet = '<link rel="stylesheet" href="../../../display-mode.css">'
+                ui_stylesheet = '<link rel="stylesheet" href="../../../ui-system.css">'
                 self.assertEqual(source.count(display_stylesheet), 1)
-                self.assertGreater(source.rfind(display_stylesheet), source.rfind('</style>'))
-                self.assertLess(source.rfind(display_stylesheet), source.rfind('</body>'))
+                self.assertEqual(source.count(ui_stylesheet), 1)
+                self.assertNotIn('data-ui-surface="home"', source)
+                self.assertGreater(source.rfind(ui_stylesheet), source.rfind(display_stylesheet))
+                self.assertGreater(source.rfind(ui_stylesheet), source.rfind('</style>'))
+                self.assertLess(source.rfind(ui_stylesheet), source.rfind('</body>'))
 
     def test_display_stylesheet_tail_transform_is_idempotent(self) -> None:
         routines = sorted((ROOT / "data/rutinas_autocontenidas/canonicas").glob("Rutina_Dia_*_V1.html"))
@@ -172,8 +176,9 @@ assert.equal(image.dataset.batteryPaused, 'true');
                 source = path.read_text(encoding="utf-8")
                 moved = _move_routine_display_stylesheets_to_tail(source)
                 self.assertEqual(_move_routine_display_stylesheets_to_tail(moved), moved)
-                display_stylesheet = '<link rel="stylesheet" href="../../../display-mode.css">'
-                self.assertGreater(moved.rfind(display_stylesheet), moved.rfind('</style>'))
+                ui_stylesheet = '<link rel="stylesheet" href="../../../ui-system.css">'
+                self.assertGreater(moved.rfind(ui_stylesheet), moved.rfind('</style>'))
+                self.assertEqual(moved.count(ui_stylesheet), 1)
 
     def test_dynamic_exercise_gif_is_lazy_and_fallback_stays_ready(self) -> None:
         routines = [
@@ -213,6 +218,8 @@ assert.equal(image.dataset.batteryPaused, 'true');
         self.assertIn("if (document.hidden || !hasActiveTimingWork())", rebuilt)
         self.assertIn('<script src="../../../display-preferences.js"></script>', rebuilt)
         self.assertIn('<link rel="stylesheet" href="../../../display-mode.css">', rebuilt)
+        self.assertIn('<link rel="stylesheet" href="../../../ui-system.css">', rebuilt)
+        self.assertIn('.hero>div:first-of-type{padding-top:72px!important}', rebuilt)
 
     def test_approximation_marker_scan_is_cached_until_target_changes(self) -> None:
         path = ROOT / "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"

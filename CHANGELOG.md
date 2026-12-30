@@ -4,6 +4,24 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-30
+
+### Added
+
+- La portada muestra el avance de cada rutina con porcentaje, series registradas,
+  estado textual y acento por grupo muscular; las tarjetas adaptan su jerarquía
+  a escritorio y móvil.
+- El perfil marca a simple vista cuándo es opcional o ya quedó guardado.
+- Los indicadores de avance y navegación usan microanimaciones breves que
+  respetan movimiento reducido y el modo Lite.
+
+### Changed
+
+- El historial distingue carga, datos disponibles, periodo vacío y errores; el
+  estado de filtros sin resultados indica cómo consultar otras sesiones.
+- Las rutinas separan el enlace «Portada» de su cabecera y muestran tres
+  ejercicios en el resumen móvil apaisado, con desplazamiento para el resto.
+
 ## [0.16.0] - 2026-12-30
 
 ### Added

@@ -159,6 +159,7 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
                 self.assertIn('syncSummaryClearance', source)
                 self.assertIn('overflow-wrap:break-word', source)
                 self.assertIn('rgba(6,24,37,.94)', source)
+                self.assertIn('min-height:min(132px,32dvh)!important;max-height:min(38dvh,150px)!important', source)
                 self.assertIn("compactActivityLabels[displayActivity.kind]", source)
                 self.assertIn("if (selector === '.phaseRow') block.before(stamp)", source)
                 self.assertIn('@media(max-width:360px){.performanceRepsControl{grid-template-columns:40px', source)
