@@ -677,6 +677,62 @@ console.log(JSON.stringify({ ok: true }));
         )
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
+    def test_indexeddb_updates_notify_visible_tabs_without_broadcasting_personal_data(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const database = createFakeIndexedDB();
+const channels = new Set();
+class FakeBroadcastChannel {
+  constructor(name) { this.name = name; this.onmessage = null; channels.add(this); }
+  postMessage(data) {
+    for (const peer of channels) {
+      if (peer !== this && peer.name === this.name) setTimeout(() => peer.onmessage?.({ data }), 0);
+    }
+  }
+}
+function createTab(hidden = false) {
+  const events = [];
+  const window = {
+    indexedDB: database,
+    BroadcastChannel: FakeBroadcastChannel,
+    GymratikInstallGate: { isInstalled() { return true; } },
+    CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+    localStorage: { getItem() { return null; }, removeItem() {}, setItem() {} },
+    dispatchEvent(event) { events.push(event); }
+  };
+  const document = { hidden };
+  vm.runInNewContext(source, { window, document, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+  return { events, store: window.TrainingProgressStore };
+}
+(async () => {
+  const sourceTab = createTab();
+  const visibleTab = createTab();
+  const hiddenTab = createTab(true);
+  await sourceTab.store.saveProfile({ displayName: 'Perfil local' });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const profileUpdate = visibleTab.events.find(event => event.name === 'training-profile-updated');
+  assert.strictEqual(profileUpdate?.detail?.source, 'indexeddb-cross-tab');
+  assert.strictEqual(profileUpdate.detail.profile, undefined, 'broadcasts contain only an invalidation, never profile data');
+  assert.strictEqual(hiddenTab.events.length, 0, 'hidden pages defer refresh until visibility returns');
+  await sourceTab.store.clearAll();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.strictEqual(visibleTab.events.some(event => event.name === 'training-progress-updated' && event.detail?.source === 'indexeddb-cross-tab'), true);
+  assert.strictEqual(hiddenTab.events.length, 0);
+  for (const channel of channels) channel.close?.();
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+""";
+        result = run_node(
+            ["node", "-e", script, str(STORE)],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
     def test_routine_reset_archives_full_snapshot_and_closes_session_without_deleting_other_routines(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');

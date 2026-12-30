@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-30
+
+### Added
+
+- La portada y el historial visibles reciben invalidaciones de cambios de perfil y avance entre pestañas y vuelven a leer IndexedDB; el canal no transporta datos personales y las pestañas ocultas esperan a primer plano.
+
 ## [0.15.3] - 2026-12-30
 
 ### Fixed

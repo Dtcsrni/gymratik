@@ -18,12 +18,16 @@ actual.
 | PERF-002 | El arranque incompleto tenía `setInterval(..., 30000)`, incluso sin una tarea útil si la red no estaba disponible o la pestaña quedaba atrás. | Controlador aislado con reintento al volver a primer plano o recuperar conexión, espera exponencial acotada a cinco minutos y cancelación al ocultar la página. |
 | PERF-003 | El selector de discos aplicaba desenfoque de fondo durante un diálogo de interacción. | Se conserva un velo oscuro estático y se retira el desenfoque; una prueba de contrato verifica ambos. |
 | UX-003 | En una pestaña no instalada o cuando falla la lectura de IndexedDB, el indicador principal del historial seguía anunciando «Preparando tus hitos…» aunque la vista ya había entrado en un estado de error. | El estado de hitos ahora comunica el requisito de instalación o el fallo de lectura, y confirma que los datos locales permanecen sin cambios; `tests.test_records` cubre ambas rutas. |
+| UX-004 | Las señales `training-progress-updated` y `training-profile-updated` solo alcanzaban la pestaña que guardó el cambio; otra portada o historial visible podía mostrar datos locales antiguos hasta recuperar el primer plano. | `progress-store.js` difunde invalidaciones pequeñas con `BroadcastChannel`; las pestañas visibles vuelven a leer IndexedDB, las ocultas esperan a `visibilitychange` y ningún dato del perfil/entrenamiento se envía por el canal. `test_indexeddb_updates_notify_visible_tabs_without_broadcasting_personal_data` cubre el contrato. |
 
 ## Validación disponible
 
 - `tests.test_homepage`, `tests.test_records`, `tests.test_display_preferences`
   y `tests.test_startup_retry` cubren rutas, estado actual, safe-area, pausa y
   reintentos.
+- `tests.test_progress_store_runtime` valida la señal entre pestañas y que las
+  pestañas ocultas difieran la lectura hasta primer plano; sin `BroadcastChannel`
+  se conserva la actualización al volver a la pestaña.
 - `scripts/e2e_routine_activity_check.py --navigation-only` comprueba
   navegación, altura táctil, overflow, orientación baja y el pie del contenido
   en 320, 360, 390 y 560 px.
@@ -32,7 +36,7 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.15.3 incluye 222 recursos y suma 49 231 246 bytes, bajo el
+- El manifiesto 0.16.0 incluye 222 recursos y suma 49 232 284 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.

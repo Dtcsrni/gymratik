@@ -122,9 +122,31 @@
   let databasePromise;
   let legacyMigrationPromise;
   const writeQueues = new Map();
+  const DATA_UPDATE_EVENTS = new Set(['training-progress-updated', 'training-profile-updated']);
+  let dataUpdateChannel = null;
+
+  try {
+    if (typeof window.BroadcastChannel === 'function') {
+      dataUpdateChannel = new window.BroadcastChannel('gymratik-local-data-v1');
+      dataUpdateChannel.onmessage = (event) => {
+        const name = event?.data?.name;
+        if (!DATA_UPDATE_EVENTS.has(name) || (typeof document !== 'undefined' && document.hidden)) return;
+        window.dispatchEvent(new CustomEvent(name, { detail: { source: 'indexeddb-cross-tab' } }));
+      };
+    }
+  } catch (_) {
+    // IndexedDB remains authoritative; browsers without a usable channel refresh on visibility.
+    dataUpdateChannel = null;
+  }
 
   const emit = (name, detail = {}) => {
     window.dispatchEvent(new CustomEvent(name, { detail }));
+    if (!dataUpdateChannel || !DATA_UPDATE_EVENTS.has(name)) return;
+    try {
+      dataUpdateChannel.postMessage({ name });
+    } catch (error) {
+      console.warn('No se pudo notificar el cambio local a otras pestañas.', error);
+    }
   };
 
   function openDatabase() {

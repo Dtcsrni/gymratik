@@ -36,6 +36,9 @@ class RecordsScreenContractTests(unittest.TestCase):
         self.assertIn(':root[data-page-hidden="true"] *', (ROOT / "display-mode.css").read_text(encoding="utf-8"))
         self.assertIn("document.documentElement.dataset.pageHidden = String(document.hidden)", self.script)
 
+    def test_records_refresh_when_local_profile_changes_in_another_tab(self):
+        self.assertIn("window.addEventListener('training-profile-updated', refresh)", self.script)
+
     def test_records_screen_offers_periods_and_useful_metrics(self):
         for marker in ('value="7"', 'value="30"', 'value="all"', 'id="sessionComparison"', 'id="periodComparison"', 'id="weeklyChart"', 'id="dailyChart"', 'id="monthlyChart"', 'id="exerciseLoads"', 'id="routineBreakdown"', 'id="sessionHistory"'):
             self.assertIn(marker, self.page)

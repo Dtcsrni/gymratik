@@ -578,6 +578,7 @@
   }
   filter.addEventListener('change', render);
   window.addEventListener('training-progress-updated', refresh);
+  window.addEventListener('training-profile-updated', refresh);
   window.addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', () => {
     document.documentElement.dataset.pageHidden = String(document.hidden);
