@@ -17,21 +17,31 @@ function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
   function makeStore(name, keyPath) {
     const records = new Map();
     const indexes = new Set();
+    let getAllCalls = 0;
+    let getCalls = 0;
     const store = {
       name, keyPath, records,
+      getAllCalls: () => getAllCalls,
+      getCalls: () => getCalls,
       indexNames: { contains: index => indexes.has(index) },
       createIndex(index) { indexes.add(index); return { name: index }; },
       put(value) { records.set(value[keyPath], structuredClone(value)); return { result: value[keyPath] }; },
-      get(key) { const value = structuredClone(records.get(key)); const request = { result: value }; setTimeout(() => request.onsuccess?.(), 0); return request; },
-      getAll() { const request = { result: [] }; setTimeout(() => { request.result = [...records.values()].map(value => structuredClone(value)); request.onsuccess?.(); }, 0); return request; },
+      get(key) { getCalls += 1; const value = structuredClone(records.get(key)); const request = { result: value }; setTimeout(() => request.onsuccess?.(), 0); return request; },
+      getAll() { getAllCalls += 1; const request = { result: [] }; setTimeout(() => { request.result = [...records.values()].map(value => structuredClone(value)); request.onsuccess?.(); }, 0); return request; },
       clear() { records.clear(); }, delete(key) { records.delete(key); },
       index(indexName) {
-        return { openCursor(range) {
-          const wanted = range?.value;
-          const rows = [...records.entries()].filter(([, value]) => value[indexName] === wanted);
+        return { openCursor(range, direction = 'next') {
+          const rows = [...records.entries()].filter(([, value]) => range === null || range === undefined || value[indexName] === range.value);
+          rows.sort(([leftKey, left], [rightKey, right]) => {
+            const leftValue = left[indexName], rightValue = right[indexName];
+            const byIndex = leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0;
+            const byPrimaryKey = String(leftKey).localeCompare(String(rightKey));
+            const order = byIndex || byPrimaryKey;
+            return direction === 'prev' ? -order : order;
+          });
           const request = { result: null };
           let position = 0;
-          const next = () => setTimeout(() => {
+          const next = () => queueMicrotask(() => {
             if (position >= rows.length) { request.result = null; request.onsuccess?.(); return; }
             const [key, value] = rows[position++];
             request.result = { value: structuredClone(value), delete() { records.delete(key); }, continue: next };
@@ -887,6 +897,54 @@ window.TrainingProgressStore.importData(payload).then(() => { throw new Error('S
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
+    def test_history_reads_descending_index_with_limit_and_keeps_index_field_private(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const window = {
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {},
+  localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  const sessions = [
+    { sessionId: 'oldest', routineId: 'day1', updatedAt: 100, startedAt: 90, endedAt: 100, performance: [] },
+    { sessionId: 'second', routineId: 'day1', updatedAt: 200, startedAt: 190, endedAt: 200, performance: [] },
+    { sessionId: 'third', routineId: 'day1', updatedAt: 300, startedAt: 290, endedAt: 300, performance: [] },
+    { sessionId: 'fallback-time', routineId: 'day1', startedAt: 320, endedAt: 350, performance: [] },
+    { sessionId: 'fourth', routineId: 'day1', updatedAt: 400, startedAt: 390, endedAt: 400, performance: [] },
+    { sessionId: 'newest', routineId: 'day1', updatedAt: 500, startedAt: 490, endedAt: 500, performance: [] },
+    { sessionId: 'tie-b', routineId: 'day1', updatedAt: 600, startedAt: 590, endedAt: 600, performance: [] },
+    { sessionId: 'tie-a', routineId: 'day1', updatedAt: 600, startedAt: 590, endedAt: 600, performance: [] }
+  ];
+  const startedAt = Date.now() - 1000;
+  await window.TrainingProgressStore.importData({
+    format: 'gymratik-backup', schemaVersion: 4, exportedAt: 500,
+    profile: { schemaVersion: 3, units: 'metric' },
+    data: { progress: [{ routineId: 'day1', sessionStartedAt: startedAt, updatedAt: startedAt, doneSeries: 1, totalSeries: 23, snapshot: { e1s1: true, __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' } } } }], sessions, activity: [], archives: [] }
+  });
+  const history = await window.TrainingProgressStore.getHistory(5);
+  assert.deepStrictEqual(Array.from(history, session => session.sessionId), ['tie-a', 'tie-b', 'newest', 'fourth', 'fallback-time']);
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(history[0], 'historySortAt'), false, 'the database-only index key is not exposed by the store API');
+  const stores = window.indexedDB._stores;
+  assert.strictEqual(stores.get('sessions').getAllCalls(), 0, 'history does not materialize every stored session');
+  assert.strictEqual(stores.get('activity').getAllCalls(), 0, 'history does not load the activity collection');
+  assert.strictEqual(stores.get('routineArchive').getAllCalls(), 0, 'history does not load archived snapshots');
+  const state = await window.TrainingProgressStore.getRoutineState('day1');
+  assert.strictEqual(state?.e1s1, true, 'routine restoration reads the matching progress row');
+  assert.strictEqual(stores.get('routineProgress').getCalls(), 1, 'routine restoration uses a primary-key lookup');
+  assert.strictEqual(stores.get('sessions').getAllCalls(), 0, 'routine restoration does not scan sessions');
+  assert.strictEqual(stores.get('activity').getAllCalls(), 0, 'routine restoration does not scan activity');
+  assert.strictEqual(stores.get('routineArchive').getAllCalls(), 0, 'routine restoration does not scan archives');
+  console.log(JSON.stringify({ ok: true, historyIds: Array.from(history, session => session.sessionId) }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["historyIds"], ["tie-a", "tie-b", "newest", "fourth", "fallback-time"])
+
     def test_invalid_backup_does_not_mutate_existing_indexeddb_state(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
@@ -972,7 +1030,12 @@ async function verifyExistingV3Data() {
   assert.strictEqual(backup.data.progress.find(record => record.routineId === 'day2')?.snapshot?.e2s1, true, 'v3 routine progress must remain readable after upgrade');
   assert.strictEqual(backup.data.sessions.some(session => session.sessionId === 'v3-session'), true, 'v3 history must remain readable after upgrade');
   assert.strictEqual(indexedDB._stores.get('oldCustom').records.get('preserved-record')?.value, 'keep', 'unknown stores and their rows must remain intact');
-  assert.strictEqual(indexedDB._stores.has('routineArchive'), true, 'upgrade creates the v4 archive store');
+  assert.strictEqual(indexedDB._stores.has('routineArchive'), true, 'upgrade preserves or creates the archive store');
+  assert.strictEqual(indexedDB._stores.get('sessions').indexNames.contains('historySortAt'), true, 'upgrade creates the indexed history ordering key');
+  assert.strictEqual(indexedDB._stores.get('sessions').records.get('v3-session').historySortAt, -(now - 30000), 'upgrade backfills an inverse numeric sort key');
+  const history = await window.TrainingProgressStore.getHistory(10);
+  assert.strictEqual(history[0].sessionId, 'v3-session', 'upgraded sessions remain queryable through the descending index');
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(history[0], 'historySortAt'), false, 'the index key stays private to IndexedDB');
 }
 (async () => { await verify(1); await verify(2); await verifyExistingV3Data(); console.log(JSON.stringify({ ok: true })); })().catch(error => { console.error(error); process.exit(1); });
 """

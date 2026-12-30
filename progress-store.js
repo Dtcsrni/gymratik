@@ -2,7 +2,7 @@
   'use strict';
 
   const DB_NAME = 'entrenamiento-progress';
-  const DB_VERSION = 4;
+  const DB_VERSION = 5;
   const PROGRESS_STORE = 'routineProgress';
   const SESSION_STORE = 'sessions';
   const ACTIVITY_STORE = 'activity';
@@ -188,12 +188,33 @@
           store.createIndex('recordedWeek', 'recordedWeek');
           store.createIndex('archivedAt', 'archivedAt');
         }
+        const sessionStore = request.transaction.objectStore(SESSION_STORE);
+        if (!sessionStore.indexNames.contains('profileId')) sessionStore.createIndex('profileId', 'profileId');
+        if (!sessionStore.indexNames.contains('historySortAt')) sessionStore.createIndex('historySortAt', 'historySortAt');
+        const sessionCursor = sessionStore.openCursor();
+        sessionCursor.onsuccess = () => {
+          const cursor = sessionCursor.result;
+          if (!cursor) return;
+          const session = cursor.value;
+          const historySortAt = -(Number(session.updatedAt) || Number(session.endedAt) || Number(session.startedAt) || 0);
+          let changed = false;
+          if (!session.profileId) {
+            session.profileId = DEFAULT_PROFILE_ID;
+            changed = true;
+          }
+          if (session.historySortAt !== historySortAt) {
+            session.historySortAt = historySortAt;
+            changed = true;
+          }
+          if (changed) cursor.update(session);
+          cursor.continue();
+        };
         const archiveStore = request.transaction.objectStore(ROUTINE_ARCHIVE_STORE);
         if (!archiveStore.indexNames.contains('profileId')) archiveStore.createIndex('profileId', 'profileId');
         if (!archiveStore.indexNames.contains('routineId')) archiveStore.createIndex('routineId', 'routineId');
         if (!archiveStore.indexNames.contains('recordedWeek')) archiveStore.createIndex('recordedWeek', 'recordedWeek');
         if (!archiveStore.indexNames.contains('archivedAt')) archiveStore.createIndex('archivedAt', 'archivedAt');
-        const stores = [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE];
+        const stores = [PROGRESS_STORE, ACTIVITY_STORE];
         stores.forEach((storeName) => {
           const store = request.transaction.objectStore(storeName);
           if (!store.indexNames.contains('profileId')) store.createIndex('profileId', 'profileId');
@@ -407,6 +428,7 @@
       skippedExercises: nonNegativeNumber(record.skippedExercises),
       totalSeries: nonNegativeNumber(record.totalSeries),
       updatedAt: record.updatedAt,
+      historySortAt: -(Number(record.updatedAt) || Number(record.sessionEndedAt) || Number(record.sessionStartedAt) || 0),
       performance: Array.isArray(record.performance) ? record.performance : [],
       warmupPerformance: normalizeWarmupPerformance(record.warmupPerformance, Number(record.updatedAt) || Date.now()),
     };
@@ -613,7 +635,12 @@
           const existing = new Map((sessionRequest.result || []).map(session => [session.sessionId, session]));
           legacy.sessions.forEach(session => {
             const previous = existing.get(session.sessionId);
-            if (!previous || nonNegativeNumber(session.updatedAt) >= nonNegativeNumber(previous.updatedAt)) sessionStore.put(session);
+            if (!previous || nonNegativeNumber(session.updatedAt) >= nonNegativeNumber(previous.updatedAt)) {
+              sessionStore.put({
+                ...session,
+                historySortAt: -(Number(session.updatedAt) || Number(session.endedAt) || Number(session.startedAt) || 0),
+              });
+            }
           });
         };
         const activityStore = tx.objectStore(ACTIVITY_STORE);
@@ -740,11 +767,21 @@
     requireInstalledApp();
     await migrateLegacyProgressToDatabase();
     await expireStaleActiveSessions();
-    const data = await readDatabase();
-    return data.sessions
-      .filter((session) => session && session.sessionId)
-      .sort((left, right) => Number(right.updatedAt || right.endedAt || right.startedAt || 0) - Number(left.updatedAt || left.endedAt || left.startedAt || 0))
-      .slice(0, Math.max(1, Math.min(50, Number(limit) || 12)));
+    const boundedLimit = Math.max(1, Math.min(50, Number(limit) || 12));
+    const db = await openDatabase();
+    const sessions = await transaction(db, [SESSION_STORE], 'readonly', (tx) => {
+      const recent = [];
+      const request = tx.objectStore(SESSION_STORE).index('historySortAt').openCursor(null, 'next');
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        const session = cursor.value;
+        if (session && session.sessionId) recent.push(session);
+        if (recent.length < boundedLimit) cursor.continue();
+      };
+      return recent;
+    });
+    return sessions.map(({ historySortAt, ...session }) => session);
   }
 
   async function getRoutineState(routineId) {
@@ -752,10 +789,9 @@
     if (!ROUTINES[routineId]) throw new Error(`Rutina no reconocida: ${routineId}`);
     await migrateLegacyProgressToDatabase();
     await expireStaleActiveSessions();
-    const data = await readDatabase();
-    const record = data.progress
-      .filter((item) => item?.routineId === routineId)
-      .sort((left, right) => nonNegativeNumber(right.updatedAt) - nonNegativeNumber(left.updatedAt))[0];
+    const db = await openDatabase();
+    const request = await transaction(db, [PROGRESS_STORE], 'readonly', (tx) => tx.objectStore(PROGRESS_STORE).get(routineId));
+    const record = request.result;
     if (!record) return null;
     const startedAt = nonNegativeNumber(record.sessionStartedAt);
     const resumeAnchor = startedAt || nonNegativeNumber(record.updatedAt) || nonNegativeNumber(record.capturedAt);
@@ -857,6 +893,7 @@
     await expireStaleActiveSessions();
     const profile = await getProfile();
     const data = await readDatabase();
+    data.sessions = data.sessions.map(({ historySortAt, ...session }) => session);
     return {
       format: 'gymratik-backup',
       schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -889,7 +926,10 @@
         const loadUnit = record.loadUnit === 'lb' ? 'lb' : 'kg';
         return { exerciseId: String(record.exerciseId || '').slice(0, 80), exerciseName: String(record.exerciseName || '').slice(0, 100), setKey: String(record.setKey || '').slice(0, 16), setNumber: Math.max(0, Math.min(100, Math.round(Number(record.setNumber) || 0))), reps, load, loadUnit, loadKg: load === null ? null : loadUnit === 'lb' ? load * 0.45359237 : load, ...(durationMs === null ? {} : { durationMs: Math.round(durationMs) }), updatedAt: Number(record.updatedAt) || Number(session.updatedAt) || Date.now() };
       });
-      return { ...session, performance: cleanPerformance, warmupPerformance: normalizeWarmupPerformance(warmupPerformance, Number(session.updatedAt) || Date.now(), true), profileId: DEFAULT_PROFILE_ID };
+      const normalizedSession = { ...session };
+      delete normalizedSession.historySortAt;
+      const historySortAt = -(Number(session.updatedAt) || Number(session.endedAt) || Number(session.startedAt) || 0);
+      return { ...normalizedSession, historySortAt, performance: cleanPerformance, warmupPerformance: normalizeWarmupPerformance(warmupPerformance, Number(session.updatedAt) || Date.now(), true), profileId: DEFAULT_PROFILE_ID };
     });
     const activity = data.activity.filter((item) => item && typeof item.activityKey === 'string' && ROUTINES[item.routineId]).map((item) => ({ ...item, profileId: DEFAULT_PROFILE_ID }));
     const archives = Array.isArray(data.archives)

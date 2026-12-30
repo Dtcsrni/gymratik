@@ -22,6 +22,7 @@ actual.
 | UX-005 | En escritorio, la portada medía cerca de 827 px de alto y la tarjeta de próxima sesión cerca de 653 px; la imagen lateral crecía con el texto y retrasaba la lectura del CTA. En avance por rutina y en historial faltaban señales visuales explícitas para distinguir progreso activo, completado, datos vacíos y avisos. | `ui-system.css` limita y adapta la tarjeta por ancho; la portada agrega porcentaje, series y estado textual por rutina, con acentos por grupo muscular, y marca el perfil como opcional o guardado. El historial comunica carga, disponible, vacío, aviso y error con etiquetas existentes y marcadores visuales. Las animaciones de llegada son breves, no se repiten y se desactivan con `prefers-reduced-motion`. |
 | UX-006 | El E2E en 320×568 encontró que el botón «Portada» de la rutina quedaba a 5 px de la etiqueta de la cabecera y se solapaba con ella. | El contrato de estilos compartido reserva 72 px sobre el contenido de cabecera en anchos de hasta 640 px; el E2E responsivo vuelve a comprobar la separación en los cuatro días. |
 | UX-007 | En 640×360, el resumen flotante mostraba solo dos filas enteras porque su límite de alto era menor que tres filas de ejercicios. | El resumen móvil ajusta su alto al espacio de pantalla para dejar visibles tres ejercicios; conserva el desplazamiento para el resto y mantiene el cierre bajo las áreas seguras. |
+| UX-008 | Consultar el historial materializaba todas las sesiones, actividad y snapshots archivados; restaurar una rutina también leía colecciones completas para recuperar un solo estado. El tiempo crecía con el volumen local, haciendo más lenta una navegación frecuente. | IndexedDB v5 añade una clave de orden para el historial, la consulta se detiene al llegar al límite y la restauración usa búsqueda por clave. En Edge de escritorio, con datos sintéticos, la mediana para 50 registros bajó de 474.0 ms a 3.15 ms (−99.34 %); el resultado es de rendimiento, no una medición de batería. |
 
 ## Validación disponible
 
@@ -43,10 +44,15 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.17.0 incluye 223 URL y suma 49 249 937 bytes, bajo el
+- El manifiesto 0.18.0 incluye 223 URL y suma 49 252 739 bytes, bajo el
+  presupuesto de 50 000 000. El manifiesto anterior
+  0.17.0 incluía 223 URL y sumaba 49 249 937 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
+- El benchmark reproducible de consultas está en
+  `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
+  fixtures sintéticos, no el teléfono ni una medición de energía física.
 - Chromium local validó la versión 0.15.0 en los cuatro días, incluido el
   avance, persistencia, cierre y celebración. No se conectó un Realme GT 6 ni
   se midió energía física.

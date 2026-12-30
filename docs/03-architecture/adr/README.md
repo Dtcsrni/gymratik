@@ -29,6 +29,8 @@ e integraciones quedan diferidos.
 | [ADR-020](ADR-020-rollback-de-actualizacion-pwa.md) | Estabilización y rollback seguro de actualizaciones PWA | Accepted |
 | [ADR-026](ADR-026-verificacion-de-publicacion-pwa.md) | Verificación automática del lanzamiento servido por GitHub Pages | Accepted |
 | [ADR-027](ADR-027-modo-pantalla-oled-y-lite-pwa.md) | Preferencia de pantalla OLED y modo Lite de la PWA | Accepted |
+| [ADR-028](ADR-028-indexeddb-v4-session-persistence.md) | Persistencia de sesión diaria y migración transaccional local | Accepted |
+| [ADR-029](ADR-029-indexeddb-v5-bounded-queries.md) | Consultas acotadas e índice de historial en IndexedDB v5 | Accepted |
 
 ## Plantilla
 

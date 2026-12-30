@@ -20,8 +20,8 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-PWA-014 | RISK-011 | ADR-026 | TST-PWA-036 | Partial |
 | FUN-PWA-015 | RISK-011 | SDD-004 | TST-PWA-039 | Implemented; CI validation pending |
 | FUN-PRO-001 | RISK-004 | ADR-013 | TST-PRO-001 | Partial |
-| FUN-PRO-002 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PRO-002, TST-PRO-025 | Partial |
-| FUN-PRO-003 | RISK-004 | ADR-013 | TST-PRO-003 | Partial |
+| FUN-PRO-002 | RISK-004, RISK-014 | ADR-015, ADR-028, ADR-029 | TST-PRO-002, TST-PRO-025 | Partial |
+| FUN-PRO-003 | RISK-004 | ADR-013, ADR-029 | TST-PRO-003 | Partial |
 | FUN-PRO-004 | RISK-014 | ADR-015, ADR-028 | TST-PRO-004, TST-PWA-015 | Partial |
 | FUN-PRO-005 | RISK-011 | ADR-013 | TST-PRO-005 | Partial |
 | FUN-PRO-006 | RISK-004 | ADR-013 | TST-PRO-006 | Partial |
@@ -43,7 +43,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-PRO-022 | RISK-004 | SDD-001 | TST-PRO-022 | Partial |
 | FUN-PRO-023 | RISK-004, RISK-011 | ADR-027 | TST-PRO-023, TST-PERF-001 | Partial; medición física pendiente |
 | FUN-PRO-024 | RISK-004 | SDD-004 | TST-PRO-024 | Implemented; navegador móvil pendiente |
-| FUN-PRO-025 | RISK-004, RISK-014 | ADR-028 | TST-PRO-025 | Partial; upgrade Playwright v3→v4 completado, v1/v2 instalados y GT6 pendientes |
+| FUN-PRO-025 | RISK-004, RISK-014 | ADR-028, ADR-029 | TST-PRO-025 | Partial; upgrade Playwright v4→v5 y reanudación/backup verificados; v1/v2 instalados y GT6 pendientes |
 | FUN-TRN-010 | RISK-004 | SDD-001 | TST-TRN-010 | Partial |
 | FUN-TRN-011 | RISK-004 | SDD-001 | TST-TRN-011 | Partial |
 | FUN-TRN-012 | RISK-004 | SDD-001 | TST-TRN-012 | Partial |
@@ -63,6 +63,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-TRN-026 | RISK-004 | SDD-001 | TST-TRN-026 | Implemented; 4-day synthetic browser E2E passed; physical device check pending |
 | FUN-TRN-027 | RISK-004 | SDD-001 | TST-TRN-027 | Implemented; 28 exercise labels verified in 4-day synthetic E2E; physical device check pending |
 | NFR-PRF-001 | RISK-004, RISK-011 | SDD-004 | TST-PERF-001, [auditoría de batería y energía](../05-quality/ENERGY_OPTIMIZATION_AUDIT.md), [auditoría 2026-12-04](../05-quality/evidence/performance-audit-2026-12-04.md) | Parcial; build de 49 231 246 bytes y E2E offline/funcional local aprobados; medición física pendiente |
+| NFR-PRF-002 | RISK-004, RISK-011 | SDD-004, ADR-029 | TST-PERF-002 | Verificado en Edge con fixtures: mediana de `getHistory(50)` 474.0 ms→3.15 ms (−99.34 %); GT 6 físico pendiente |
 | NFR-REL-001 | RISK-004, RISK-014 | ADR-013, ADR-015, ADR-028 | TST-PWA-012, TST-PRO-025 | Partial |
 | NFR-REL-002 | RISK-004 | ADR-015 | TST-PWA-013 | Partial |
 | NFR-REL-003 | RISK-011 | SDD-005 | TST-PWA-037, TST-PWA-038 | Implemented; CI validation pending |

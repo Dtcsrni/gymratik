@@ -16,7 +16,7 @@ class ProgressStoreContractTests(unittest.TestCase):
         self.assertIn("routineProgress", self.source)
         self.assertIn("sessions", self.source)
         self.assertIn("ACTIVITY_STORE", self.source)
-        self.assertIn("DB_VERSION = 4", self.source)
+        self.assertIn("DB_VERSION = 5", self.source)
         self.assertIn("PROFILE_SCHEMA_VERSION = 3", self.source)
         self.assertIn("[3, BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion)", self.source)
         self.assertIn("previousDatabaseVersion < DB_VERSION", self.source)

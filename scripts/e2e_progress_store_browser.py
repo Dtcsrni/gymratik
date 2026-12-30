@@ -1,4 +1,4 @@
-"""Prueba de navegador para actualizar IndexedDB v3 a v4 con datos existentes.
+"""Prueba de navegador para actualizar IndexedDB v4 a v5 con datos existentes.
 
 Uso: python scripts/e2e_progress_store_browser.py
 Requiere Playwright para Python y Microsoft Edge disponible en el host.
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from e2e_routine_activity_check import create_isolated_server  # noqa: E402
 
 
-def verify_indexeddb_v3_upgrade(page, base_url: str) -> dict[str, object]:
+def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
     page.route(
         "**/__gymratik_idb_migration_fixture__",
         lambda route: route.fulfill(status=200, content_type="text/html", body="<!doctype html><title>IndexedDB fixture</title>"),
@@ -31,7 +31,7 @@ def verify_indexeddb_v3_upgrade(page, base_url: str) -> dict[str, object]:
       const dayKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
       const hourKey = `${dayKey}T${String(date.getHours()).padStart(2, '0')}`;
       const minuteKey = `${hourKey}:${String(date.getMinutes()).padStart(2, '0')}`;
-      const request = indexedDB.open('entrenamiento-progress', 3);
+      const request = indexedDB.open('entrenamiento-progress', 4);
       await new Promise((resolve, reject) => {
         request.onupgradeneeded = () => {
           const db = request.result;
@@ -52,19 +52,24 @@ def verify_indexeddb_v3_upgrade(page, base_url: str) -> dict[str, object]:
           activity.createIndex('profileId', 'profileId');
           const profiles = db.createObjectStore('profiles', { keyPath: 'profileId' });
           const meta = db.createObjectStore('meta', { keyPath: 'key' });
+          const archive = db.createObjectStore('routineArchive', { keyPath: 'archiveId' });
+          archive.createIndex('routineId', 'routineId');
+          archive.createIndex('recordedWeek', 'recordedWeek');
+          archive.createIndex('archivedAt', 'archivedAt');
           const futureData = db.createObjectStore('futureData', { keyPath: 'id' });
           const startedAt = now - 60000;
           const endedAt = now - 30000;
           progress.put({
-            routineId: 'day2', profileId: 'local-default', sessionId: 'v3-day2-session',
+            routineId: 'day2', profileId: 'local-default', sessionId: 'v4-day2-session',
             snapshot: { e2s1: true, __timing: { sessionStartedAt: startedAt, sessionEndedAt: endedAt, sessionEndReason: 'complete', warmup: { phase: 'done' } } },
             sessionStartedAt: startedAt, sessionEndedAt: endedAt, sessionEndReason: 'complete',
             stateUpdatedAt: endedAt, updatedAt: endedAt, capturedAt: endedAt, doneSeries: 1,
           });
-          sessions.put({ sessionId: 'v3-day2-session', routineId: 'day2', profileId: 'local-default', status: 'completed', startedAt, endedAt, updatedAt: endedAt, performance: [], warmupPerformance: [] });
-          activity.put({ activityKey: 'v3-day2-activity', routineId: 'day2', profileId: 'local-default', dayKey, hourKey, minuteKey, updatedAt: endedAt, completedSeries: 1 });
-          profiles.put({ profileId: 'local-default', displayName: 'Perfil v3', birthDate: '', sex: 'female', heightCm: 168, goal: 'hypertrophy', units: 'metric', reminderDays: [], remindersEnabled: false, createdAt: now - 86400000, updatedAt: now - 30000, schemaVersion: 3 });
-          meta.put({ key: 'schemaVersion', value: 3, updatedAt: now - 30000 });
+          sessions.put({ sessionId: 'v4-day2-session', routineId: 'day2', profileId: 'local-default', status: 'completed', startedAt, endedAt, updatedAt: endedAt, performance: [], warmupPerformance: [] });
+          sessions.put({ sessionId: 'v4-fallback-time', routineId: 'day1', profileId: 'local-default', status: 'completed', startedAt: now - 120000, endedAt: now - 60000, performance: [], warmupPerformance: [] });
+          activity.put({ activityKey: 'v4-day2-activity', routineId: 'day2', profileId: 'local-default', dayKey, hourKey, minuteKey, updatedAt: endedAt, completedSeries: 1 });
+          profiles.put({ profileId: 'local-default', displayName: 'Perfil v4', birthDate: '', sex: 'female', heightCm: 168, goal: 'hypertrophy', units: 'metric', reminderDays: [], remindersEnabled: false, createdAt: now - 86400000, updatedAt: now - 30000, schemaVersion: 3 });
+          meta.put({ key: 'schemaVersion', value: 4, updatedAt: now - 30000 });
           futureData.put({ id: 'keep-me', value: 'desconocido-preservado' });
         };
         request.onerror = () => reject(request.error);
@@ -72,15 +77,16 @@ def verify_indexeddb_v3_upgrade(page, base_url: str) -> dict[str, object]:
       });
       const state = { e4s1: true, __timing: { sessionStartedAt: now - 10000, sessionEndedAt: 0, warmup: { phase: 'done' } } };
       localStorage.setItem('fitlovers-day4-series-v1', JSON.stringify(state));
-      return { version: 3, profileName: 'Perfil v3', seededKeys: ['day2', 'v3-day2-session', 'v3-day2-activity', 'keep-me'] };
+      return { version: 4, profileName: 'Perfil v4', seededKeys: ['day2', 'v4-day2-session', 'v4-day2-activity', 'keep-me'] };
     }""")
 
     page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
     page.add_script_tag(url=f"{base_url}/progress-store.js")
     migrated = page.evaluate("""async () => {
       const backup = await window.TrainingProgressStore.exportData();
+      const recentHistory = await window.TrainingProgressStore.getHistory(10);
       const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open('entrenamiento-progress', 4);
+        const request = indexedDB.open('entrenamiento-progress', 5);
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
@@ -89,16 +95,27 @@ def verify_indexeddb_v3_upgrade(page, base_url: str) -> dict[str, object]:
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
+      const fallbackSession = await new Promise((resolve, reject) => {
+        const request = db.transaction(['sessions'], 'readonly').objectStore('sessions').get('v4-fallback-time');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
       const progress = backup.data.progress;
       const sessions = backup.data.sessions;
       const activity = backup.data.activity;
+      const sessionStore = db.transaction(['sessions'], 'readonly').objectStore('sessions');
       const result = {
         version: db.version,
         stores: [...db.objectStoreNames].sort(),
         profileName: backup.profile.displayName,
+        historyIndexPresent: sessionStore.indexNames.contains('historySortAt'),
+        missingTimestampBackfilled: fallbackSession?.historySortAt === -fallbackSession?.endedAt,
+        backupHidesHistoryIndex: sessions.every(row => !Object.prototype.hasOwnProperty.call(row, 'historySortAt')),
+        historyOrderCorrect: recentHistory.some(row => row.sessionId === 'v4-day2-session') && recentHistory.some(row => row.sessionId === 'v4-fallback-time') && recentHistory.findIndex(row => row.sessionId === 'v4-day2-session') < recentHistory.findIndex(row => row.sessionId === 'v4-fallback-time'),
+        historyApiHidesIndex: recentHistory.every(row => !Object.prototype.hasOwnProperty.call(row, 'historySortAt')),
         previousProgressPreserved: progress.some(row => row.routineId === 'day2' && row.snapshot?.e2s1 === true),
-        previousSessionPreserved: sessions.some(row => row.sessionId === 'v3-day2-session'),
-        previousActivityPreserved: activity.some(row => row.activityKey === 'v3-day2-activity'),
+        previousSessionPreserved: sessions.some(row => row.sessionId === 'v4-day2-session'),
+        previousActivityPreserved: activity.some(row => row.activityKey === 'v4-day2-activity'),
         unknownStorePreserved: future?.value === 'desconocido-preservado',
         legacySnapshotMigrated: progress.some(row => row.routineId === 'day4' && row.snapshot?.e4s1 === true),
         legacyKeyRemovedAfterCommit: localStorage.getItem('fitlovers-day4-series-v1') === null,
@@ -108,9 +125,14 @@ def verify_indexeddb_v3_upgrade(page, base_url: str) -> dict[str, object]:
     }""")
     expected_stores = ['activity', 'futureData', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessions']
     required = (
-        migrated['version'] == 4
+        migrated['version'] == 5
         and migrated['stores'] == expected_stores
         and migrated['profileName'] == seeded['profileName']
+        and migrated['historyIndexPresent']
+        and migrated['missingTimestampBackfilled']
+        and migrated['backupHidesHistoryIndex']
+        and migrated['historyOrderCorrect']
+        and migrated['historyApiHidesIndex']
         and migrated['previousProgressPreserved']
         and migrated['previousSessionPreserved']
         and migrated['previousActivityPreserved']
@@ -119,7 +141,7 @@ def verify_indexeddb_v3_upgrade(page, base_url: str) -> dict[str, object]:
         and migrated['legacyKeyRemovedAfterCommit']
     )
     if not required:
-        raise AssertionError(f"La actualización real IndexedDB v3→v4 no conservó/migró el estado esperado: {migrated!r}")
+        raise AssertionError(f"La actualización real IndexedDB v4→v5 no conservó/migró el estado esperado: {migrated!r}")
 
     page.reload(wait_until="domcontentloaded")
     page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
@@ -152,7 +174,7 @@ def main() -> int:
             try:
                 context = browser.new_context(service_workers="block")
                 page = context.new_page()
-                result = verify_indexeddb_v3_upgrade(page, base_url)
+                result = verify_indexeddb_v4_upgrade(page, base_url)
                 context.close()
             finally:
                 browser.close()

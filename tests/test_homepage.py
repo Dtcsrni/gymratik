@@ -1093,7 +1093,7 @@ console.log(JSON.stringify({ok:true,weekSessions:week.length,recommendations:['d
     def test_homepage_discloses_local_data_location_and_formats(self):
         self.assertIn('id="localDataBackupNotice"', self.html)
         self.assertIn('este origen y perfil del navegador', self.html)
-        self.assertIn('IndexedDB «entrenamiento-progress» v4', self.html)
+        self.assertIn('IndexedDB «entrenamiento-progress» v5', self.html)
         self.assertIn('separados de la caché y localStorage', self.html)
         self.assertIn('al cambiar el día, su estado se conserva como historial no reanudable', self.html)
         self.assertIn('JSON «gymratik-backup», esquema 4', self.html)

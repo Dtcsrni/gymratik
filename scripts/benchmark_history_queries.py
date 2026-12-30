@@ -1,0 +1,156 @@
+"""Compara las consultas locales de historial entre un commit y el runtime actual.
+
+Uso: python scripts/benchmark_history_queries.py --base-ref <sha>
+Requiere Playwright para Python y Microsoft Edge disponible en el host.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from e2e_routine_activity_check import create_isolated_server  # noqa: E402
+
+
+def source_at(reference: str) -> str:
+    result = subprocess.run(
+        ["git", "show", f"{reference}:progress-store.js"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return result.stdout
+
+
+def benchmark_runtime(browser, base_url: str, source: str, args: argparse.Namespace) -> dict[str, object]:
+    context = browser.new_context(service_workers="block")
+    try:
+        page = context.new_page()
+        page.route(
+            "**/__history_benchmark__",
+            lambda route: route.fulfill(status=200, content_type="text/html", body="<!doctype html><title>History benchmark</title>"),
+        )
+        page.goto(f"{base_url}/__history_benchmark__", wait_until="domcontentloaded")
+        page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
+        page.add_script_tag(content=source)
+        return page.evaluate(
+            """async ({ sessionCount, activityCount, archiveCount, iterations }) => {
+              await window.TrainingProgressStore.getHistory(1);
+              const db = await new Promise((resolve, reject) => {
+                const request = indexedDB.open('entrenamiento-progress');
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+              });
+              const tx = db.transaction(['sessions', 'activity', 'routineArchive'], 'readwrite');
+              const sessions = tx.objectStore('sessions');
+              const activity = tx.objectStore('activity');
+              const archives = tx.objectStore('routineArchive');
+              const now = Date.now();
+              for (let index = 0; index < sessionCount; index += 1) {
+                const timestamp = now - (sessionCount - index) * 1000;
+                sessions.put({
+                  sessionId: `bench:${index}`, routineId: `day${index % 4 + 1}`,
+                  startedAt: timestamp - 3600000, endedAt: timestamp, updatedAt: timestamp,
+                  historySortAt: -timestamp, status: 'completed', completedSeries: 10,
+                  totalSeries: 23, performance: [], warmupPerformance: []
+                });
+              }
+              for (let index = 0; index < activityCount; index += 1) {
+                const timestamp = now - index * 1000;
+                activity.put({
+                  activityKey: `bench:${index}`, routineId: `day${index % 4 + 1}`,
+                  sessionId: `bench:${index}`, dayKey: '2026-12-30', updatedAt: timestamp,
+                  completedSeries: 10, warmupCompleted: true
+                });
+              }
+              for (let index = 0; index < archiveCount; index += 1) {
+                archives.put({
+                  archiveId: `bench:${index}`, routineId: `day${index % 4 + 1}`,
+                  recordedWeek: '2026-12-28', archivedAt: now - index * 1000,
+                  snapshot: { e1s1: true }
+                });
+              }
+              await new Promise((resolve, reject) => {
+                tx.oncomplete = resolve;
+                tx.onerror = () => reject(tx.error);
+                tx.onabort = () => reject(tx.error);
+              });
+              db.close();
+              const elapsedMs = [];
+              let resultCount = 0;
+              for (let index = 0; index < iterations; index += 1) {
+                const started = performance.now();
+                const result = await window.TrainingProgressStore.getHistory(50);
+                elapsedMs.push(Math.round((performance.now() - started) * 100) / 100);
+                resultCount = result.length;
+              }
+              return { elapsedMs, resultCount };
+            }""",
+            {
+                "sessionCount": args.sessions,
+                "activityCount": args.activity,
+                "archiveCount": args.archives,
+                "iterations": args.iterations,
+            },
+        )
+    finally:
+        context.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base-ref", required=True, help="SHA o referencia Git con el progress-store.js anterior")
+    parser.add_argument("--sessions", type=int, default=10_000)
+    parser.add_argument("--activity", type=int, default=10_000)
+    parser.add_argument("--archives", type=int, default=1_000)
+    parser.add_argument("--iterations", type=int, default=5)
+    args = parser.parse_args()
+    if min(args.sessions, args.activity, args.archives) < 0 or args.sessions < 50 or args.iterations < 1:
+        parser.error("sessions debe ser ≥50; activity/archives ≥0; iterations ≥1")
+
+    base_source = source_at(args.base_ref)
+    current_source = (ROOT / "progress-store.js").read_text(encoding="utf-8")
+    server = create_isolated_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(channel="msedge", headless=True)
+            try:
+                baseline = benchmark_runtime(browser, base_url, base_source, args)
+                optimized = benchmark_runtime(browser, base_url, current_source, args)
+            finally:
+                browser.close()
+        baseline_median = statistics.median(baseline["elapsedMs"])
+        optimized_median = statistics.median(optimized["elapsedMs"])
+        reduction = (1 - optimized_median / baseline_median) * 100 if baseline_median else 0
+        print(json.dumps({
+            "status": "HISTORY_QUERY_BENCHMARK_OK",
+            "baseRef": args.base_ref,
+            "workload": {"sessions": args.sessions, "activity": args.activity, "archives": args.archives, "queryLimit": 50},
+            "baseline": {**baseline, "medianMs": baseline_median},
+            "optimized": {**optimized, "medianMs": optimized_median},
+            "medianReductionPercent": round(reduction, 2),
+        }, ensure_ascii=False, indent=2))
+        return 0
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=3)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -4,6 +4,25 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-30
+
+### Added
+
+- IndexedDB sube a v5 con migración aditiva, backfill del índice de historial y
+  conservación de registros y stores preexistentes. El respaldo sigue en
+  esquema 4; la clave de consulta no aparece en la API ni en el archivo.
+
+### Changed
+
+- La restauración de una rutina usa una lectura por clave y el historial usa un
+  cursor descendente limitado a 1–50 sesiones.
+
+### Performance
+
+- En Edge de escritorio y fixtures sintéticos de 10 000 sesiones, 10 000 filas
+  de actividad y 1 000 snapshots, la mediana de `getHistory(50)` bajó de
+  474.0 ms a 3.15 ms (−99.34 %). No representa una medición física de batería.
+
 ## [0.17.0] - 2026-12-30
 
 ### Added
