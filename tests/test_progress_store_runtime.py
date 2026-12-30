@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import unittest
 from pathlib import Path
@@ -418,6 +419,94 @@ window.TrainingProgressStore.getDashboard().then((dashboard) => {
 """
         result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
+    def test_weekly_progress_rolls_over_at_local_monday_boundary(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const fixedNow = Date.parse('2026-12-28T06:05:00.000Z');
+const NativeDate = Date;
+class FrozenDate extends NativeDate {
+  constructor(...args) { super(...(args.length ? args : [fixedNow])); }
+  static now() { return fixedNow; }
+}
+assert.strictEqual(new NativeDate(fixedNow).getDay(), 1, 'the fixed instant must be Monday in the selected local timezone');
+assert.strictEqual(new NativeDate(fixedNow).getHours(), 0, 'the rollover instant must be just after local midnight');
+const previousStarted = Date.parse('2026-12-28T05:00:00.000Z');
+const previousEnded = Date.parse('2026-12-28T05:30:00.000Z');
+const mondayStarted = Date.parse('2026-12-28T06:02:00.000Z');
+const window = {
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {},
+  localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date: FrozenDate, Math, setTimeout, clearTimeout });
+(async () => {
+  await window.TrainingProgressStore.capture({ routineId: 'day1', state: {
+    e1s1: true, __timing: { sessionStartedAt: previousStarted, sessionEndedAt: previousEnded, warmup: { phase: 'done' } }
+  } });
+  await window.TrainingProgressStore.capture({ routineId: 'day2', state: {
+    __timing: { sessionStartedAt: mondayStarted, warmup: { phase: 'started', startedAt: mondayStarted } }
+  } });
+  const exported = await window.TrainingProgressStore.exportData();
+  assert.strictEqual(exported.data.progress.find(item => item.routineId === 'day1').weekKey, '2026-12-21', 'Sunday training stays in the prior local week');
+  assert.strictEqual(exported.data.progress.find(item => item.routineId === 'day2').weekKey, '2026-12-28', 'Monday training starts the new local week');
+  const dashboard = await window.TrainingProgressStore.getDashboard();
+  assert.strictEqual(dashboard.routines.find(item => item.routineId === 'day1').doneSeries, 0, 'prior-week series do not roll into Monday');
+  assert.strictEqual(dashboard.routines.find(item => item.routineId === 'day2').sessionStartedAt, mondayStarted, 'today session remains current even with zero series');
+  assert.strictEqual(await window.TrainingProgressStore.getRoutineState('day1'), null, 'a prior-date workout is not resumable');
+  assert.strictEqual((await window.TrainingProgressStore.getHistory(10)).some(item => item.routineId === 'day1' && item.status === 'completed'), true, 'weekly rollover preserves history');
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        environment = os.environ.copy()
+        environment["TZ"] = "America/Mexico_City"
+        result = run_node(
+            ["node", "-e", script, str(STORE)], cwd=ROOT, env=environment,
+            check=False, capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
+    def test_active_session_started_today_with_zero_sets_is_restored(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const window = {
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {},
+  localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  const startedAt = Date.now() - 60_000;
+  await window.TrainingProgressStore.capture({ routineId: 'day3', state: {
+    e1s1: false,
+    __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' }, exercises: { '1': { startedAt, seriesTimes: [] } } }
+  } });
+  const restored = await window.TrainingProgressStore.getRoutineState('day3');
+  assert.ok(restored, 'a current-day session can resume before the first work set');
+  assert.strictEqual(restored.e1s1, false, 'resume must not invent a completed set');
+  assert.strictEqual(restored.__timing.sessionStartedAt, startedAt);
+  const dashboard = await window.TrainingProgressStore.getDashboard();
+  const row = dashboard.routines.find(item => item.routineId === 'day3');
+  assert.strictEqual(row.doneSeries, 0);
+  assert.strictEqual(row.sessionStartedAt, startedAt);
+  assert.strictEqual(dashboard.currentSeries, 0);
+  const session = (await window.TrainingProgressStore.getHistory(10)).find(item => item.routineId === 'day3');
+  assert.strictEqual(session.status, 'active');
+  assert.strictEqual(session.completedSeries, 0);
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(
+            ["node", "-e", script, str(STORE)], cwd=ROOT,
+            check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})

@@ -4,7 +4,7 @@ Solo las tareas de esta lista pertenecen al backlog activo. Un estado pendiente 
 
 ## P0 — Continuidad y datos locales
 
-- [ ] Cerrar pruebas de progreso semanal: nuevo lunes, zona horaria local, snapshot sin fecha y sesión iniciada hoy con cero series.
+- [x] Cerrar pruebas sintéticas de progreso semanal: cambio a lunes en `America/Mexico_City`, snapshot sin fecha archivado y sesión local de hoy restaurada con cero series; la validación en PWA instalada continúa pendiente.
 - [ ] Verificar migración y restauración desde IndexedDB real v1/v2 en navegador/PWA instalada; Playwright cubre v3→v4 y los fixtures sintéticos v1/v2.
 - [ ] Probar exportar/importar JSON v3; archivo inválido no debe mutar datos.
 - [ ] Verificar que interfaz y mensajes expliquen que el respaldo es manual y local.
