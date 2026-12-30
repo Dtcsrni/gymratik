@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.5] - 2026-12-30
+
+### Fixed
+
+- El bloque de respaldo explica que la copia es manual y no se sincroniza; los
+  detalles de almacenamiento y formato quedan disponibles al desplegarlos.
+
 ## [0.26.4] - 2026-12-30
 
 ### Fixed

@@ -1173,11 +1173,15 @@ console.log(JSON.stringify({ok:true,weekSessions:week.length,recommendations:['d
 
     def test_homepage_discloses_local_data_location_and_formats(self):
         self.assertIn('id="localDataBackupNotice"', self.html)
+        self.assertIn('<strong>El respaldo es manual</strong>', self.html)
+        self.assertIn('No se crea ni se sincroniza automáticamente.', self.html)
+        self.assertIn('<details id="backupStorageDetails" class="backup-storage-details">', self.html)
+        self.assertIn('<summary>Ver qué se guarda y cómo funciona</summary>', self.html)
         self.assertIn('este origen y perfil del navegador', self.html)
         self.assertIn('IndexedDB «entrenamiento-progress» v5', self.html)
         self.assertIn('La caché solo contiene recursos de la app', self.html)
-        self.assertIn('localStorage no se usa para guardar el progreso nuevo', self.html)
-        self.assertIn('también puedes importar respaldos compatibles de esquema 3', self.html)
+        self.assertIn('localStorage no guarda el progreso nuevo', self.html)
+        self.assertIn('puedes importar respaldos compatibles de esquema 3', self.html)
         self.assertIn('Importar requiere confirmación y reemplaza los datos locales actuales.', self.html)
         self.assertIn('al cambiar el día, su avance permanece en el historial como no reanudable', self.html)
         self.assertIn('JSON «gymratik-backup», esquema 4', self.html)

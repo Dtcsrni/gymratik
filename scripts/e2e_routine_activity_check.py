@@ -3880,9 +3880,17 @@ def validate_first_run_home(browser) -> dict:
           const exportButton = document.querySelector('#exportDataButton');
           const importButton = document.querySelector('#importDataButton');
           const status = document.querySelector('#dataBackupStatus');
+          const notice = document.querySelector('#localDataBackupNotice');
+          const manualCallout = notice?.querySelector('.backup-guidance-callout');
+          const details = document.querySelector('#backupStorageDetails');
           return {
             profileOpen: document.querySelector('#profileEditor').open,
             legend: fieldset?.querySelector('legend')?.textContent.trim() || '',
+            manualTitle: notice?.querySelector('.backup-guidance-copy strong')?.textContent.trim() || '',
+            manualCopy: notice?.querySelector('.backup-guidance-copy p')?.textContent.trim() || '',
+            manualCalloutVisible: Boolean(manualCallout?.getBoundingClientRect().width && getComputedStyle(manualCallout).visibility !== 'hidden'),
+            detailsInitiallyClosed: details?.open === false,
+            detailsSummary: details?.querySelector('summary')?.textContent.trim() || '',
             exportVisible: Boolean(exportButton?.getBoundingClientRect().width && getComputedStyle(exportButton).visibility !== 'hidden'),
             importVisible: Boolean(importButton?.getBoundingClientRect().width && getComputedStyle(importButton).visibility !== 'hidden'),
             statusAccessible: status?.getAttribute('role') === 'status' && status?.getAttribute('aria-live') === 'polite',
@@ -3890,6 +3898,11 @@ def validate_first_run_home(browser) -> dict:
           };
         }"""
     )
+    page.locator('#backupStorageDetails > summary').click()
+    page.wait_for_function("document.querySelector('#backupStorageDetails')?.open === true", timeout=2_000)
+    backup_settings["detailsExpandWorks"] = "IndexedDB «entrenamiento-progress» v5" in page.locator("#backupStorageDetails").inner_text()
+    page.locator('#backupStorageDetails > summary').click()
+    page.wait_for_function("document.querySelector('#backupStorageDetails')?.open === false", timeout=2_000)
     with page.expect_download(timeout=10_000) as download_info:
         page.locator('#exportDataButton').click()
     download = download_info.value
@@ -3958,7 +3971,7 @@ def validate_first_run_home(browser) -> dict:
     context.close()
     if settings["profileOpen"] or settings["profileHeading"] != "Mi perfil y ajustes" or settings["heading"] != "Ajustes de la app" or not settings["displayModeVisible"] or not settings["networkPreferenceVisible"]:
         raise AssertionError(f"Los ajustes no están disponibles sin abrir el perfil opcional: {settings}")
-    if backup_settings["profileOpen"] or backup_settings["legend"] != "Datos locales y respaldo" or not backup_settings["exportVisible"] or not backup_settings["importVisible"] or not backup_settings["statusAccessible"]:
+    if backup_settings["profileOpen"] or backup_settings["legend"] != "Datos locales y respaldo" or backup_settings["manualTitle"] != "El respaldo es manual" or "no se crea ni se sincroniza automáticamente" not in backup_settings["manualCopy"].lower() or not backup_settings["manualCalloutVisible"] or not backup_settings["detailsInitiallyClosed"] or backup_settings["detailsSummary"] != "Ver qué se guarda y cómo funciona" or not backup_settings["detailsExpandWorks"] or not backup_settings["exportVisible"] or not backup_settings["importVisible"] or not backup_settings["statusAccessible"]:
         raise AssertionError(f"El respaldo local no está disponible con feedback accesible fuera del perfil: {backup_settings}")
     if not download.suggested_filename.startswith("gymratik-respaldo-") or not backup_actions["exportedFile"] or backup_actions["statusState"] != "blocked" or "Instala Gymratik" not in backup_actions["statusText"]:
         raise AssertionError(f"El flujo de respaldo no entregó el archivo o el estado contextual esperado: {backup_actions}")
