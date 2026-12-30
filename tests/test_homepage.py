@@ -716,6 +716,14 @@ console.log(JSON.stringify({ ok: true }));
         self.assertIn('const dashboard = await window.TrainingProgressStore.getDashboard();', self.html)
         self.assertIn('const history = await window.TrainingProgressStore.getHistory(100);', self.html)
 
+    def test_homepage_weekly_pill_animations_are_finite(self):
+        self.assertIn('animation:weekTrainingMuscleGlow 2.8s ease-in-out 2', self.html)
+        self.assertIn('animation:weekTrainingMusclePulse 2.8s ease-in-out 2', self.html)
+        self.assertIn('animation:weekTrainingActiveDot 1.35s ease-in-out 2', self.html)
+        self.assertNotIn('animation:weekTrainingMuscleGlow 2.8s ease-in-out infinite', self.html)
+        self.assertNotIn('animation:weekTrainingMusclePulse 2.8s ease-in-out infinite', self.html)
+        self.assertNotIn('animation:weekTrainingActiveDot 1.35s ease-in-out infinite', self.html)
+
     def test_homepage_weekly_recommendation_uses_rolling_muscle_volume_without_changing_weekly_pills(self):
         marker = "function localWeekBounds"
         self.assertIn(marker, self.html, "La rotación debe tener una regla de semana local que se pueda probar")

@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-30
+
+### Fixed
+
+- Las animaciones de las tarjetas de semana en portada terminan tras dos ciclos;
+  el estado permanece visible sin mantener movimiento continuo.
+
 ## [0.30.0] - 2026-12-30
 
 ### Added
