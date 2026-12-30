@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from validate_canonical_routines import validate_path  # noqa: E402
 from build_fitness_quotes_js import BODYBUILDER_QUOTES, EDITORIAL_QUOTES, compact_payload  # noqa: E402
 from build_day4_canonical import EXERCISES as DAY4_EXERCISES, build_card as build_day4_card  # noqa: E402
-from apply_hypertrophy_4day_contract import apply_interaction_redesign, cards_of, close_div_offset, normalize_exercise_section_layout, REST_INTERVALS  # noqa: E402
+from apply_hypertrophy_4day_contract import allow_browser_zoom, apply_interaction_redesign, cards_of, close_div_offset, normalize_exercise_section_layout, REST_INTERVALS  # noqa: E402
 import validate_repository  # noqa: E402
 from standardize_muscle_visuals import (  # noqa: E402
     close_unterminated_segmented_progress_style,
@@ -45,6 +45,13 @@ CANONICAL = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
 
 
 class CanonicalRoutineValidationTests(unittest.TestCase):
+    def test_routine_generator_preserves_browser_zoom_and_is_idempotent(self) -> None:
+        viewport = '<meta content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" name="viewport"/>'
+        expected = '<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>'
+        normalized = allow_browser_zoom(viewport)
+        self.assertEqual(normalized, expected)
+        self.assertEqual(allow_browser_zoom(normalized), expected)
+
     def test_canonical_headers_match_their_day(self) -> None:
         expected_titles = (
             "DÍA 1 · ESPALDA, BÍCEPS Y DELTOIDES POSTERIORES",
@@ -1982,7 +1989,10 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn(".exerciseTracker> :not(.exerciseSetButtons)", source)
                 self.assertIn(".exerciseSetButtons>:not(.machinePendingToggle)", source)
                 self.assertIn("pointer-events:none!important", source)
-                self.assertIn("maximum-scale=1, user-scalable=no", source)
+                self.assertIn('name="viewport"', source)
+                self.assertIn("viewport-fit=cover", source)
+                self.assertNotIn("maximum-scale", source)
+                self.assertNotIn("user-scalable", source)
                 self.assertIn("__warmupPerformance", source)
                 self.assertIn("__warmupDraft", source)
                 self.assertNotIn("item.warmupLoadExact", source)

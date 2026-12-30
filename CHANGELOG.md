@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-30
+
+### Added
+
+- La portada, el historial y las rutinas permiten el zoom nativo del navegador
+  para ampliar el contenido; el generador de rutinas conserva el mismo contrato.
+
 ## [0.28.0] - 2026-12-30
 
 ### Added

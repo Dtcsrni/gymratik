@@ -44,6 +44,19 @@ REST_INTERVALS = {
     4: ("2.5–3.5 min", "2.5–3.5 min", "1.75–2.25 min", "1.25–1.75 min", "1.25–1.75 min", "1.25–1.75 min", "1.25–1.75 min"),
 }
 
+
+def allow_browser_zoom(source: str) -> str:
+    """Remove viewport directives that disable user-controlled page zoom."""
+    return re.sub(
+        r'(<meta\b(?=[^>]*\bname=["\']viewport["\'])[^>]*\bcontent=["\'])([^"\']*)(["\'][^>]*>)',
+        lambda match: match.group(1)
+        + re.sub(r',?\s*(?:maximum-scale|user-scalable)=[^,]+', '', match.group(2))
+        + match.group(3),
+        source,
+        count=1,
+        flags=re.I,
+    )
+
 # (routine receiving card, source routine, exact source title)
 ADDITIONS = {
     1: [(3, "PRESS DE PECHO SENTADO EN MÁQUINA")],
@@ -1086,7 +1099,7 @@ def apply_interaction_redesign(source: str) -> str:
             count=1,
             flags=re.I | re.S,
         )
-    source = re.sub(r'(<meta\b(?=[^>]*\bname=["\']viewport["\'])[^>]*\bcontent=["\'])([^"\']*)(["\'][^>]*>)', lambda m: m.group(1) + re.sub(r',?\s*(?:maximum-scale|user-scalable)=[^,]+', '', m.group(2)) + ', maximum-scale=1, user-scalable=no' + m.group(3), source, count=1, flags=re.I)
+    source = allow_browser_zoom(source)
     interaction_style = re.search(
         r'<style\s+data-enhancement="exercise-focus-occupied-quote-v12">.*?</style>',
         INTERACTION_REDESIGN,

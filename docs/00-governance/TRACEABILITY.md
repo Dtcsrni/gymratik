@@ -80,6 +80,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-003 | RISK-004, RISK-011 | ADR-030, SDD-004 | TST-PWA-040 | Verificado con contraste automatizado y Chromium local; OLED físico pendiente |
 | NFR-USA-004 | RISK-004 | SDD-001 | TST-TRN-028 | Verificado: fallback y contador dinámico coinciden en cuatro días; 90 pruebas canónicas y Chromium local aprobados |
 | NFR-USA-005 | RISK-004 | ADR-030 | TST-PWA-041 | Verificado en cuatro rutinas a 390×844; destino de calentamiento y movimiento reducido comprobados |
+| NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042 | Zoom nativo permitido por metadatos y generador; gesto físico pendiente |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |

@@ -1,6 +1,7 @@
 import unittest
 import subprocess
 import json
+import re
 from pathlib import Path
 
 
@@ -31,6 +32,13 @@ class RecordsScreenContractTests(unittest.TestCase):
         self.assertIn('href="./#progress"', nav)
         self.assertIn('href="./#profile"', nav)
         self.assertIn('href="./app-navigation.css"', self.page)
+
+    def test_records_allow_browser_zoom_for_accessibility(self):
+        viewport = re.search(r'<meta name="viewport" content="([^"]+)"', self.page)
+        self.assertIsNotNone(viewport)
+        self.assertIn("width=device-width", viewport.group(1))
+        self.assertNotIn("maximum-scale", viewport.group(1))
+        self.assertNotIn("user-scalable", viewport.group(1))
 
     def test_hidden_page_pauses_css_animations(self):
         self.assertIn(':root[data-page-hidden="true"] *', (ROOT / "display-mode.css").read_text(encoding="utf-8"))

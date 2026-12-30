@@ -191,6 +191,8 @@ La rutina canónica no cambia automáticamente según el objetivo del perfil, el
   - Aceptación: los cuatro días muestran denominadores 23, 23, 22 y 22 antes y después de inicializar JavaScript; el valor dinámico se deriva de las claves planificadas por ejercicio y se etiqueta como «series efectivas».
 - **NFR-USA-005 · P1:** cada rutina ofrecerá en su primera pantalla un acceso visible al primer paso guiado, el calentamiento, con área táctil de al menos 48 px.
   - Aceptación: en 390×844 el acceso aparece antes de desplazarse, usa la etiqueta «Empezar por el calentamiento», lleva al control de seguimiento de calentamiento y desactiva su animación en movimiento reducido y Lite.
+- **NFR-USA-006 · P0:** la portada, el historial y las cuatro rutinas permitirán ampliar el contenido mediante el zoom nativo del navegador.
+  - Aceptación: sus metadatos viewport no declaran `maximum-scale` ni `user-scalable`; el ancho adaptable y `viewport-fit=cover` se conservan donde corresponda, y el generador de rutinas no vuelve a imponer una restricción de zoom.
 - **NFR-MAI-002 · P0:** los cambios de arquitectura significativa de la PWA tendrán un ADR actualizado.
 - **NFR-COM-001 · P0:** los cambios incompatibles del esquema de respaldo o almacenamiento tendrán versión explícita y una migración probada.
 

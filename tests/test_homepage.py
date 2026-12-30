@@ -36,6 +36,13 @@ class HomepageContractTests(unittest.TestCase):
         self.assertNotIn("Gymratic", self.html)
         self.assertNotIn("<title>Entrenamiento", self.html)
 
+    def test_homepage_allows_browser_zoom_for_accessibility(self):
+        viewport = re.search(r'<meta name="viewport" content="([^"]+)"', self.html)
+        self.assertIsNotNone(viewport)
+        self.assertIn("width=device-width", viewport.group(1))
+        self.assertNotIn("maximum-scale", viewport.group(1))
+        self.assertNotIn("user-scalable", viewport.group(1))
+
     def test_homepage_exposes_all_canonical_routines(self):
         routine_paths = (
             "Rutina_Dia_1_Espalda_Biceps_V1.html",
