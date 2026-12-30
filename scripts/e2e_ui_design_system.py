@@ -202,6 +202,17 @@ def main() -> int:
                         install_dismiss = page.locator("#gymratikInstallInvite .gymratik-install-dismiss")
                         if install_dismiss.is_visible():
                             install_dismiss.click()
+                        # Este E2E inspecciona una vista ya iniciada; el servidor
+                        # aislado no completa el ciclo real de instalación del SW.
+                        page.evaluate(
+                            "() => {document.documentElement.classList.remove('gymratik-loading');"
+                            "document.querySelector('#appSplash')?.setAttribute('aria-hidden','true')}"
+                        )
+                        page.wait_for_function(
+                            "() => {const splash=document.querySelector('#appSplash');"
+                            "return !splash || getComputedStyle(splash).visibility === 'hidden'}",
+                            timeout=5_000,
+                        )
                         page.wait_for_function(
                             "(() => {const node=document.querySelector('#recommendationQuality');return Boolean(node && node.dataset.quality && node.dataset.quality !== 'loading')})()"
                         )
@@ -223,10 +234,7 @@ def main() -> int:
                         if not recommendation_quality["announced"]:
                             raise AssertionError(f"El indicador de recomendación no queda dentro del estado accesible: {recommendation_quality}")
                         disclosure = page.locator(".recommendation-method")
-                        # El flujo no instalado conserva overlays de inicio; abrir el
-                        # elemento nativo evita que ese estado de producto intercepte
-                        # el hit-test de esta comprobación de renderizado móvil.
-                        disclosure.evaluate("node => { node.open = true; }")
+                        disclosure.locator("summary").click()
                         recommendation_method = page.evaluate(
                             "() => {const node=document.querySelector('.recommendation-method');"
                             "const rect=node.getBoundingClientRect();"

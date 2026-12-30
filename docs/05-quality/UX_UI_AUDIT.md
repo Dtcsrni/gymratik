@@ -39,7 +39,7 @@ actual.
 | UX-017 | El panel de progreso de cada rutina reemplazaba el total canónico por el número fijo 28 después de cargar JavaScript; el Día 1 mostraba 0/23 en el resumen y 0/28 en el panel gamificado. | El denominador ahora se deriva de las series planificadas por rutina y se etiqueta «series efectivas». El calentamiento permanece como hito independiente. `test_gamification_series_counter_matches_each_routine_plan` y `scripts/e2e_routine_activity_check.py --gamification-only` cubren los cuatro días. |
 | UX-018 | El primer paso de la sesión quedaba varios bloques debajo de una cabecera visual extensa, sin un acceso directo que explicara cómo comenzar. | Cada cabecera muestra «Empezar por el calentamiento» con un indicador de paso y lleva al control real de seguimiento. La llegada animada es breve y se apaga con movimiento reducido o Lite. `test_each_routine_exposes_a_guided_start_link_to_warmup` y `scripts/e2e_routine_activity_check.py --guided-start-only` lo verifican en los cuatro días. |
 | UX-022 | La explicación plegable de almacenamiento en Ajustes aún nombraba IndexedDB v5 después de migrar el producto a v6, lo que contradecía el esquema real y podía confundir la recuperación de datos. | El texto visible indica el esquema vigente; una prueba lo compara directamente con `DB_VERSION` para mantener sincronizados la interfaz y la base local. |
-| UX-023 | La portada justificaba la rutina sugerida, pero no explicaba qué significaba el conteo de músculos secundarios ni que la señal de 48 h era solo una cautela; podía parecer una valoración personalizada de recuperación. | El enlace plegable «Cómo se decide» describe ventana, pesos y desempate y aclara los límites. Es accesible por teclado y no cambia la recomendación ni oculta la opción de descansar. `test_recommendation_explains_its_estimates_and_non_clinical_limits` valida el contenido. |
+| UX-023 | La portada justificaba la rutina sugerida, pero no explicaba qué significaba el conteo de músculos secundarios ni que la señal de 48 h era solo una cautela; podía parecer una valoración personalizada de recuperación. | El enlace plegable «Cómo se decide» describe ventana, pesos y desempate y aclara los límites. Es accesible por teclado y no cambia la recomendación ni oculta la opción de descansar. `test_recommendation_explains_its_estimates_and_non_clinical_limits` valida el contenido y `scripts/e2e_ui_design_system.py` abre el disclosure con un clic real y comprueba texto/overflow a 320 px. |
 
 ## Validación disponible
 
@@ -83,19 +83,19 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.26.6 incluye 223 URL y suma 49 291 911 bytes, bajo el
+- El manifiesto 0.27.0 incluye 223 URL y suma 49 295 562 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium móvil sintético validó la versión 0.26.6 con
-  `python scripts/e2e_routine_activity_check.py --functional-only`: cuatro
-  días, 28 ejercicios y 90 series prescritas, con avance, persistencia, cierre
-  y celebración. También pasaron las verificaciones de interacción y precache
-  offline de esta versión. No se conectó un Realme GT 6 ni se midió energía
-  física.
+- Chromium móvil sintético validó la versión 0.27.0 con
+  `python scripts/e2e_routine_activity_check.py --offline-only`: las cuatro
+  rutinas y rutas profundas estuvieron disponibles desde el precache sin
+  solicitudes requeridas fallidas. El recorrido funcional de cuatro días,
+  28 ejercicios y 90 series se ejecutó previamente en 0.26.6; aún no se
+  repitió tras 0.27.0. No se conectó un Realme GT 6 ni se midió energía física.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el
