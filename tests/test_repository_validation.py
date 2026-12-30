@@ -8,6 +8,16 @@ from scripts.validate_repository import android_baseline_errors, validate_requir
 
 
 class RequirementTraceabilityTests(unittest.TestCase):
+    def test_android_baseline_text_hash_ignores_windows_checkout_line_endings(self):
+        with TemporaryDirectory() as directory:
+            lf_path = Path(directory) / "source-lf.js"
+            crlf_path = Path(directory) / "source-crlf.js"
+            lf_path.write_bytes(b"const ready = true;\nconsole.log(ready);\n")
+            crlf_path.write_bytes(b"const ready = true;\r\nconsole.log(ready);\r\n")
+
+            expected = validate_repository.canonical_text_sha256(lf_path)
+            self.assertEqual(validate_repository.canonical_text_sha256(crlf_path), expected)
+
     def test_android_baseline_rejects_changed_pwa_source(self):
         baseline = {
             "schemaVersion": 1,

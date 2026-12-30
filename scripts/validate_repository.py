@@ -214,13 +214,19 @@ def android_baseline_errors(
     return errors
 
 
+def canonical_text_sha256(path: Path) -> str:
+    """Hash text content with LF endings so Git checkout settings do not affect the baseline."""
+    content = path.read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(content).hexdigest()
+
+
 def validate_android_preflight(errors: list[str]) -> str | None:
     """Report root/commit/artifact counts and block unreviewed PWA-source drift."""
     try:
         baseline = json.loads(ANDROID_BASELINE.read_text(encoding="utf-8"))
         version_data = json.loads((ROOT / "app-version.json").read_text(encoding="utf-8"))
         hashes = {
-            relative: hashlib.sha256((ROOT / relative).read_bytes()).hexdigest()
+            relative: canonical_text_sha256(ROOT / relative)
             for relative in baseline.get("sourceSha256", {})
             if isinstance(relative, str)
         }
