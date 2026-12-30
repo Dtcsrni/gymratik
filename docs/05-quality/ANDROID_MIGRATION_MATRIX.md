@@ -1,15 +1,17 @@
 # Matriz de migración PWA → Android
 
 El baseline inicial del port se congeló con Gymratik PWA **0.10.1**. La
-referencia vigente para paridad Android es Gymratik PWA **0.18.0**, commit
-`a3dcf6c106932cce6aba0671e32b321887bb727e`, con huellas SHA-256 de producto en
+referencia vigente para paridad Android es Gymratik PWA **0.19.0**, commit
+`8a3525a4e62d0e8c3242a79c859cb645ab8b3b9d`, con huellas SHA-256 de producto en
 [`android-pwa-baseline.json`](android-pwa-baseline.json). Esta aceptación
 conserva OLED en Full, Lite apagado por defecto, IndexedDB v5 y el inventario
 offline optimizado; además incorpora jerarquía visual compartida para portada,
-rutinas e historial, estados de progreso más legibles, mejor compactación móvil,
-feedback de carga, vacío y error e indicadores accesibles. También conserva la
-recuperación limpia de la cola de escrituras, invalidaciones de IndexedDB entre
-pestañas sin payload personal y las consultas acotadas de historial/restauración.
+rutinas e historial, tokens de color/estado/foco con contraste automatizado,
+superficies OLED consistentes y comprobación del modo Lite en seis vistas;
+mantiene estados semánticos, indicadores de progreso y navegación accesible.
+También conserva la recuperación limpia de la cola de escrituras, invalidaciones
+de IndexedDB entre pestañas sin payload personal y las consultas acotadas de
+historial/restauración.
 El E2E Playwright actualiza desde IndexedDB v4→v5, verifica el índice y el
 backfill, conserva datos anteriores y restaura tras recarga. Los cambios
 posteriores requieren revisión explícita; la referencia no se actualiza

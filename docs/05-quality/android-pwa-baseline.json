@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "referenceCommit": "a3dcf6c106932cce6aba0671e32b321887bb727e",
-  "pwaVersion": "0.18.0",
+  "referenceCommit": "8a3525a4e62d0e8c3242a79c859cb645ab8b3b9d",
+  "pwaVersion": "0.19.0",
   "sourceSha256": {
-    "app-version.json": "1d6b7319561e80993eb5d00583195c9bcdc19f9595306c277692edefa91beae7",
+    "app-version.json": "5987adbf2d3c31341e7de335e3087b9a9a47a982c48aa1ebaf6a06064bdef05d",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "8176ad47b3b6a987fd60f8f53368f871e7d070e743c6b0ce81bd41ffbcf16103",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "5782abe37ad93722c1b1d1ba9d4c74e3182bf99f1ec155321d3ac7038ee2e86b",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "659e70a6ebbbfe9054fbb4d766aa53350a251d88952864535af2a74da8572e74",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "4310c9c8ec157668f692cc35b516e481f4dec2aaaed3c3930567bc29a5d9f36d",
-    "index.html": "b8570a03c736fdf270897352dfe59c614eb1c456a4362088d290d4caf31f11b7",
+    "index.html": "baf59523d3443466c43b8e59f98d462366de444388da3e49452f2a92f5af5bdc",
     "progress-store.js": "7e436c4b89e63ced0bbfa5886afddcf69a1c51161e59abf5def8c3f917d245b2",
-    "records.css": "91fb80bf4829a078122595746fe514bb0d3c6d751a163b0eae5c287c0a7f9da6",
+    "records.css": "776ca5b94c943afa3b232bd8bf4ca08ffa6d6acb9be766bd784f30258f94a47d",
     "records.html": "0cee32c5dccb2b7a40f1ae5001a4299b04363b17a0682f3a3ffa45caa39aed30",
     "records.js": "29bc9e2758706baea9fe9ba44f2027dae60132d502398f8c3318f5623e81d2ad",
-    "release-manifest.json": "201cc6c913b5459ef2aef102565e08bd642e8855ea81ffdbd6b21a43ca430ee5",
-    "sw.js": "d89418a07797a6a863b5fc3df7d997aa6abcee22451f827f5de3313a57a164af",
-    "ui-system.css": "d7d304cf4d49abd7a6533f3a9a6827af772eb3beeca925ac91af418bc7ec1cb7"
+    "release-manifest.json": "2f6af38087dc1ae9c3dadaf1e0294e60ee95186399cbb66724cfe175f26b039b",
+    "sw.js": "21aa99b34c587f9c2da04d3a9264017164f78764288ec45dc12dc07f219fe881",
+    "ui-system.css": "62041ebf0558a9dfd5d314ba8c4f7303e6ce93c2f02129b8466fd75470341a76"
   },
   "excludedLocalArtifacts": [
     "tmp/**",
