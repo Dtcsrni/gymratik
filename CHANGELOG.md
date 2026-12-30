@@ -4,6 +4,15 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-30
+
+### Added
+
+- Confirmación propia para reemplazar respaldos o reiniciar registros, con
+  alcance claro, foco accesible, cancelación por Escape y movimiento reducido.
+- El control «Importar respaldo» ahora es un botón de teclado y tacto; el flujo
+  conserva foco al cancelar o terminar.
+
 ## [0.25.0] - 2026-12-30
 
 ### Added

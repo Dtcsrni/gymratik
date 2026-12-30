@@ -3687,13 +3687,13 @@ def validate_first_run_home(browser) -> dict:
         """() => {
           const fieldset = document.querySelector('.backup-settings');
           const exportButton = document.querySelector('#exportDataButton');
-          const importLabel = document.querySelector('label[for="importDataInput"]');
+          const importButton = document.querySelector('#importDataButton');
           const status = document.querySelector('#dataBackupStatus');
           return {
             profileOpen: document.querySelector('#profileEditor').open,
             legend: fieldset?.querySelector('legend')?.textContent.trim() || '',
             exportVisible: Boolean(exportButton?.getBoundingClientRect().width && getComputedStyle(exportButton).visibility !== 'hidden'),
-            importVisible: Boolean(importLabel?.getBoundingClientRect().width && getComputedStyle(importLabel).visibility !== 'hidden'),
+            importVisible: Boolean(importButton?.getBoundingClientRect().width && getComputedStyle(importButton).visibility !== 'hidden'),
             statusAccessible: status?.getAttribute('role') === 'status' && status?.getAttribute('aria-live') === 'polite',
             statusText: status?.textContent.trim() || ''
           };
@@ -3706,14 +3706,57 @@ def validate_first_run_home(browser) -> dict:
     backup_json = page.evaluate("async () => JSON.stringify(await window.TrainingProgressStore.exportData())")
     page.locator('#importDataInput').set_input_files({"name": "respaldo-invalido.json", "mimeType": "application/json", "buffer": b"{"})
     page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'error'", timeout=5_000)
-    page.once('dialog', lambda dialog: dialog.dismiss())
     page.locator('#importDataInput').set_input_files({"name": "respaldo-prueba.json", "mimeType": "application/json", "buffer": backup_json.encode("utf-8")})
+    page.locator('#dataActionDialog').wait_for(state="visible", timeout=5_000)
+    dialog_copy = page.evaluate(
+        """() => ({
+          title: document.querySelector('#dataActionTitle').textContent.trim(),
+          message: document.querySelector('#dataActionMessage').textContent.trim(),
+          confirmLabel: document.querySelector('#dataActionConfirm').textContent.trim(),
+          focusedCancel: document.activeElement?.id === 'dataActionCancel'
+        })"""
+    )
+    page.keyboard.press("Tab")
+    dialog_copy["tabMovesToConfirm"] = page.evaluate("document.activeElement?.id === 'dataActionConfirm'")
+    page.keyboard.press("Tab")
+    dialog_copy["activeAfterSecondTab"] = page.evaluate("document.activeElement?.id || document.activeElement?.tagName || ''")
+    dialog_copy["tabCyclesInsideDialog"] = dialog_copy["activeAfterSecondTab"] == "dataActionCancel"
+    page.keyboard.press("Shift+Tab")
+    dialog_copy["reverseTabCyclesInsideDialog"] = page.evaluate("document.activeElement?.id === 'dataActionConfirm'")
+    page.locator('#dataActionCancel').click()
     page.wait_for_function("document.querySelector('#dataBackupStatus')?.textContent.includes('Importación cancelada')", timeout=5_000)
-    page.once('dialog', lambda dialog: dialog.accept())
+    cancel_focus_restored = page.evaluate("document.activeElement?.id === 'importDataButton'")
     page.locator('#importDataInput').set_input_files({"name": "respaldo-prueba.json", "mimeType": "application/json", "buffer": backup_json.encode("utf-8")})
+    page.locator('#dataActionDialog').wait_for(state="visible", timeout=5_000)
+    page.keyboard.press("Escape")
+    page.wait_for_function("document.querySelector('#dataBackupStatus')?.textContent.includes('Importación cancelada') && !document.querySelector('#dataActionDialog').open", timeout=5_000)
+    escape_focus_restored = page.evaluate("document.activeElement?.id === 'importDataButton'")
+    page.locator('#importDataInput').set_input_files({"name": "respaldo-prueba.json", "mimeType": "application/json", "buffer": backup_json.encode("utf-8")})
+    page.locator('#dataActionDialog').wait_for(state="visible", timeout=5_000)
+    page.locator('#dataActionConfirm').click()
     page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'success' && document.querySelector('#dataBackupStatus')?.textContent.includes('importado correctamente')", timeout=10_000)
     page.evaluate("sessionStorage.removeItem('gymratik-install-confirmed-v1'); document.querySelector('#exportDataButton').click()")
     page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'blocked'", timeout=5_000)
+    page.evaluate("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
+    reset_button = page.locator('#resetAllButton')
+    reset_button.scroll_into_view_if_needed()
+    reset_button.click()
+    page.locator('#dataActionDialog').wait_for(state="visible", timeout=5_000)
+    reset_dialog_copy = page.evaluate(
+        """() => ({
+          title: document.querySelector('#dataActionTitle').textContent.trim(),
+          message: document.querySelector('#dataActionMessage').textContent.trim(),
+          confirmLabel: document.querySelector('#dataActionConfirm').textContent.trim()
+        })"""
+    )
+    page.locator('#dataActionCancel').click()
+    page.wait_for_function("document.querySelector('#resetNote')?.textContent.includes('No se borró')", timeout=5_000)
+    reset_cancel_focus_restored = page.evaluate("document.activeElement?.id === 'resetAllButton'")
+    reset_button.click()
+    page.locator('#dataActionDialog').wait_for(state="visible", timeout=5_000)
+    page.locator('#dataActionConfirm').click()
+    page.wait_for_function("document.querySelector('#resetNote')?.textContent.includes('Registros reiniciados') && !document.querySelector('#resetAllButton').disabled", timeout=10_000)
+    reset_confirm_focus_restored = page.evaluate("document.activeElement?.id === 'resetAllButton'")
     backup_actions = page.evaluate(
         """() => ({
           exportedFile: document.querySelector('#exportDataButton').disabled === false,
@@ -3728,9 +3771,13 @@ def validate_first_run_home(browser) -> dict:
         raise AssertionError(f"El respaldo local no está disponible con feedback accesible fuera del perfil: {backup_settings}")
     if not download.suggested_filename.startswith("gymratik-respaldo-") or not backup_actions["exportedFile"] or backup_actions["statusState"] != "blocked" or "Instala Gymratik" not in backup_actions["statusText"]:
         raise AssertionError(f"El flujo de respaldo no entregó el archivo o el estado contextual esperado: {backup_actions}")
+    if dialog_copy["title"] != "Reemplazar datos locales" or "reemplazará el perfil" not in dialog_copy["message"] or dialog_copy["confirmLabel"] != "Importar y reemplazar" or not dialog_copy["focusedCancel"] or not dialog_copy["tabMovesToConfirm"] or not dialog_copy["tabCyclesInsideDialog"] or not dialog_copy["reverseTabCyclesInsideDialog"] or not cancel_focus_restored or not escape_focus_restored:
+        raise AssertionError(f"La confirmación de importación no explica el reemplazo o no administra el foco: {dialog_copy}, cancelFocus={cancel_focus_restored}, escapeFocus={escape_focus_restored}")
+    if reset_dialog_copy["title"] != "Reiniciar registros locales" or "Se borrarán sesiones, series, actividad y snapshots" not in reset_dialog_copy["message"] or reset_dialog_copy["confirmLabel"] != "Reiniciar registros" or not reset_cancel_focus_restored or not reset_confirm_focus_restored:
+        raise AssertionError(f"La confirmación de reinicio no explica el alcance o no restaura el foco: {reset_dialog_copy}, cancelFocus={reset_cancel_focus_restored}, confirmFocus={reset_confirm_focus_restored}")
     state["settings"] = settings
     state["backupSettings"] = backup_settings
-    state["backupActions"] = {"filename": download.suggested_filename, "validatedStates": ["success", "error", "cancelled", "blocked"]}
+    state["backupActions"] = {"filename": download.suggested_filename, "validatedStates": ["success", "error", "cancelled", "blocked"], "confirmationDialog": dialog_copy, "cancelFocusRestored": cancel_focus_restored, "escapeFocusRestored": escape_focus_restored, "resetDialog": reset_dialog_copy, "resetCancelFocusRestored": reset_cancel_focus_restored, "resetConfirmFocusRestored": reset_confirm_focus_restored}
     return state
 
 

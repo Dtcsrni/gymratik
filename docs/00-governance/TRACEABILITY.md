@@ -62,7 +62,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-TRN-025 | RISK-004 | SDD-001 | TST-TRN-025 | Verified (4-day synthetic E2E; physical device pending) |
 | FUN-TRN-026 | RISK-004 | SDD-001 | TST-TRN-026 | Implemented; 4-day synthetic browser E2E passed; physical device check pending |
 | FUN-TRN-027 | RISK-004 | SDD-001 | TST-TRN-027 | Implemented; 28 exercise labels verified in 4-day synthetic E2E; physical device check pending |
-| NFR-PRF-001 | RISK-004, RISK-011 | SDD-004 | TST-PERF-001, [auditoría de batería y energía](../05-quality/ENERGY_OPTIMIZATION_AUDIT.md), [auditoría 2026-12-04](../05-quality/evidence/performance-audit-2026-12-04.md) | Parcial; manifiesto 0.25.0 de 49 269 286 bytes y E2E offline/funcional local aprobados; medición física pendiente |
+| NFR-PRF-001 | RISK-004, RISK-011 | SDD-004 | TST-PERF-001, [auditoría de batería y energía](../05-quality/ENERGY_OPTIMIZATION_AUDIT.md), [auditoría 2026-12-04](../05-quality/evidence/performance-audit-2026-12-04.md) | Parcial; manifiesto 0.26.0 de 49 282 422 bytes y E2E offline/funcional local aprobados; medición física pendiente |
 | NFR-PRF-002 | RISK-004, RISK-011 | SDD-004, ADR-029 | TST-PERF-002 | Verificado en Edge con fixtures y seis pares alternados: mediana de `getHistory(50)` 449.4 ms→3.3 ms (−99.27 %); GT 6 físico pendiente |
 | NFR-REL-001 | RISK-004, RISK-014 | ADR-013, ADR-015, ADR-028 | TST-PWA-012, TST-PRO-025 | Partial |
 | NFR-REL-002 | RISK-004 | ADR-015 | TST-PWA-013 | Partial |

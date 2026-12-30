@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006409771","imageBytes":"000000042999717","totalBytes":"000000049409488"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006422907","imageBytes":"000000042999717","totalBytes":"000000049422624"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -344,6 +344,21 @@
     .update-notice .button { min-height:34px; margin-top:8px; padding:6px 10px; font-size:.72rem; }
     .share-invite-dialog { width:min(480px,calc(100vw - 28px)); max-height:calc(100vh - 28px); max-height:calc(100dvh - 28px); margin:auto; overflow:auto; padding:22px; border:1px solid rgba(92,232,200,.46); border-radius:22px; color:var(--text); background:linear-gradient(145deg,rgba(15,43,55,.99),rgba(6,22,34,.99)); box-shadow:0 28px 80px rgba(0,0,0,.52); }
     .share-invite-dialog::backdrop { background:rgba(2,8,13,.72); backdrop-filter:blur(4px); }
+    .data-action-dialog { width:min(480px,calc(100vw - 28px)); max-height:calc(100vh - 28px); max-height:calc(100dvh - 28px); margin:auto; overflow:auto; padding:0; border:1px solid rgba(255,159,170,.48); border-radius:22px; color:var(--gk-color-text); background:var(--gk-surface-raised); box-shadow:0 24px 64px rgba(0,0,0,.5); }
+    .data-action-dialog::backdrop { background:rgba(0,0,0,.76); }
+    .data-action-dialog[open] { animation:dataActionEnter 180ms cubic-bezier(.2,.8,.2,1) both; }
+    .data-action-content { display:grid; gap:14px; padding:clamp(18px,5vw,24px); }
+    .data-action-heading { display:grid; grid-template-columns:38px minmax(0,1fr); align-items:start; gap:12px; }
+    .data-action-mark { display:grid; width:38px; height:38px; place-items:center; border:1px solid rgba(255,159,170,.44); border-radius:13px; color:var(--gk-color-danger); background:rgba(255,159,170,.1); font-size:1.12rem; font-weight:950; }
+    .data-action-dialog h2 { margin:1px 0 0; color:var(--gk-color-text); font-size:clamp(1.15rem,4vw,1.4rem); line-height:1.15; }
+    .data-action-message { margin:0; color:var(--gk-color-muted); font-size:.9rem; line-height:1.5; }
+    .data-action-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:9px; margin-top:2px; }
+    .data-action-actions .button { min-height:48px; }
+    .data-action-confirm { border-color:var(--gk-color-danger)!important; color:#21080c!important; background:var(--gk-color-danger)!important; }
+    .data-action-confirm:hover { filter:brightness(1.06); }
+    @keyframes dataActionEnter { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @media (prefers-reduced-motion:reduce) { .data-action-dialog[open] { animation:none; } }
+    @media (max-width:560px) { .data-action-actions { display:grid; grid-template-columns:1fr; } .data-action-actions .button { width:100%; } }
     .share-invite-form { display:grid; gap:12px; }
     .share-invite-form h2 { margin:0; color:var(--text); font-size:1.35rem; }
     .share-invite-form > p { margin:0; color:var(--muted); font-size:.84rem; line-height:1.45; }
@@ -551,7 +566,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.25.0, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.25.0">v0.25.0</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.26.0, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.26.0">v0.26.0</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -571,6 +586,13 @@
         <p id="shareInviteStatus" class="share-invite-status" role="status" aria-live="polite"></p>
         <div class="share-invite-actions"><button id="shareInviteCancel" class="button secondary" type="button">Cancelar</button><button id="copyInviteMessage" class="button secondary" type="button" disabled>Copiar mensaje</button><button id="sendShareInvite" class="button" type="submit" disabled>Compartir</button></div>
       </form>
+    </dialog>
+    <dialog id="dataActionDialog" class="data-action-dialog" aria-labelledby="dataActionTitle" aria-describedby="dataActionMessage">
+      <div class="data-action-content">
+        <div class="data-action-heading"><span class="data-action-mark" aria-hidden="true">!</span><h2 id="dataActionTitle">Confirmar cambio en datos</h2></div>
+        <p id="dataActionMessage" class="data-action-message"></p>
+        <div class="data-action-actions"><button id="dataActionCancel" class="button secondary" type="button">Volver</button><button id="dataActionConfirm" class="button data-action-confirm" type="button">Confirmar</button></div>
+      </div>
     </dialog>
     <main>
       <section class="hero" aria-labelledby="pageTitle">
@@ -653,7 +675,7 @@
             <p class="profile-status">Preferencias locales de pantalla y descargas, independientes de tus datos de entrenamiento.</p>
             <fieldset class="routine-days display-mode-settings"><legend>Ajustes de pantalla</legend><label class="reminder-enable" for="displayModeLiteToggle"><input id="displayModeLiteToggle" type="checkbox"><span>Activar modo Lite de bajo consumo</span></label><p class="profile-status">Desactivado por defecto. Reduce animaciones, medios animados, desenfoques y sombras. Los temporizadores y el registro siguen activos. Se guarda en este dispositivo, aparte del perfil y sus respaldos.</p><p id="displayModeStatus" class="profile-status" role="status" aria-live="polite">Modo completo activo; la paleta OLED oscura se aplica siempre.</p></fieldset>
             <fieldset class="routine-days"><legend>Red para actualizaciones</legend><label class="profile-field" for="networkPreference"><span>Descarga automática de versiones y recursos offline</span><select id="networkPreference"><option value="ask">Automática en Wi‑Fi; preguntar en otras redes</option><option value="always">Siempre, incluso datos móviles</option><option value="wifi">Solo Wi‑Fi</option></select></label><p id="networkPreferenceStatus" class="profile-status" role="status">Preferencia predeterminada: automática en Wi‑Fi; en datos móviles o red no identificada, se pedirá autorización.</p></fieldset>
-            <fieldset class="routine-days backup-settings"><legend>Datos locales y respaldo</legend><p class="profile-status" id="localDataBackupNotice">El perfil, las sesiones y el avance se guardan en IndexedDB «entrenamiento-progress» v5, en este origen y perfil del navegador. La caché solo contiene recursos de la app; localStorage no se usa para guardar el progreso nuevo. La exportación descarga JSON «gymratik-backup», esquema 4; también puedes importar respaldos compatibles de esquema 3. Guarda el archivo fuera del dispositivo para recuperarlo después. Importar requiere confirmación y reemplaza los datos locales actuales. Una sesión activa solo puede continuarse durante la misma fecha local; al cambiar el día, su avance permanece en el historial como no reanudable.</p><div class="data-actions"><button id="exportDataButton" class="button secondary" type="button">Descargar respaldo</button><label class="button secondary" for="importDataInput">Importar respaldo</label><input id="importDataInput" class="file-input" type="file" accept="application/json,.json"></div><p id="dataBackupStatus" class="profile-status data-backup-status" role="status" aria-live="polite" data-state="idle">Listo para exportar o importar un respaldo.</p></fieldset>
+            <fieldset class="routine-days backup-settings"><legend>Datos locales y respaldo</legend><p class="profile-status" id="localDataBackupNotice">El perfil, las sesiones y el avance se guardan en IndexedDB «entrenamiento-progress» v5, en este origen y perfil del navegador. La caché solo contiene recursos de la app; localStorage no se usa para guardar el progreso nuevo. La exportación descarga JSON «gymratik-backup», esquema 4; también puedes importar respaldos compatibles de esquema 3. Guarda el archivo fuera del dispositivo para recuperarlo después. Importar requiere confirmación y reemplaza los datos locales actuales. Una sesión activa solo puede continuarse durante la misma fecha local; al cambiar el día, su avance permanece en el historial como no reanudable.</p><div class="data-actions"><button id="exportDataButton" class="button secondary" type="button">Descargar respaldo</button><button id="importDataButton" class="button secondary" type="button">Importar respaldo</button><input id="importDataInput" class="file-input" type="file" accept="application/json,.json"></div><p id="dataBackupStatus" class="profile-status data-backup-status" role="status" aria-live="polite" data-state="idle">Listo para exportar o importar un respaldo.</p></fieldset>
           </div>
           </div>
       <aside class="profile-history" aria-labelledby="historyTitle"><h3 id="historyTitle">Sesiones recientes</h3><div id="sessionHistory" class="session-history" aria-live="polite"><p class="session-history-empty" data-loading="true" aria-busy="true">Cargando historial…</p></div><p class="profile-status">Para borrar sesiones, utiliza «Reiniciar registros» al final de la portada.</p></aside>
@@ -818,6 +840,11 @@
     const shareAppButton = document.querySelector('#shareAppButton');
     const shareAppStatus = document.querySelector('#shareAppStatus');
     const shareInviteDialog = document.querySelector('#shareInviteDialog');
+    const dataActionDialog = document.querySelector('#dataActionDialog');
+    const dataActionTitle = document.querySelector('#dataActionTitle');
+    const dataActionMessage = document.querySelector('#dataActionMessage');
+    const dataActionCancel = document.querySelector('#dataActionCancel');
+    const dataActionConfirm = document.querySelector('#dataActionConfirm');
     const shareInviteForm = document.querySelector('#shareInviteForm');
     const shareInviteName = document.querySelector('#shareInviteName');
     const shareInviteMessage = document.querySelector('#shareInviteMessage');
@@ -845,6 +872,7 @@
     const profileAvatarCompact = document.querySelector('#profileAvatarCompact');
     const sessionHistory = document.querySelector('#sessionHistory');
     const exportDataButton = document.querySelector('#exportDataButton');
+    const importDataButton = document.querySelector('#importDataButton');
     const importDataInput = document.querySelector('#importDataInput');
     const dataBackupStatus = document.querySelector('#dataBackupStatus');
     const LAST_UPDATE_KEY = 'gymratik-last-update-v1';
@@ -1704,6 +1732,54 @@
       dataBackupStatus.dataset.state = state;
       dataBackupStatus.textContent = message;
     };
+    let pendingDataConfirmation = null;
+    let dataImportInProgress = false;
+    dataActionCancel.addEventListener('click', () => dataActionDialog.close('cancel'));
+    dataActionConfirm.addEventListener('click', () => dataActionDialog.close('confirm'));
+    dataActionDialog.addEventListener('keydown', event => {
+      if (event.key !== 'Tab') return;
+      const focusable = [...dataActionDialog.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+        .filter(element => !element.hidden && element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const activeIndex = focusable.indexOf(document.activeElement);
+      if (event.shiftKey && activeIndex <= 0) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!event.shiftKey && (activeIndex < 0 || activeIndex === focusable.length - 1)) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    });
+    dataActionDialog.addEventListener('close', () => {
+      const pending = pendingDataConfirmation;
+      if (!pending) return;
+      pendingDataConfirmation = null;
+      if (pending.returnFocus?.isConnected && !pending.returnFocus.disabled) pending.returnFocus.focus({ preventScroll: true });
+      pending.resolve(dataActionDialog.returnValue === 'confirm');
+    });
+    const confirmDataAction = ({ title, message, confirmLabel, returnFocus }) => {
+      if (typeof dataActionDialog.showModal !== 'function') return Promise.resolve(window.confirm(message));
+      if (dataActionDialog.open || pendingDataConfirmation) return Promise.resolve(false);
+      dataActionTitle.textContent = title;
+      dataActionMessage.textContent = message;
+      dataActionConfirm.textContent = confirmLabel;
+      dataActionDialog.returnValue = '';
+      return new Promise(resolve => {
+        pendingDataConfirmation = { resolve, returnFocus: returnFocus || document.activeElement };
+        try {
+          dataActionDialog.showModal();
+          dataActionCancel.focus({ preventScroll: true });
+        } catch (error) {
+          pendingDataConfirmation = null;
+          resolve(window.confirm(message));
+        }
+      });
+    };
     exportDataButton.addEventListener('click', async () => {
       if (!window.GymratikInstallGate?.isInstalled()) {
         setDataBackupStatus('Instala Gymratik para descargar un respaldo local.', 'blocked');
@@ -1725,6 +1801,7 @@
         console.error('Profile export failed', error);
       } finally { exportDataButton.disabled = false; }
     });
+    importDataButton.addEventListener('click', () => importDataInput.click());
     importDataInput.addEventListener('change', async () => {
       if (!window.GymratikInstallGate?.isInstalled()) {
         setDataBackupStatus('Instala Gymratik para importar un respaldo local.', 'blocked');
@@ -1734,11 +1811,21 @@
       const file = importDataInput.files?.[0];
       importDataInput.value = '';
       if (!file) return;
+      if (dataImportInProgress) {
+        setDataBackupStatus('Ya hay una importación en curso. Espera a que termine.', 'pending');
+        return;
+      }
+      dataImportInProgress = true;
       let importCommitted = false;
       try {
         setDataBackupStatus('Leyendo y validando el archivo…', 'pending');
         const payload = JSON.parse(await file.text());
-        const confirmed = window.confirm('Importar reemplazará el perfil, los registros y los snapshots locales actuales de este dispositivo. ¿Continuar?');
+        const confirmed = await confirmDataAction({
+          title: 'Reemplazar datos locales',
+          message: 'Importar reemplazará el perfil, las sesiones, la actividad y los snapshots guardados en este dispositivo. Descarga un respaldo actual si quieres conservar una copia.',
+          confirmLabel: 'Importar y reemplazar',
+          returnFocus: importDataButton,
+        });
         if (!confirmed) {
           setDataBackupStatus('Importación cancelada; tus datos locales siguen igual.', 'idle');
           return;
@@ -1756,12 +1843,26 @@
           'error'
         );
         console.error('Profile import failed', error);
+      } finally {
+        dataImportInProgress = false;
       }
     });
     resetAllButton.addEventListener('click', async () => {
-      if (!window.GymratikInstallGate?.isInstalled()) return;
-      const confirmed = window.confirm('¿Reiniciar todos los registros? Se borrarán sesiones, series, actividad y snapshots archivados guardados en este dispositivo.');
-      if (!confirmed) return;
+      if (!window.GymratikInstallGate?.isInstalled()) {
+        resetNote.textContent = 'Instala Gymratik para reiniciar los registros locales.';
+        return;
+      }
+      const confirmed = await confirmDataAction({
+        title: 'Reiniciar registros locales',
+        message: 'Se borrarán sesiones, series, actividad y snapshots archivados guardados en este dispositivo. Descarga un respaldo antes si quieres conservar una copia.',
+        confirmLabel: 'Reiniciar registros',
+        returnFocus: resetAllButton,
+      });
+      if (!confirmed) {
+        resetNote.textContent = 'No se borró ningún registro.';
+        return;
+      }
+      const restoreResetFocus = document.activeElement === resetAllButton;
       resetAllButton.disabled = true;
       resetNote.textContent = 'Borrando registros…';
       try {
@@ -1771,7 +1872,10 @@
       } catch (error) {
         resetNote.textContent = 'No se pudieron reiniciar los registros.';
         console.error('Progress reset failed', error);
-      } finally { resetAllButton.disabled = false; }
+      } finally {
+        resetAllButton.disabled = false;
+        if (restoreResetFocus) resetAllButton.focus({ preventScroll: true });
+      }
     });
     window.addEventListener('training-progress-updated', () => { refreshProgress(); refreshProfile(); });
     window.addEventListener('training-profile-updated', refreshProfile);

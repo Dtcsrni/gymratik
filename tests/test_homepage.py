@@ -879,14 +879,26 @@ console.log(JSON.stringify({{ok:true}}));
         settings_area = profile_area[settings_start:]
         self.assertIn('<fieldset class="routine-days backup-settings"><legend>Datos locales y respaldo</legend>', settings_area)
         self.assertIn('id="exportDataButton" class="button secondary" type="button">Descargar respaldo</button>', settings_area)
-        self.assertIn('label class="button secondary" for="importDataInput">Importar respaldo</label>', settings_area)
+        self.assertIn('id="importDataButton" class="button secondary" type="button">Importar respaldo</button>', settings_area)
         self.assertIn('id="dataBackupStatus" class="profile-status data-backup-status" role="status" aria-live="polite"', settings_area)
+        self.assertIn('<dialog id="dataActionDialog" class="data-action-dialog" aria-labelledby="dataActionTitle" aria-describedby="dataActionMessage">', self.html)
+        self.assertIn('@media (prefers-reduced-motion:reduce) { .data-action-dialog[open] { animation:none; } }', self.html)
+        self.assertIn("if (event.key !== 'Tab') return", self.html)
+        self.assertIn('if (event.shiftKey && activeIndex <= 0)', self.html)
+        self.assertIn('activeIndex === focusable.length - 1', self.html)
         self.assertIn("setDataBackupStatus('Instala Gymratik para descargar un respaldo local.', 'blocked')", self.html)
         self.assertIn("setDataBackupStatus('Respaldo descargado. Guárdalo fuera del dispositivo para recuperarlo después.', 'success')", self.html)
         self.assertIn("setDataBackupStatus('Preparando el respaldo local…', 'pending')", self.html)
         self.assertIn("setDataBackupStatus('Importación cancelada; tus datos locales siguen igual.', 'idle')", self.html)
         self.assertIn("No se importó el respaldo; los datos locales actuales siguen igual.", self.html)
         self.assertIn('.data-backup-status[data-state="error"]::before', self.html)
+        import_handler = self.html.split("importDataInput.addEventListener('change'", 1)[1].split("resetAllButton.addEventListener('click'", 1)[0]
+        reset_handler = self.html.split("resetAllButton.addEventListener('click'", 1)[1].split("window.addEventListener('training-progress-updated'", 1)[0]
+        self.assertIn('await confirmDataAction({', import_handler)
+        self.assertIn('await confirmDataAction({', reset_handler)
+        self.assertNotIn('window.confirm', import_handler)
+        self.assertNotIn('window.confirm', reset_handler)
+        self.assertIn('importDataButton.addEventListener(\'click\', () => importDataInput.click())', self.html)
 
     def test_profile_editor_closes_and_page_reloads_after_successful_save(self):
         self.assertIn('<details id="profileEditor" class="profile-editor" data-profile-state="optional">', self.html)
