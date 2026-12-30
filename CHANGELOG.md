@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-30
+
+### Added
+
+- El respaldo local queda disponible en Ajustes de la app con mensajes
+  accesibles de preparación, éxito, cancelación, error y falta de instalación.
+
 ## [0.24.0] - 2026-12-30
 
 ### Added

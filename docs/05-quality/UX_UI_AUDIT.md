@@ -29,6 +29,7 @@ actual.
 | UX-012 | El dashboard materializaba todos los snapshots archivados al calcular series, sesiones y actividad, aunque ese resumen no usa el archivo semanal. | El dashboard omite el store `routineArchive`; las exportaciones siguen leyéndolo. Con carga sintética y seis pares de mediciones alternadas, la mediana local de `getDashboard()` fue 500.25→440.25 ms (−11.99 %) y los agregados coincidieron. |
 | UX-013 | En una instalación nueva, la lectura inicial del perfil vacío abría automáticamente el editor y cambiaba el hash a `#profile`, desplazando el CTA «Empezar Día 1» fuera de la primera visita a la portada, aunque el perfil es opcional. | El perfil vacío conserva la portada y el editor cerrado; el CTA de iniciar queda en el primer viewport móvil. El botón indica «Guardar perfil». `test_first_run_keeps_home_primary_action_ahead_of_optional_profile` y `scripts/e2e_routine_activity_check.py --first-run-only` cubren el contrato. |
 | UX-014 | Los ajustes Lite y de descargas estaban dentro de `details#profileEditor`, por lo que el usuario tenía que desplegar el formulario personal opcional para encontrarlos. | Los ajustes ahora forman un bloque visible separado bajo «Mi perfil y ajustes»; el E2E de primera visita confirma que Lite y red quedan en viewport sobre la navegación fija a 390×844 con el editor cerrado. La preferencia y sus contratos de persistencia no cambian. |
+| UX-015 | Exportar o importar el respaldo local exigía abrir el editor opcional del perfil, y los mensajes de esas acciones se escribían dentro del editor. | Los controles se trasladaron a «Datos locales y respaldo», dentro de Ajustes de la app, y tienen un estado propio accesible con indicadores semánticos de espera, éxito, bloqueo o error. La exportación sigue generando JSON esquema 4; la importación mantiene confirmación y validación existentes. |
 
 ## Validación disponible
 
@@ -58,12 +59,12 @@ actual.
   visita de una instalación sin perfil a 390×844: ruta de portada, perfil
   opcional cerrado, etiqueta de guardado y CTA visible; al abrir Perfil,
   comprueba que los ajustes de pantalla y red aparecen sin expandir el editor.
+  También confirma que el bloque de respaldo y sus controles están disponibles
+  con el editor cerrado y que su estado usa `role="status"` y `aria-live`.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.24.0 incluye 223 URL y suma 49 264 920 bytes, bajo el
-  presupuesto de 50 000 000. El manifiesto anterior
-  0.17.0 incluía 223 URL y sumaba 49 249 937 bytes, bajo el
+- El manifiesto 0.25.0 incluye 223 URL y suma 49 269 286 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.

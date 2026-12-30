@@ -3682,10 +3682,55 @@ def validate_first_run_home(browser) -> dict:
           networkPreferenceVisible: (() => { const node = document.querySelector('#networkPreference'); const box = node.getBoundingClientRect(); const navTop = document.querySelector('.mobile-primary-nav').getBoundingClientRect().top; return Boolean(box.width && box.height && box.top >= 0 && box.bottom <= navTop && getComputedStyle(node).visibility !== 'hidden'); })()
         })"""
     )
+    page.locator('.backup-settings').scroll_into_view_if_needed()
+    backup_settings = page.evaluate(
+        """() => {
+          const fieldset = document.querySelector('.backup-settings');
+          const exportButton = document.querySelector('#exportDataButton');
+          const importLabel = document.querySelector('label[for="importDataInput"]');
+          const status = document.querySelector('#dataBackupStatus');
+          return {
+            profileOpen: document.querySelector('#profileEditor').open,
+            legend: fieldset?.querySelector('legend')?.textContent.trim() || '',
+            exportVisible: Boolean(exportButton?.getBoundingClientRect().width && getComputedStyle(exportButton).visibility !== 'hidden'),
+            importVisible: Boolean(importLabel?.getBoundingClientRect().width && getComputedStyle(importLabel).visibility !== 'hidden'),
+            statusAccessible: status?.getAttribute('role') === 'status' && status?.getAttribute('aria-live') === 'polite',
+            statusText: status?.textContent.trim() || ''
+          };
+        }"""
+    )
+    with page.expect_download(timeout=10_000) as download_info:
+        page.locator('#exportDataButton').click()
+    download = download_info.value
+    page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'success'", timeout=5_000)
+    backup_json = page.evaluate("async () => JSON.stringify(await window.TrainingProgressStore.exportData())")
+    page.locator('#importDataInput').set_input_files({"name": "respaldo-invalido.json", "mimeType": "application/json", "buffer": b"{"})
+    page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'error'", timeout=5_000)
+    page.once('dialog', lambda dialog: dialog.dismiss())
+    page.locator('#importDataInput').set_input_files({"name": "respaldo-prueba.json", "mimeType": "application/json", "buffer": backup_json.encode("utf-8")})
+    page.wait_for_function("document.querySelector('#dataBackupStatus')?.textContent.includes('Importación cancelada')", timeout=5_000)
+    page.once('dialog', lambda dialog: dialog.accept())
+    page.locator('#importDataInput').set_input_files({"name": "respaldo-prueba.json", "mimeType": "application/json", "buffer": backup_json.encode("utf-8")})
+    page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'success' && document.querySelector('#dataBackupStatus')?.textContent.includes('importado correctamente')", timeout=10_000)
+    page.evaluate("sessionStorage.removeItem('gymratik-install-confirmed-v1'); document.querySelector('#exportDataButton').click()")
+    page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'blocked'", timeout=5_000)
+    backup_actions = page.evaluate(
+        """() => ({
+          exportedFile: document.querySelector('#exportDataButton').disabled === false,
+          statusState: document.querySelector('#dataBackupStatus').dataset.state,
+          statusText: document.querySelector('#dataBackupStatus').textContent.trim()
+        })"""
+    )
     context.close()
     if settings["profileOpen"] or settings["profileHeading"] != "Mi perfil y ajustes" or settings["heading"] != "Ajustes de la app" or not settings["displayModeVisible"] or not settings["networkPreferenceVisible"]:
         raise AssertionError(f"Los ajustes no están disponibles sin abrir el perfil opcional: {settings}")
+    if backup_settings["profileOpen"] or backup_settings["legend"] != "Datos locales y respaldo" or not backup_settings["exportVisible"] or not backup_settings["importVisible"] or not backup_settings["statusAccessible"]:
+        raise AssertionError(f"El respaldo local no está disponible con feedback accesible fuera del perfil: {backup_settings}")
+    if not download.suggested_filename.startswith("gymratik-respaldo-") or not backup_actions["exportedFile"] or backup_actions["statusState"] != "blocked" or "Instala Gymratik" not in backup_actions["statusText"]:
+        raise AssertionError(f"El flujo de respaldo no entregó el archivo o el estado contextual esperado: {backup_actions}")
     state["settings"] = settings
+    state["backupSettings"] = backup_settings
+    state["backupActions"] = {"filename": download.suggested_filename, "validatedStates": ["success", "error", "cancelled", "blocked"]}
     return state
 
 

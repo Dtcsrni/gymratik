@@ -831,7 +831,7 @@ console.log(JSON.stringify({{ok:true}}));
             'id="sessionHistory"',
             'saveProfile',
             'getHistory',
-            'Exportar datos',
+            'Descargar respaldo',
             'Importar respaldo',
         ):
             with self.subTest(marker=marker):
@@ -870,6 +870,23 @@ console.log(JSON.stringify({{ok:true}}));
         settings_area = profile_area.split('<div class="app-settings"', 1)[1].split('</div>\n          </div>', 1)[0]
         self.assertIn('id="displayModeLiteToggle" type="checkbox"', settings_area)
         self.assertIn('id="networkPreference"', settings_area)
+
+    def test_local_backup_controls_have_a_separate_accessible_settings_panel(self):
+        profile_area = self.html.split('<section id="profile"', 1)[1].split('<section id="routines"', 1)[0]
+        editor_end = profile_area.index('</details>', profile_area.index('<details id="profileEditor"'))
+        settings_start = profile_area.index('<div class="app-settings"')
+        self.assertLess(editor_end, settings_start)
+        settings_area = profile_area[settings_start:]
+        self.assertIn('<fieldset class="routine-days backup-settings"><legend>Datos locales y respaldo</legend>', settings_area)
+        self.assertIn('id="exportDataButton" class="button secondary" type="button">Descargar respaldo</button>', settings_area)
+        self.assertIn('label class="button secondary" for="importDataInput">Importar respaldo</label>', settings_area)
+        self.assertIn('id="dataBackupStatus" class="profile-status data-backup-status" role="status" aria-live="polite"', settings_area)
+        self.assertIn("setDataBackupStatus('Instala Gymratik para descargar un respaldo local.', 'blocked')", self.html)
+        self.assertIn("setDataBackupStatus('Respaldo descargado. Guárdalo fuera del dispositivo para recuperarlo después.', 'success')", self.html)
+        self.assertIn("setDataBackupStatus('Preparando el respaldo local…', 'pending')", self.html)
+        self.assertIn("setDataBackupStatus('Importación cancelada; tus datos locales siguen igual.', 'idle')", self.html)
+        self.assertIn("No se importó el respaldo; los datos locales actuales siguen igual.", self.html)
+        self.assertIn('.data-backup-status[data-state="error"]::before', self.html)
 
     def test_profile_editor_closes_and_page_reloads_after_successful_save(self):
         self.assertIn('<details id="profileEditor" class="profile-editor" data-profile-state="optional">', self.html)
@@ -1141,8 +1158,11 @@ console.log(JSON.stringify({ok:true,weekSessions:week.length,recommendations:['d
         self.assertIn('id="localDataBackupNotice"', self.html)
         self.assertIn('este origen y perfil del navegador', self.html)
         self.assertIn('IndexedDB «entrenamiento-progress» v5', self.html)
-        self.assertIn('separados de la caché y localStorage', self.html)
-        self.assertIn('al cambiar el día, su estado se conserva como historial no reanudable', self.html)
+        self.assertIn('La caché solo contiene recursos de la app', self.html)
+        self.assertIn('localStorage no se usa para guardar el progreso nuevo', self.html)
+        self.assertIn('también puedes importar respaldos compatibles de esquema 3', self.html)
+        self.assertIn('Importar requiere confirmación y reemplaza los datos locales actuales.', self.html)
+        self.assertIn('al cambiar el día, su avance permanece en el historial como no reanudable', self.html)
         self.assertIn('JSON «gymratik-backup», esquema 4', self.html)
 
     def test_homepage_reloads_after_service_worker_controller_change(self):
