@@ -535,10 +535,13 @@ assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster
         self.assertIn('id="recommendationQuality"', self.html)
         self.assertIn('.recommendation-quality[data-quality="fallback"]', self.html)
         self.assertIn('data-quality="loading">Revisando sesiones locales…', self.html)
-        self.assertIn("recommendationQuality.textContent = 'Instala Gymratik para analizar tus registros'", self.html)
-        self.assertIn("recommendationQuality.textContent = 'No se pudo leer tu historial local'", self.html)
+        self.assertIn("label: 'Instala Gymratik para analizar tus registros'", self.html)
+        self.assertIn("label: 'No se pudo leer tu historial local'", self.html)
+        self.assertIn("No se pudo leer el historial; se muestra el inicio de la rotación.", self.html)
         self.assertIn('class="recommendation-reason" role="status" aria-live="polite"', self.html)
-        self.assertIn('Por qué recomendamos este día', self.html)
+        self.assertIn('Motivo y datos', self.html)
+        self.assertIn('id="nextSessionDetail"', self.html)
+        self.assertIn('<summary>Ver explicación completa</summary>', self.html)
         self.assertLess(self.html.index('id="nextSessionCta"'), self.html.index('id="nextSessionReason"'))
         self.assertLess(self.html.index('id="nextSessionReason"'), self.html.index('class="hero-trust"'))
         self.assertIn('@keyframes weekTrainingPillIn', self.html)
@@ -749,7 +752,9 @@ console.log(JSON.stringify({{ok:true}}));
 
     def test_recommendation_explains_its_estimates_and_non_clinical_limits(self):
         self.assertIn('<details class="recommendation-method">', self.html)
-        self.assertIn('<summary>Cómo se decide</summary>', self.html)
+        self.assertIn('<summary>Ver explicación completa</summary>', self.html)
+        self.assertIn('id="nextSessionReason" class="next-session-reason">Empieza la rotación con Día 1.', self.html)
+        self.assertIn('id="nextSessionDetail" class="recommendation-method-detail"', self.html)
         self.assertIn('Cuenta 1 serie para el músculo principal y 0.5 para el secundario como estimación.', self.html)
         self.assertIn('En empate, usa el solapamiento de las últimas 48 horas solo como cautela suave.', self.html)
         self.assertIn('no diagnostica recuperación', self.html)
@@ -782,6 +787,8 @@ assert.strictEqual(measured.volume.glutes,0.5);
 assert.strictEqual(measuredMuscleVolume([fullDay1,partialDay2],now,MUSCLE_RECOVERY_CAUTION_MS).recordedSets,0,'exposure older than 48h is not treated as recent overlap');
 const recommendation=recommendedRoutineForWeek([fullDay1,partialDay2],now);
 assert.strictEqual(recommendation.routine.routineId,'day3','after a full upper-body day and one partial lower-body set, the complete upper-body B session best covers the remaining plan deficits');
+assert.strictEqual(recommendation.summary,'Día 3 cubre mejor los grupos con menos series registradas.');
+assert.match(recommendation.reason,/también recomendamos descansar/);
 assert.strictEqual(recommendation.dataQuality,'measured');
 assert.strictEqual(recommendation.recordedSets,24,'quality indicator reports only detailed, validated sets in the rolling window');
 const incomplete=recommendedRoutineForWeek([{{...fullDay1,performance:undefined}}],now);
@@ -790,6 +797,7 @@ assert.strictEqual(incomplete.dataState,'legacy');
 const empty=recommendedRoutineForWeek([],now);
 assert.strictEqual(empty.dataQuality,'fallback');
 assert.strictEqual(empty.dataState,'empty');
+assert.strictEqual(empty.summary,'Inicia la rotación pendiente con Día 1.');
 console.log(JSON.stringify({{measured:measured.volume,recommended:recommendation.routine.routineId}}));
 """
         result = subprocess.run(["node", "-e", script], cwd=ROOT, check=False, capture_output=True, text=True)
@@ -811,6 +819,11 @@ assert.deepStrictEqual(recommendationQualityState({{dataQuality:'fallback',dataS
 assert.strictEqual(recommendationQualityState({{dataQuality:'fallback',dataState:'incomplete'}}).label,'Datos por ejercicio incompletos');
 assert.strictEqual(recommendationQualityState({{planComplete:true}}).label,'Rotación completada');
 assert.strictEqual(recommendationQualityState({{dataQuality:'measured',recordedSets:23}},true).label,'Sesión activa · avance guardado');
+const recommendationQuality={{dataset:{{}},textContent:''}}, nextSessionReason={{textContent:''}}, nextSessionDetail={{textContent:''}};
+updateRecommendationNotice({{quality:'error',label:'No se pudo leer tu historial local'}},'No se pudo leer el historial; se muestra el inicio de la rotación.','Tus datos permanecen; puedes reintentar.');
+assert.strictEqual(recommendationQuality.dataset.quality,'error');
+assert.strictEqual(nextSessionReason.textContent,'No se pudo leer el historial; se muestra el inicio de la rotación.');
+assert.match(nextSessionDetail.textContent,/puedes reintentar/);
 console.log(JSON.stringify({{ok:true}}));
 """
         result = subprocess.run(["node", "-e", script], cwd=ROOT, check=False, capture_output=True, text=True)
@@ -980,7 +993,7 @@ const match = html.match(/function renderNextSession\(dashboard, history = recen
 assert.ok(match, 'homepage session CTA renderer must exist');
 const weeklyRotation = html.match(/function localWeekBounds\([\s\S]*?(?=\n    function renderNextSession)/);
 assert.ok(weeklyRotation, 'weekly session filter and recommendation must exist');
-const nodes = Object.fromEntries(['pageTitle','nextSessionCta','nextSessionLink','nextSessionImage','nextSessionKicker','nextSessionTitle','nextSessionSummary','nextSessionMeta','nextSessionReason','recommendationQuality'].map(id => [id, { textContent: '', href: '', src: '', alt: '', dataset: {} }]));
+const nodes = Object.fromEntries(['pageTitle','nextSessionCta','nextSessionLink','nextSessionImage','nextSessionKicker','nextSessionTitle','nextSessionSummary','nextSessionMeta','nextSessionReason','nextSessionDetail','recommendationQuality'].map(id => [id, { textContent: '', href: '', src: '', alt: '', dataset: {} }]));
 const context = {
   Date,
   Intl,
@@ -1011,7 +1024,8 @@ context.renderNextSession({ routines, todaySeries: 0 }, []);
 assert.strictEqual(context.nextSessionCta.textContent, 'Continuar Día 3');
 assert.strictEqual(context.nextSessionCta.href, 'day3.html');
 assert.strictEqual(context.pageTitle.textContent, 'Retoma tu sesión.');
-assert.match(context.nextSessionReason.textContent, /porque tienes una sesión activa/);
+assert.match(context.nextSessionReason.textContent, /Tu sesión de hoy está guardada/);
+assert.match(context.nextSessionDetail.textContent, /tienes una sesión activa/);
 assert.strictEqual(context.recommendationQuality.dataset.quality, 'active');
 assert.strictEqual(context.recommendationQuality.textContent, 'Sesión activa · avance guardado');
 console.log(JSON.stringify({ ok: true }));
@@ -1028,7 +1042,7 @@ const match = html.match(/function renderNextSession\(dashboard, history = recen
 assert.ok(match, 'homepage session CTA renderer must exist');
 const weeklyRotation = html.match(/function localWeekBounds\([\s\S]*?(?=\n    function renderNextSession)/);
 assert.ok(weeklyRotation, 'weekly session filter and recommendation must exist');
-const nodes = Object.fromEntries(['pageTitle','nextSessionCta','nextSessionLink','nextSessionImage','nextSessionKicker','nextSessionTitle','nextSessionSummary','nextSessionMeta','nextSessionReason','recommendationQuality'].map(id => [id, { textContent: '', href: '', src: '', alt: '', dataset: {} }]));
+const nodes = Object.fromEntries(['pageTitle','nextSessionCta','nextSessionLink','nextSessionImage','nextSessionKicker','nextSessionTitle','nextSessionSummary','nextSessionMeta','nextSessionReason','nextSessionDetail','recommendationQuality'].map(id => [id, { textContent: '', href: '', src: '', alt: '', dataset: {} }]));
 const context = {
   Date,
   Intl,
@@ -1058,7 +1072,8 @@ routines[1] = { ...routines[1], doneSeries: 12, updatedAt: Date.now() - 60000, s
 context.renderNextSession({ routines, todaySeries: 0 }, []);
 assert.strictEqual(context.nextSessionCta.textContent, 'Empezar Día 3');
 assert.strictEqual(context.pageTitle.textContent, 'Tu siguiente sesión es Día 3.');
-assert.match(context.nextSessionReason.textContent, /alterna el último entrenamiento registrado, Día 2 de tren inferior, con tren superior/);
+assert.match(context.nextSessionReason.textContent, /Día 3 alterna al tren inferior del último día registrado/);
+assert.match(context.nextSessionDetail.textContent, /alterna el último entrenamiento registrado, Día 2 de tren inferior, con tren superior/);
 assert.strictEqual(context.recommendationQuality.dataset.quality, 'legacy');
 assert.strictEqual(context.recommendationQuality.textContent, 'Sesiones recientes sin detalle por ejercicio');
 const thisMonday = new Date();
@@ -1072,7 +1087,8 @@ context.renderNextSession({ routines: context.routineCatalog.map(item => ({ rout
 ], recommendationNow);
 assert.strictEqual(context.nextSessionCta.textContent, 'Empezar Día 2', 'the rolling window may recommend a different base day while weekly attendance resets');
 assert.strictEqual(context.nextSessionCta.href, 'day2.html');
-assert.match(context.nextSessionReason.textContent, /alterna el último entrenamiento registrado, Día 1 de tren superior, con tren inferior/);
+assert.match(context.nextSessionReason.textContent, /Día 2 alterna al tren superior del último día registrado/);
+assert.match(context.nextSessionDetail.textContent, /alterna el último entrenamiento registrado, Día 1 de tren superior, con tren inferior/);
 const optionalDayCompleted = new Date();
 optionalDayCompleted.setHours(0, 0, 0, 0);
 context.renderNextSession({ routines: context.routineCatalog.map(item => ({ routineId: item.routineId, doneSeries: 0, updatedAt: 0, sessionStartedAt: 0, sessionEndedAt: 0 })), todaySeries: 0 }, [
@@ -1167,6 +1183,7 @@ const full = [
 ];
 const completeWeek = context.recommendedRoutineForWeek(full, now);
 assert.strictEqual(completeWeek.planComplete, true);
+assert.strictEqual(completeWeek.summary, 'Ciclo completo. Prioriza recuperación; Día 1 inicia el siguiente.');
 assert.match(completeWeek.reason, /Te recomendamos recuperación/);
 assert.match(completeWeek.reason, /completaste los cuatro días de la rotación/);
 assert.match(completeWeek.reason, /empezar con Día 1/);
@@ -1313,7 +1330,8 @@ console.log(JSON.stringify({reloads,activationPending:values.get('gymratik-updat
         self.assertIn("if (!window.GymratikInstallGate?.isInstalled() || !window.TrainingProgressStore)", self.html.split("async function refreshProfile()", 1)[1])
         progress_refresh = self.html.split("async function refreshProgress()", 1)[1].split("function formatUpdateTimestamp", 1)[0]
         self.assertIn("if (!window.GymratikInstallGate?.isInstalled()) {", progress_refresh)
-        self.assertIn("recommendationQuality.dataset.quality = 'unavailable'", progress_refresh)
+        self.assertIn("updateRecommendationNotice(", progress_refresh)
+        self.assertIn("quality: 'unavailable'", progress_refresh)
         self.assertIn("if (!window.TrainingProgressStore) {", progress_refresh)
         self.assertLess(progress_refresh.index("if (!window.GymratikInstallGate?.isInstalled()) {"), progress_refresh.index("getDashboard()"))
 

@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-30
+
+### Added
+
+- La recomendación de portada ahora muestra un motivo breve; los detalles del
+  caso y el método quedan disponibles en un disclosure accesible.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added

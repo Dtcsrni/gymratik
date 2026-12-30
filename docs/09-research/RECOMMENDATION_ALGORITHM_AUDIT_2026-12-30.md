@@ -50,8 +50,9 @@ del motor de recomendación, que usa el método fraccional documentado arriba.
 - `tests.test_homepage` valida ventana/rotación, entradas parciales, deduplicación,
   consistencia de perfiles por ejercicio, fallback por datos incompletos y
   calidad visible.
-- `scripts/e2e_ui_design_system.py` verifica la portada en seis vistas y que el
-  indicador no desborde móvil; la disclosure se valida por contrato de HTML.
+- `scripts/e2e_ui_design_system.py` verifica la portada en seis vistas, la síntesis
+  compacta a 320 px y la apertura del disclosure con clic real, incluyendo el
+  motivo dinámico y el método completo.
 - La recomendación sigue parcialmente validada: los datos son sintéticos; aún falta
   revisión visual/usabilidad en dispositivo y no hay validación personalizada
   de la recomendación.

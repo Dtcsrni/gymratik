@@ -234,6 +234,14 @@ def main() -> int:
                         if not recommendation_quality["announced"]:
                             raise AssertionError(f"El indicador de recomendación no queda dentro del estado accesible: {recommendation_quality}")
                         disclosure = page.locator(".recommendation-method")
+                        compact_reason = page.evaluate(
+                            "() => {const box=document.querySelector('.recommendation-reason');"
+                            "const summary=document.querySelector('#nextSessionReason');"
+                            "const rect=box.getBoundingClientRect();"
+                            "return {height:rect.height,text:summary.textContent.trim(),open:document.querySelector('.recommendation-method').open}}"
+                        )
+                        if compact_reason["open"] or not compact_reason["text"] or compact_reason["height"] > 160:
+                            raise AssertionError(f"La recomendación inicial no es compacta y plegable en móvil: {compact_reason}")
                         disclosure.locator("summary").click()
                         recommendation_method = page.evaluate(
                             "() => {const node=document.querySelector('.recommendation-method');"
