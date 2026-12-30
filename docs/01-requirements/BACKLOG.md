@@ -6,7 +6,7 @@ Solo las tareas de esta lista pertenecen al backlog activo. Un estado pendiente 
 
 - [x] Cerrar pruebas sintéticas de progreso semanal: cambio a lunes en `America/Mexico_City`, snapshot sin fecha archivado y sesión local de hoy restaurada con cero series; la validación en PWA instalada continúa pendiente.
 - [ ] Verificar migración y restauración desde IndexedDB real v1/v2 en navegador/PWA instalada; Playwright cubre v3→v4 y los fixtures sintéticos v1/v2.
-- [ ] Probar exportar/importar JSON v3; archivo inválido no debe mutar datos.
+- [x] Probar exportación JSON esquema 4, importación compatible con esquema 3 y rechazo de respaldo inválido sin mutar IndexedDB (`test_backup_import_round_trip_preserves_profile_and_session_summary`, `test_invalid_backup_does_not_mutate_existing_indexeddb_state`).
 - [ ] Verificar que interfaz y mensajes expliquen que el respaldo es manual y local.
 
 ## P1 — Instalación y offline

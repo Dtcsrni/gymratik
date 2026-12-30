@@ -831,6 +831,46 @@ window.TrainingProgressStore.importData(payload).then(() => { throw new Error('S
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
+    def test_invalid_backup_does_not_mutate_existing_indexeddb_state(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const storage = new Map();
+const window = {
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {},
+  localStorage: { getItem(key) { return storage.get(key) ?? null; }, setItem(key, value) { storage.set(key, String(value)); }, removeItem(key) { storage.delete(key); } }
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  const store = window.TrainingProgressStore;
+  await store.saveProfile({ displayName: 'Perfil conservado', units: 'metric' });
+  await store.capture({ routineId: 'day1', state: {
+    e1s1: true,
+    __timing: { sessionStartedAt: Date.now() - 30_000, warmup: { phase: 'done' } },
+    __performance: { '1': { e1s1: { reps: 10, load: 40, loadUnit: 'kg' } } }
+  } });
+  const before = await store.exportData();
+  const invalid = {
+    format: 'gymratik-backup', schemaVersion: 4,
+    profile: { schemaVersion: 3, displayName: 'No debe reemplazar', units: 'imperial' },
+    data: { progress: [], sessions: [{ sessionId: 'invalid', routineId: 'day2', performance: {} }], activity: [], archives: [] }
+  };
+  await assert.rejects(store.importData(invalid), /registro de series inválido/);
+  const after = await store.exportData();
+  const withoutExportTimestamp = value => { const copy = JSON.parse(JSON.stringify(value)); delete copy.exportedAt; return copy; };
+  assert.deepStrictEqual(withoutExportTimestamp(after), withoutExportTimestamp(before), 'invalid import must leave profile, progress, sessions, activity and archives unchanged');
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(
+            ["node", "-e", script, str(STORE)], cwd=ROOT,
+            check=False, capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
     def test_existing_indexeddb_v1_v2_or_v3_upgrade_preserves_existing_data_and_legacy_state(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
