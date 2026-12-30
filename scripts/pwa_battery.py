@@ -70,7 +70,7 @@ BATTERY_MOTION_SCRIPT = r'''<script data-enhancement="battery-aware-motion-v1">
   }
   const observeMotionImage = image => {
     if (!(image instanceof HTMLImageElement) || !image.matches('img.gifMotion,img.warmupGif,img.day3ExerciseGif,img.day4ExerciseGif,img.routineExerciseGif') || motionImages.has(image)) return;
-    const source = image.getAttribute('src');
+  const source = image.dataset.batteryMotionSrc || image.getAttribute('src');
     if (!source) return;
     const frame = image.closest('.warmupVisual,.gifFrame') || image;
     motionSources.set(image, source);
@@ -145,11 +145,54 @@ BATTERY_TIMING_INTERVAL = '''  const refreshTimingDisplays = () => {
 
 
 def _defer_dynamic_exercise_images(source: str) -> str:
-    """Apply lazy-loading hints before animated exercise image requests start."""
+    """Start generated exercise previews from posters and keep motion as metadata."""
     source = source.replace(
-        '    motion.src = item.gif;\n    motion.alt = item.alt;\n    motion.loading = "lazy";\n    motion.decoding = "async";',
         '    motion.loading = "lazy";\n    motion.decoding = "async";\n    motion.alt = item.alt;\n    motion.src = item.gif;',
+        '    motion.loading = "lazy";\n    motion.decoding = "async";\n    motion.alt = item.alt;\n    motion.dataset.batteryMotionSrc = item.gif;\n    motion.src = item.thumbnail;',
     )
+    return source
+
+
+def _defer_initial_motion_images(source: str) -> str:
+    """Use local posters as initial src so Lite/offscreen media never starts animated."""
+    image_pattern = re.compile(r'<img\b[^>]*>', re.I | re.S)
+    class_pattern = re.compile(r'\bclass=("|\')([^"\']*)(\1)', re.I)
+    attr_pattern = lambda name: re.compile(rf'(?<![\w-]){re.escape(name)}=("|\')([^"\']*)\1', re.I)
+    source_attr = attr_pattern('src')
+    poster_attr = attr_pattern('data-static-src')
+    motion_attr = attr_pattern('data-battery-motion-src')
+    target_classes = {'gifMotion', 'warmupGif', 'day3ExerciseGif', 'day4ExerciseGif', 'routineExerciseGif'}
+
+    def defer_tag(tag: str, poster: str | None = None) -> str:
+        classes = class_pattern.search(tag)
+        current_src = source_attr.search(tag)
+        if not classes or not current_src or motion_attr.search(tag):
+            return tag
+        if not (set(classes.group(2).split()) & target_classes):
+            return tag
+        static_match = poster_attr.search(tag)
+        static_src = static_match.group(2) if static_match else poster
+        if not static_src or static_src == current_src.group(2):
+            return tag
+        tag = source_attr.sub(lambda match: f'src={match.group(1)}{static_src}{match.group(1)}', tag, count=1)
+        insertion = f' data-battery-motion-src="{current_src.group(2)}"'
+        if tag.endswith('/>'):
+            return tag[:-2] + insertion + '/>'
+        return tag[:-1] + insertion + '>'
+
+    warmup_block = re.compile(r'<div\b[^>]*class=("|\')[^"\']*\bwarmupVisual\b[^"\']*\1[^>]*>[\s\S]*?</div>', re.I)
+
+    def defer_warmup(match: re.Match[str]) -> str:
+        block = match.group(0)
+        fallback = re.search(r'<img\b(?=[^>]*\bclass=("|\')[^"\']*\bwarmupFallback\b[^"\']*\1)[^>]*>', block, re.I | re.S)
+        poster_match = source_attr.search(fallback.group(0)) if fallback else None
+        if not poster_match:
+            return block
+        poster = poster_match.group(2)
+        return image_pattern.sub(lambda image: defer_tag(image.group(0), poster), block)
+
+    source = warmup_block.sub(defer_warmup, source)
+    source = image_pattern.sub(lambda image: defer_tag(image.group(0)), source)
     return source
 
 
@@ -260,6 +303,7 @@ def _avoid_redundant_timer_dom_writes(source: str) -> str:
 def apply_battery_motion(source: str, newline: str = "\n") -> str:
     """Pausa medios fuera de vista y cronómetros en segundo plano; conserva EOL."""
     source = source.replace("\r\n", "\n")
+    source = _defer_initial_motion_images(source)
     style_tag = '<style data-enhancement="battery-aware-motion-v1">'
     if style_tag in source:
         source = re.sub(

@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-30
+
+### Fixed
+
+- Las rutinas cargan pósteres locales primero y activan GIF/SVG visibles solo en Full; Lite evita solicitar medios animados durante la carga inicial.
+
 ## [0.30.1] - 2026-12-30
 
 ### Fixed

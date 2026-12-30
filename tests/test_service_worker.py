@@ -17,6 +17,7 @@ from scripts.build_pwa_service_worker import (
     render,
     release_manifest,
     resource_size,
+    resolve_reference,
     routine_resources,
 )
 
@@ -231,6 +232,16 @@ class ServiceWorkerContractTests(unittest.TestCase):
                 }
                 self.assertTrue(alternatives)
                 self.assertTrue(alternatives <= resources, sorted(alternatives - resources))
+
+    def test_poster_first_motion_sources_remain_in_the_offline_precache(self):
+        resources = set(build_precache())
+        for routine in sorted(CANONICAL_DIR.glob("Rutina_Dia_*_V1.html")):
+            source = routine.read_text(encoding="utf-8")
+            motion_sources = re.findall(r'data-battery-motion-src="([^"]+)"', source)
+            with self.subTest(routine=routine.name):
+                self.assertTrue(motion_sources)
+                resolved = {resolve_reference(routine, reference) for reference in motion_sources}
+                self.assertTrue(resolved <= resources, sorted(resolved - resources))
 
     def test_complete_cache_marker_is_written_after_download(self):
         for source in (self.service_worker, self.generator):

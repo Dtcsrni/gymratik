@@ -21,7 +21,7 @@ ROUTINE_FILES = (
     "Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html",
     "Rutina_Dia_4_Pierna_Equilibrio_V1.html",
 )
-HTML_ATTR_PATTERN = re.compile(r"(?<![\w-])(?:src|data-static-src|gif|thumbnail)\s*[:=]\s*[\"']([^\"']+)")
+HTML_ATTR_PATTERN = re.compile(r"(?<![\w-])(?:src|data-static-src|data-battery-motion-src|gif|thumbnail)\s*[:=]\s*[\"']([^\"']+)")
 TEXT_RESOURCE_SUFFIXES = {".css", ".html", ".js", ".json", ".svg", ".txt", ".webmanifest", ".xml"}
 IMAGE_SUFFIXES = {".avif", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 ESTIMATE_META = re.compile(r"<meta name=\"gymratik-resource-estimate\" content='[^']*'>")
@@ -43,7 +43,7 @@ class ResourceParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         for name, value in attrs:
-            if value and name in {"src", "data-static-src", "data-gif-src", "data-poster-src"}:
+            if value and name in {"src", "data-static-src", "data-battery-motion-src", "data-gif-src", "data-poster-src"}:
                 self.references.add(value)
         if tag == "link":
             attributes = dict(attrs)

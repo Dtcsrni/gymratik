@@ -377,21 +377,31 @@ def assert_exercise_phase_pairs(page, routine_name: str) -> dict:
             or motion_gifs.first.get_attribute("src")
             or ""
         ).split("?", 1)[0].casefold() if motion_gifs.count() else ""
-        expected_mode = "ANIMATED_SVG" if motion_source.endswith(".svg") else "GIF" if motion_source.endswith(".gif") else "STATIC_ONLY"
+        expected_mode = "ANIMATED_SVG" if re.search(r"\.svg(?:$|[?#])", motion_source) else "GIF" if re.search(r"\.gif(?:\.optimized\.webp)?(?:$|[?#])", motion_source) else "STATIC_ONLY"
         if card.get_attribute("data-media-mode") != expected_mode:
             raise AssertionError(f"{routine_name}: ejercicio {exercise_number} modo de medio esperado={expected_mode}; observado={card.get_attribute('data-media-mode')!r}")
         if expected_mode in {"GIF", "ANIMATED_SVG"}:
             if motion_gifs.count() != 1:
                 raise AssertionError(f"{routine_name}: ejercicio {exercise_number} debe tener un solo medio animado")
             motion = motion_gifs.first
+            poster_source = motion.evaluate("image => image.getAttribute('data-static-src') || image.parentElement?.querySelector('.warmupFallback,.gifFallback')?.getAttribute('src') || ''")
+            if not poster_source:
+                raise AssertionError(f"{routine_name}: ejercicio {exercise_number} no tiene un poster local para el modo Lite")
+            page.evaluate("() => { document.documentElement.dataset.powerMode = 'lite'; window.dispatchEvent(new CustomEvent('gymratik:display-mode-change', { detail: { mode: 'lite' } })); }")
             motion.scroll_into_view_if_needed()
+            page.wait_for_function(
+                "({image, poster}) => image.dataset.batteryMotionSrc && image.dataset.batteryPaused === 'true' && image.getAttribute('src') === poster",
+                arg={"image": motion.element_handle(), "poster": poster_source},
+                timeout=5_000,
+            )
+            page.evaluate("() => { document.documentElement.dataset.powerMode = 'full'; window.dispatchEvent(new CustomEvent('gymratik:display-mode-change', { detail: { mode: 'full' } })); }")
             page.wait_for_function(
                 "image => image.dataset.batteryMotionSrc && image.dataset.batteryPaused !== 'true' && image.getAttribute('src') === image.dataset.batteryMotionSrc",
                 arg=motion.element_handle(),
                 timeout=5_000,
             )
             motion_src = motion.get_attribute("src") or ""
-            if not re.search(r"\.(?:gif|svg)(?:$|[?#])", motion_src, re.I):
+            if not re.search(r"\.svg(?:$|[?#])|\.gif(?:\.optimized\.webp)?(?:$|[?#])", motion_src, re.I):
                 raise AssertionError(f"{routine_name}: ejercicio {exercise_number} usa un formato de movimiento no admitido: {motion_src!r}")
             motion_alt = (motion.get_attribute("alt") or "").strip()
             if not motion_alt:
@@ -4136,6 +4146,30 @@ def validate_resource_pages(browser) -> list[dict]:
     return results
 
 
+def validate_lite_initial_media_requests(browser) -> dict:
+    """Lite must keep routine GIF/SVG sources dormant before the user requests motion."""
+    results = []
+    animated_suffixes = (".gif", ".gif.optimized.webp", ".svg")
+    for name, _sex, _variant in ROUTINES:
+        context = browser.new_context(service_workers="block")
+        context.add_init_script("localStorage.setItem('gymratik-display-mode-v1', 'lite'); sessionStorage.setItem('gymratik-install-confirmed-v1', 'true')")
+        page = context.new_page()
+        requests = []
+        page.on("request", lambda request: requests.append(request.url))
+        page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(name)}", wait_until="networkidle")
+        state = page.evaluate("""() => ({
+          mode: document.documentElement.dataset.powerMode,
+          media: [...document.querySelectorAll('img[data-battery-motion-src]')].map(image => ({src:image.getAttribute('src'), motion:image.dataset.batteryMotionSrc})),
+        })""")
+        activated = [url for url in requests if "/videos/" in url and url.casefold().split("?", 1)[0].endswith(animated_suffixes)]
+        if state["mode"] != "lite" or not state["media"] or any(item["src"] == item["motion"] for item in state["media"]) or activated:
+            context.close()
+            raise AssertionError(f"{name}: Lite solicitó/activó medios animados en la carga inicial: state={state!r}, requests={activated!r}")
+        results.append({"routine": name, "posterFirstImages": len(state["media"]), "animatedRequests": len(activated)})
+        context.close()
+    return {"routines": results, "animatedRequests": sum(item["animatedRequests"] for item in results)}
+
+
 def validate_exercise_motion_reduced_motion(page, routine_name: str) -> dict:
     """Comprueba los recursos animados de ejercicio y sus pósteres."""
     media_images = page.locator("article.card img.routineExerciseGif")
@@ -4617,6 +4651,7 @@ def main() -> None:
             if args.resources_only:
                 print("Sintético: recursos visuales de las cuatro rutinas", flush=True)
                 results = validate_resource_pages(browser)
+                lite_media = validate_lite_initial_media_requests(browser)
                 plate_picker = validate_plate_picker_layout(browser)
                 quote_card = None
                 responsive = None
@@ -4659,7 +4694,7 @@ def main() -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=3)
-    print(json.dumps({"status": "E2E_ROUTINES_OK", "days": len(results), "results": results, "cardioSkipKeyboard": cardio_skip_keyboard, "suspiciousLoad": suspicious_load, "platePicker": plate_picker if args.resources_only else None, "coverAnimation": cover_animation, "quoteCard": quote_card, "responsive": responsive, "offlinePackage": offline}, ensure_ascii=False, indent=2))
+    print(json.dumps({"status": "E2E_ROUTINES_OK", "days": len(results), "results": results, "liteMediaRequests": lite_media if args.resources_only else None, "cardioSkipKeyboard": cardio_skip_keyboard, "suspiciousLoad": suspicious_load, "platePicker": plate_picker if args.resources_only else None, "coverAnimation": cover_animation, "quoteCard": quote_card, "responsive": responsive, "offlinePackage": offline}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

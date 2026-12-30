@@ -148,6 +148,17 @@ assert.equal(image.dataset.batteryPaused, 'true');
         result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_initial_motion_sources_use_posters_until_the_observer_activates_motion(self) -> None:
+        source = '''<div class="warmupVisual"><img class="warmupGif" src="./videos/warmup.gif"><img class="warmupFallback" src="./images/warmup.jpg" hidden></div>
+<img class="routineExerciseGif" src="./videos/exercise.gif" data-static-src="./images/exercise.jpg">'''
+        once = apply_battery_motion(source, "\n")
+        twice = apply_battery_motion(once, "\n")
+        self.assertEqual(once, twice)
+        self.assertIn('src="./images/warmup.jpg"', once)
+        self.assertIn('data-battery-motion-src="./videos/warmup.gif"', once)
+        self.assertIn('src="./images/exercise.jpg"', once)
+        self.assertIn('data-battery-motion-src="./videos/exercise.gif"', once)
+
     def test_existing_battery_style_is_upgraded_to_pause_animated_container_itself(self) -> None:
         source = (
             '<html><head><style data-enhancement="battery-aware-motion-v1">'
@@ -165,7 +176,7 @@ assert.equal(image.dataset.batteryPaused, 'true');
         self.assertEqual(len(routines), 4)
         for path in routines:
             with self.subTest(routine=path.name):
-                source = path.read_text(encoding="utf-8")
+                source = apply_battery_motion(path.read_text(encoding="utf-8"), "\n")
                 self.assertEqual(source.count('data-enhancement="battery-aware-motion-v1"'), 2)
                 self.assertIn("document.addEventListener('visibilitychange', syncAllMotion", source)
                 self.assertIn("prefers-reduced-motion: reduce", source)
@@ -177,6 +188,14 @@ assert.equal(image.dataset.batteryPaused, 'true');
                 self.assertIn('[data-motion-paused="true"],[data-motion-paused="true"] *', source)
                 self.assertIn('html.is-document-hidden,html.is-document-hidden *', source)
                 self.assertNotIn("toggleAttribute('data-motion-paused'", source)
+                motion_tags = [tag for tag in re.findall(r'<img\b[^>]*>', source, re.I) if 'data-battery-motion-src=' in tag]
+                self.assertGreater(len(motion_tags), 0)
+                for tag in motion_tags:
+                    current = re.search(r'(?<![\w-])src="([^"]+)"', tag)
+                    motion = re.search(r'data-battery-motion-src="([^"]+)"', tag)
+                    self.assertIsNotNone(current)
+                    self.assertIsNotNone(motion)
+                    self.assertNotEqual(current.group(1), motion.group(1), "el src inicial debe ser el póster local")
                 self.assertIn("mediaMutationObserver.observe(document.documentElement", source)
                 self.assertIn("mediaObserver.observe(frame)", source)
                 self.assertIn("const syncTimingInterval = () =>", source)
@@ -245,7 +264,8 @@ assert.equal(image.dataset.batteryPaused, 'true');
             with self.subTest(routine=path.name):
                 source = apply_battery_motion(path.read_text(encoding="utf-8"), "\n")
                 self.assertEqual(source.count('motion.loading = "lazy";'), 1)
-                self.assertLess(source.index('motion.loading = "lazy";'), source.index("motion.src = item.gif;"))
+                self.assertLess(source.index('motion.loading = "lazy";'), source.index("motion.dataset.batteryMotionSrc = item.gif;"))
+                self.assertLess(source.index("motion.dataset.batteryMotionSrc = item.gif;"), source.index("motion.src = item.thumbnail;"))
                 self.assertIn("fallback.src = item.thumbnail;", source)
                 self.assertNotIn('fallback.loading = "lazy";', source)
 
