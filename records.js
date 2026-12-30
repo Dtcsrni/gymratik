@@ -7,6 +7,7 @@
   const status = $('#dataStatus');
   const content = $('#recordsContent');
   const filter = $('#periodFilter');
+  const milestoneStatus = $('#milestoneStatus');
   const number = value => Math.max(0, Math.round(Number(value) || 0));
   const dateOf = session => Number(session?.startedAt) || Number(session?.updatedAt) || Number(session?.endedAt) || 0;
   const dateLabel = value => value ? new Intl.DateTimeFormat('es-MX', { day:'numeric', month:'short', year:'numeric' }).format(new Date(value)) : 'Fecha no disponible';
@@ -164,7 +165,7 @@
     const highest = validExercises[0];
     $('#heroLoad').textContent = highest ? formatLoad(highest.best.kg, units) : '—';
     $('#heroLoadContext').textContent = highest ? `${highest.name} · ${dateLabel(highest.best.date)}` : 'Aún no hay cargas verificables.';
-    $('#milestoneStatus').textContent = `Validación orientativa sobre ${sessions.length} sesiones disponibles (hasta 50). Los datos originales no se modifican.`;
+    milestoneStatus.textContent = `Validación orientativa sobre ${sessions.length} sesiones disponibles (hasta 50). Los datos originales no se modifican.`;
     $('#milestoneExercises').textContent = String(validExercises.length);
     $('#milestonePrs').textContent = String(personalRecords);
     $('#milestoneCorrections').textContent = String(review.length);
@@ -552,6 +553,7 @@
   async function refresh() {
     if (!window.GymratikInstallGate?.isInstalled() || !window.TrainingProgressStore?.getHistory) {
       status.textContent = 'Para proteger tu privacidad, los registros solo se consultan desde la PWA instalada en este dispositivo.';
+      milestoneStatus.textContent = 'Abre esta vista desde la PWA instalada de Gymratik para preparar tus hitos locales.';
       status.dataset.state = 'error';
       content.hidden = true;
       return;
@@ -569,6 +571,7 @@
     } catch (error) {
       console.error('No fue posible leer el historial local.', error);
       status.textContent = 'No se pudieron leer los registros locales. Tu información no se modificó; vuelve a intentarlo desde la portada.';
+      milestoneStatus.textContent = 'No se pudieron preparar tus hitos. Tus datos locales no se modificaron.';
       status.dataset.state = 'error';
       content.hidden = true;
     }

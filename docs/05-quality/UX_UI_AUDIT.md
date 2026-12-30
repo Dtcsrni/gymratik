@@ -17,6 +17,7 @@ actual.
 | PERF-001 | El historial registraba `data-page-hidden`, pero `display-mode.css` no pausaba todas las animaciones CSS; algunas decorativas podían continuar fuera de primer plano. | Regla compartida pausa las animaciones cuando `data-page-hidden="true"`; el modo Lite sigue eliminándolas. |
 | PERF-002 | El arranque incompleto tenía `setInterval(..., 30000)`, incluso sin una tarea útil si la red no estaba disponible o la pestaña quedaba atrás. | Controlador aislado con reintento al volver a primer plano o recuperar conexión, espera exponencial acotada a cinco minutos y cancelación al ocultar la página. |
 | PERF-003 | El selector de discos aplicaba desenfoque de fondo durante un diálogo de interacción. | Se conserva un velo oscuro estático y se retira el desenfoque; una prueba de contrato verifica ambos. |
+| UX-003 | En una pestaña no instalada o cuando falla la lectura de IndexedDB, el indicador principal del historial seguía anunciando «Preparando tus hitos…» aunque la vista ya había entrado en un estado de error. | El estado de hitos ahora comunica el requisito de instalación o el fallo de lectura, y confirma que los datos locales permanecen sin cambios; `tests.test_records` cubre ambas rutas. |
 
 ## Validación disponible
 
@@ -31,7 +32,7 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto final incluye 222 recursos y suma 49 231 062 bytes, bajo el
+- El manifiesto 0.15.3 incluye 222 recursos y suma 49 231 246 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.

@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-30
+
+### Fixed
+
+- El historial ya no deja el mensaje de preparación activo cuando Gymratik no está instalada o no puede leer IndexedDB; ambos estados explican qué ocurre y confirman que los datos no se modificaron.
+
 ## [0.15.2] - 2026-12-30
 
 ### Fixed

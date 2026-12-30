@@ -71,6 +71,42 @@ class RecordsScreenContractTests(unittest.TestCase):
         self.assertNotIn('TrainingProgressStore.capture', self.script)
         self.assertNotIn('TrainingProgressStore.save', self.script)
 
+    def test_records_replace_loading_copy_when_local_history_is_unavailable(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+function renderCase(installed, getHistory) {
+  const elements = Object.fromEntries(['dataStatus','recordsContent','periodFilter','milestoneStatus'].map(id => [id, {
+    id, textContent: id === 'milestoneStatus' ? 'Preparando tus hitos…' : '', hidden: false, dataset: {}, value: '30',
+    listeners: {}, addEventListener(name, callback) { this.listeners[name] = callback; }
+  }]));
+  const document = { documentElement: { dataset: {} }, hidden: false, querySelector(selector) { return elements[selector.slice(1)]; }, addEventListener() {} };
+  const window = {
+    addEventListener() {},
+    GymratikInstallGate: { isInstalled: () => installed },
+    TrainingProgressStore: { getHistory, getProfile: () => Promise.resolve({ units: 'metric' }) }
+  };
+  vm.runInNewContext(source, { window, document, console: { error() {} }, Date, Intl, Map, Set, Number, Math, String, Array, Object, JSON });
+  return elements;
+}
+(async () => {
+  const uninstalled = renderCase(false, () => Promise.resolve([]));
+  assert.match(uninstalled.milestoneStatus.textContent, /PWA instalada/);
+  assert.doesNotMatch(uninstalled.milestoneStatus.textContent, /Preparando/);
+  assert.strictEqual(uninstalled.recordsContent.hidden, true);
+  const unavailable = renderCase(true, () => Promise.reject(new Error('IndexedDB no disponible')));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.match(unavailable.milestoneStatus.textContent, /no se pudieron preparar tus hitos/i);
+  assert.doesNotMatch(unavailable.milestoneStatus.textContent, /Preparando/);
+  assert.match(unavailable.dataStatus.textContent, /Tu información no se modificó/);
+  assert.strictEqual(unavailable.recordsContent.hidden, true);
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+""".replace("process.argv[1]", json.dumps(str(ROOT / "records.js")))
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
     def test_records_screen_is_mobile_responsive_and_respects_reduced_motion(self):
         self.assertIn('@media(max-width:460px)', self.style)
         self.assertIn('@media(prefers-reduced-motion:reduce)', self.style)
