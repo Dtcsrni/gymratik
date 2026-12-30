@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install development test dependencies
+        run: python -m pip install -r requirements-dev.txt
       - name: Validate repository contracts and documentation
         run: python scripts/validate_repository.py
       - name: Validate SemVer release against integration base
