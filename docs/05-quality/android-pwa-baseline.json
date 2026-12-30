@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "referenceCommit": "54bfd2e8115ca192329af9199dacda5282c85c36",
-  "pwaVersion": "0.15.2",
+  "referenceCommit": "3fec03024ff2dc18c8f61bbd090c735105b7eba0",
+  "pwaVersion": "0.15.3",
   "sourceSha256": {
-    "app-version.json": "1ee31061e307447f7177fe656856b8c7aceb7cd9175ba9cb7bf79adab7c0442b",
+    "app-version.json": "4019be51e66e27acc81a35041606e5954319943b7f5f1b297d88490bcb583e5f",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "cb1d63c8507e0baf28909346289e9aa2b7d0ba9ad634508ed7faaed0910b204c",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "8194ae271cef901dafb2a106ff245ee68abf704725c3f3b07f8e0c4dc6169acd",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "329a882bb46705e81c9fb8dac12338a14a10a45c09f7dd3ff1932011d28e2858",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "84f1d587fdbfb83eacbe298e0c1fd4e5d314aa860ebd101ec6a2ec3df103a343",
-    "index.html": "b633ca028d6e7a28d4bbeea47953a34c91bf528b4e3333120b7035cf1778c4e3",
+    "index.html": "943a674e021fad9e4d6febba5ddd35a1ca2140df99f11c8f3c6f12b1fbdd7826",
     "progress-store.js": "cb7462378997e7a00fc395e34990bcc9eabe2372bdcb889b64373c296ad93383",
     "records.css": "91fb80bf4829a078122595746fe514bb0d3c6d751a163b0eae5c287c0a7f9da6",
     "records.html": "9ac28726958dc64d38fd6813db22d311cd39726d859e62592d0c30e24a620c81",
-    "records.js": "baa0dbd09e848728c372a437b5d8d035a3c6c05186ea99c7b7a70553cb590bfb",
-    "release-manifest.json": "ef54612e07c27116b55a3b32f94c82b89b6558db3c9063e0e7fca33a006d5048",
-    "sw.js": "1b76314a187098b1d11b3ebe8eae2b1c5b62554f27bdf22f2867837256cea9d8"
+    "records.js": "9d9c568f413329aba9cbea793a5feeea0f0d84992f871223d3c38bfc17b81073",
+    "release-manifest.json": "1437a1efe4878c048349073d38eec989f72fcb9f09ef14b102ae848972d6a10f",
+    "sw.js": "2ea73a4e278f982b8a391f3854718056fe068d5bd67899efaadad0400061d47d"
   },
   "excludedLocalArtifacts": [
     "tmp/**",

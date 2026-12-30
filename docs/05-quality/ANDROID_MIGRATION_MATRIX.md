@@ -1,14 +1,15 @@
 # Matriz de migración PWA → Android
 
 El baseline inicial del port se congeló con Gymratik PWA **0.10.1**. La
-referencia vigente para paridad Android es Gymratik PWA **0.15.2**, commit
-`54bfd2e8115ca192329af9199dacda5282c85c36`, con huellas SHA-256 de producto en
+referencia vigente para paridad Android es Gymratik PWA **0.15.3**, commit
+`3fec03024ff2dc18c8f61bbd090c735105b7eba0`, con huellas SHA-256 de producto en
 [`android-pwa-baseline.json`](android-pwa-baseline.json). Esta aceptación
 incorpora OLED en Full, Lite apagado por defecto, IndexedDB v4 y el inventario
 offline optimizado, recuperación limpia de la cola de escrituras y una prueba
-Playwright de upgrade v3→v4 con restauración real tras recarga. Los cambios
-posteriores requieren revisión explícita; la referencia no se actualiza
-automáticamente.
+Playwright de upgrade v3→v4 con restauración real tras recarga. También aclara
+el estado de lectura del historial cuando falta la instalación o IndexedDB no
+responde. Los cambios posteriores requieren revisión explícita; la referencia
+no se actualiza automáticamente.
 
 ## Estados y evidencia
 
