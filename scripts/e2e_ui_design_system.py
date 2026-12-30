@@ -134,6 +134,27 @@ def main() -> int:
                         raise AssertionError(f"El lienzo no es negro en {route}: {values}")
                     if values["resolved"]["--gk-surface"] != "rgb(8, 13, 18)" or values["resolved"]["--gk-surface-raised"] != "rgb(13, 20, 26)":
                         raise AssertionError(f"La superficie OLED completa no coincide en {route}: {values}")
+                    recommendation_quality = None
+                    if route == "/":
+                        page.set_viewport_size({"width": 320, "height": 568})
+                        page.wait_for_function(
+                            "document.querySelector('#recommendationQuality')?.textContent.trim().length > 0"
+                        )
+                        recommendation_quality = page.evaluate(
+                            "() => {const node=document.querySelector('#recommendationQuality');"
+                            "const rect=node.getBoundingClientRect();"
+                            "return {quality:node.dataset.quality,label:node.textContent.trim(),width:rect.width,right:rect.right,"
+                            "viewportWidth:innerWidth,color:getComputedStyle(node).color,"
+                            "announced:Boolean(node.closest('[role=\"status\"][aria-live=\"polite\"]'))}}"
+                        )
+                        if recommendation_quality["quality"] not in {"fallback", "measured", "active", "complete"}:
+                            raise AssertionError(f"Calidad de recomendación inesperada: {recommendation_quality}")
+                        if not recommendation_quality["label"] or recommendation_quality["width"] <= 0:
+                            raise AssertionError(f"El indicador de recomendación no es visible: {recommendation_quality}")
+                        if recommendation_quality["right"] > recommendation_quality["viewportWidth"] + 1:
+                            raise AssertionError(f"El indicador de recomendación desborda el ancho móvil: {recommendation_quality}")
+                        if not recommendation_quality["announced"]:
+                            raise AssertionError(f"El indicador de recomendación no queda dentro del estado accesible: {recommendation_quality}")
 
                     page.evaluate("document.documentElement.dataset.powerMode = 'lite'")
                     lite = page.evaluate(
@@ -145,7 +166,7 @@ def main() -> int:
                     )
                     if lite != {"canvas": "rgb(0, 0, 0)", "surface": "rgb(5, 8, 11)", "raised": "rgb(9, 13, 17)"}:
                         raise AssertionError(f"Lite no conserva los tokens OLED esperados en {route}: {lite}")
-                    snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite})
+                    snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite, "recommendationQuality": recommendation_quality})
                     page.close()
                 context.close()
                 first_paint = verify_delayed_oled_first_paint(browser)
@@ -161,7 +182,7 @@ def main() -> int:
     for snapshot in snapshots[1:]:
         if snapshot["tokens"] != expected or snapshot["full"] != expected_full:
             raise AssertionError(f"Los tokens difieren entre vistas: {snapshots}")
-    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "delayedFirstPaint": first_paint}, ensure_ascii=False))
+    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "homepageRecommendation": snapshots[0]["recommendationQuality"], "delayedFirstPaint": first_paint}, ensure_ascii=False))
     return 0
 
 

@@ -4,6 +4,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-30
+
+### Added
+
+- La recomendación principal muestra un indicador textual de calidad de datos:
+  volumen de series detalladas, información incompleta, sesión activa o ciclo
+  terminado.
+
 ## [0.19.1] - 2026-12-30
 
 ### Fixed
