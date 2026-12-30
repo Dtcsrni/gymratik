@@ -40,7 +40,7 @@ Baseline sintético medido en Microsoft Edge sobre este host, con 10 000 sesione
 - `getHistory(3)` devuelve las tres sesiones más recientes, incluyendo el fallback `endedAt`/`startedAt`, sin devolver `historySortAt`; los límites continúan en 1–50.
 - `getHistory` no llama `getAll()` para `sessions`, `activity` o `routineArchive`. `getRoutineState` devuelve el snapshot correcto mediante lookup por clave sin leer esas colecciones.
 - La exportación/importación v4 mantiene round-trip y omite la clave interna.
-- TST-PERF-002 registra tiempo por ejecución en el escenario de 10 000 sesiones/10 000 actividades/1 000 archivos; no convierte una prueba sintética en evidencia física.
+- La prueba de rendimiento registra el tiempo por ejecución en el escenario de 10 000 sesiones/10 000 actividades/1 000 archivos; no convierte una prueba sintética en evidencia física.
 
 ## Evidencia y pendientes
 

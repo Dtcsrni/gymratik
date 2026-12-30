@@ -1,17 +1,19 @@
 # Matriz de migración PWA → Android
 
 El baseline inicial del port se congeló con Gymratik PWA **0.10.1**. La
-referencia vigente para paridad Android es Gymratik PWA **0.17.0**, commit
-`ab67df6b18b0fc01d803d5108b35aab7b72878eb`, con huellas SHA-256 de producto en
+referencia vigente para paridad Android es Gymratik PWA **0.18.0**, commit
+`a3dcf6c106932cce6aba0671e32b321887bb727e`, con huellas SHA-256 de producto en
 [`android-pwa-baseline.json`](android-pwa-baseline.json). Esta aceptación
-conserva OLED en Full, Lite apagado por defecto, IndexedDB v4 y el inventario
+conserva OLED en Full, Lite apagado por defecto, IndexedDB v5 y el inventario
 offline optimizado; además incorpora jerarquía visual compartida para portada,
 rutinas e historial, estados de progreso más legibles, mejor compactación móvil,
 feedback de carga, vacío y error e indicadores accesibles. También conserva la
 recuperación limpia de la cola de escrituras, invalidaciones de IndexedDB entre
-pestañas sin payload personal y la prueba Playwright de upgrade v3→v4 con
-restauración real tras recarga. Los cambios posteriores requieren revisión
-explícita; la referencia no se actualiza automáticamente.
+pestañas sin payload personal y las consultas acotadas de historial/restauración.
+El E2E Playwright actualiza desde IndexedDB v4→v5, verifica el índice y el
+backfill, conserva datos anteriores y restaura tras recarga. Los cambios
+posteriores requieren revisión explícita; la referencia no se actualiza
+automáticamente.
 
 ## Estados y evidencia
 
@@ -45,9 +47,9 @@ otra.
   relevantes sin probar el producto cartesiano infinito de cada número.
 - **Offline:** datos locales, medios, inicio y una sesión completa en modo avión;
   transición de conexión sin duplicación ni pérdida.
-- **Restauración:** exportación PWA v3, previsualización, fusión/conflicto,
-  archivo dañado, exportación Android cifrada y restauración en instalación
-  limpia.
+- **Restauración:** actualización IndexedDB v4→v5; fixture de respaldo PWA
+  esquema 3 compatible, previsualización, fusión/conflicto, archivo dañado,
+  exportación Android cifrada y restauración en instalación limpia.
 - **Rendimiento/batería:** TTFD y frames en emulador reproducible; consumo
   energético y tiempo prolongado se miden en el GT 6 real y se reportan por
   separado. No se infiere consumo físico de una captura del emulador.
