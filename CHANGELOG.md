@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-30
+
+### Added
+
+- Acceso a ajustes de pantalla y descargas desde Perfil, sin abrir ni completar
+  el editor personal opcional.
+
 ## [0.23.0] - 2026-12-30
 
 ### Added

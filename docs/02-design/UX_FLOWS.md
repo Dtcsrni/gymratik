@@ -30,6 +30,10 @@ seguras del dispositivo, deja margen al final del contenido y se oculta en
 horizontal cuando la altura disponible es baja. En escritorio se mantienen los
 enlaces de la barra superior y las acciones contextuales de cada vista.
 
+El destino Perfil reúne el editor personal opcional, los ajustes de pantalla y
+la preferencia de descargas en bloques separados. Los ajustes de la app se
+pueden usar con el editor personal cerrado y sin guardar un perfil.
+
 ## Flujo de sesión
 
 ```text

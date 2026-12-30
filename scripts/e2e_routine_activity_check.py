@@ -3659,13 +3659,30 @@ def validate_first_run_home(browser) -> dict:
           };
         }"""
     )
-    context.close()
     if state["hash"] == "#profile" or state["profileOpen"]:
+        context.close()
         raise AssertionError(f"El perfil opcional se abrió automáticamente al iniciar: {state}")
     if state["ctaLabel"] != "Empezar Día 1" or not (0 <= state["ctaBounds"]["top"] < state["ctaBounds"]["bottom"] <= state["viewportHeight"]):
+        context.close()
         raise AssertionError(f"El CTA de inicio no quedó visible en el primer viewport móvil: {state}")
     if state["profileSaveLabel"] != "Guardar perfil":
+        context.close()
         raise AssertionError(f"La acción del perfil opcional conserva una etiqueta confusa: {state}")
+    page.locator('.mobile-primary-nav a[href="#profile"]').click()
+    page.wait_for_function("location.hash === '#profile'")
+    settings = page.evaluate(
+        """() => ({
+          profileOpen: document.querySelector('#profileEditor').open,
+          profileHeading: document.querySelector('#profileTitle')?.textContent.trim() || '',
+          heading: document.querySelector('#appSettingsTitle')?.textContent.trim() || '',
+          displayModeVisible: (() => { const node = document.querySelector('#displayModeLiteToggle'); const box = node.getBoundingClientRect(); return Boolean(box.width && box.height && getComputedStyle(node).visibility !== 'hidden'); })(),
+          networkPreferenceVisible: (() => { const node = document.querySelector('#networkPreference'); const box = node.getBoundingClientRect(); return Boolean(box.width && box.height && getComputedStyle(node).visibility !== 'hidden'); })()
+        })"""
+    )
+    context.close()
+    if settings["profileOpen"] or settings["profileHeading"] != "Mi perfil y ajustes" or settings["heading"] != "Ajustes de la app" or not settings["displayModeVisible"] or not settings["networkPreferenceVisible"]:
+        raise AssertionError(f"Los ajustes no están disponibles sin abrir el perfil opcional: {settings}")
+    state["settings"] = settings
     return state
 
 
@@ -4081,7 +4098,7 @@ def main() -> None:
     parser.add_argument("--offline-only", action="store_true", help="ejecuta solo la validación offline del precache y rutas profundas")
     parser.add_argument("--quote-only", action="store_true", help="valida citas atribuidas de culturistas, alternancia Gymratik, enlaces, retrato/iniciales y layout móvil")
     parser.add_argument("--configuration-only", action="store_true", help="valida preferencias de red, perfil y persistencia")
-    parser.add_argument("--first-run-only", action="store_true", help="valida que el primer inicio móvil mantenga visible el CTA con perfil opcional")
+    parser.add_argument("--first-run-only", action="store_true", help="valida la primera visita móvil, el CTA principal y el acceso a ajustes sin abrir el perfil")
     parser.add_argument("--load-warning-only", action="store_true", help="valida solo la confirmación de cargas sospechosas kg/lb")
     parser.add_argument("--plate-picker-only", action="store_true", help="valida el layout móvil del selector de discos en las cuatro rutinas")
     parser.add_argument("--machine-pending-layer-only", action="store_true", help="valida en móvil que el selector de máquina ocupada quede por encima del velo ámbar")

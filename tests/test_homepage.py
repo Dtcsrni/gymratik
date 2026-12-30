@@ -862,6 +862,15 @@ console.log(JSON.stringify({{ok:true}}));
         self.assertNotIn('routeToProfileWhenMissingData', self.html)
         self.assertNotIn("window.location.hash = 'profile'", self.html)
 
+    def test_app_settings_are_outside_the_optional_profile_editor(self):
+        profile_area = self.html.split('<section id="profile"', 1)[1].split('<section id="routines"', 1)[0]
+        self.assertIn('</form>\n          </details>\n          <div class="app-settings" aria-labelledby="appSettingsTitle">', profile_area)
+        self.assertIn('<h2 id="profileTitle">Mi perfil y ajustes</h2>', profile_area)
+        self.assertIn('<h3 id="appSettingsTitle">Ajustes de la app</h3>', profile_area)
+        settings_area = profile_area.split('<div class="app-settings"', 1)[1].split('</div>\n          </div>', 1)[0]
+        self.assertIn('id="displayModeLiteToggle" type="checkbox"', settings_area)
+        self.assertIn('id="networkPreference"', settings_area)
+
     def test_profile_editor_closes_and_page_reloads_after_successful_save(self):
         self.assertIn('<details id="profileEditor" class="profile-editor" data-profile-state="optional">', self.html)
         self.assertIn('<summary id="profileEditorSummary">Completar perfil</summary>', self.html)
