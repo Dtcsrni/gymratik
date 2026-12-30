@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "referenceCommit": "2975ed864a2ed7a16a3246c7cf761e26ac2fa57d",
-  "pwaVersion": "0.26.1",
+  "referenceCommit": "8314413d1d787662f70a483d1a8909caae2b0b8a",
+  "pwaVersion": "0.26.2",
   "sourceSha256": {
-    "app-version.json": "78442fe30fb1e9f47f0fd162dc0cf8933e27ccd9f453bd964e5e5309dbded8c2",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "97830edf47a1d529c2d3e653c965c5f2c78267b4c16d5668b986fa636b2ffee6",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "f27771692d5a06ba033d197a5d8a0d82f9a71a5aefff2fd632f367696aa89788",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "09516c03bc13dc601d679a52342f76a6b9733ffe0bd37dcca1dfea2f20a6b1dc",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "4bc3274dfe88db6c4bcacd0e534d3f593e7a36194388cbd41395d377e2349a57",
-    "index.html": "5ad230950ab48207eab5ffdf8d26e766b843e4f51fbfd256cae836b143952a79",
+    "app-version.json": "14aca12b1a1b7eab2a6c5140bd6c7a61bfa3ec0080ff7d100487fc9d281e1cc8",
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "83ad67e42eb7ae8d7ac0119b2918c7367335d5cd403a120b7b7be14ba740b77c",
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "8d033605e9f573e4764c5b4e6bbea945337ef69088789ff18ebedc9e9ac5a7c8",
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "8f4117947be929e5fb9a9eaecc619a87dad0a2f3522590ac9f83c56ef511669d",
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "870a274000f100c7e5c0f76ee8100a6e472d194c890b051b14d5932e8f6ac018",
+    "index.html": "61363a2cd2c613b418245686e863906b48cbd4ed3678822e142a616935648fc6",
     "progress-store.js": "aa24a651a30841118bf94ed358ba856b90aa1024bd9b32252b4df4924dd6a289",
     "records.css": "776ca5b94c943afa3b232bd8bf4ca08ffa6d6acb9be766bd784f30258f94a47d",
     "records.html": "0cee32c5dccb2b7a40f1ae5001a4299b04363b17a0682f3a3ffa45caa39aed30",
     "records.js": "29bc9e2758706baea9fe9ba44f2027dae60132d502398f8c3318f5623e81d2ad",
-    "release-manifest.json": "a092e8cfcfe9ee81f0a2965252a6b3a492ff1fbe3ccc031329812401418d2e92",
-    "sw.js": "2b0d58a640857731a35eb81ef1664e78ae2362d31f8fa7e7cf688a99b1f9443c",
-    "ui-system.css": "62041ebf0558a9dfd5d314ba8c4f7303e6ce93c2f02129b8466fd75470341a76"
+    "release-manifest.json": "603de4ae6428900699e7ab34197e880e711f9bc15b2d3d38374a01da12cb9fde",
+    "sw.js": "dfd8a94ba773acac6e6b37114a213e47d3256b7d87eb223c2d103e31481e58f9",
+    "ui-system.css": "6263482df2aa2e733b1884d89d11acb413e6fb2661e71a4ebc94394714e5aa54"
   },
   "excludedLocalArtifacts": [
     "tmp/**",
