@@ -68,8 +68,9 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 ### Performance
 
 - En Edge de escritorio y fixtures sintéticos de 10 000 sesiones, 10 000 filas
-  de actividad y 1 000 snapshots, la mediana de `getHistory(50)` bajó de
-  474.0 ms a 3.15 ms (−99.34 %). No representa una medición física de batería.
+  de actividad y 1 000 snapshots, con seis pares pareados, calentamiento y
+  orden alternado, la mediana de `getHistory(50)` bajó de 449.4 ms a 3.3 ms
+  (−99.27 %). No representa una medición física de batería.
 
 ## [0.17.0] - 2026-12-30
 

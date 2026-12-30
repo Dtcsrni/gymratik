@@ -9,7 +9,7 @@
 
 En IndexedDB v4, `getHistory(limit)` llamaba `readDatabase()`: materializaba perfil operativo, todas las sesiones, actividad y snapshots archivados, después ordenaba las sesiones y recortaba el resultado a 50. `getRoutineState(routineId)` también leía las cuatro colecciones para recuperar un único registro de progreso. El costo crecía con todo el historial local, aunque ambas consultas necesitaban una parte pequeña.
 
-Baseline sintético medido en Microsoft Edge sobre este host, con 10 000 sesiones, 10 000 filas de actividad y 1 000 snapshots archivados: `getHistory(50)` registró 652.5, 491.2, 455.1 y 456.8 ms; mediana 474.0 ms. Es una medición de navegador de escritorio con fixtures, no de batería ni de Realme GT 6.
+Medición sintética pareada en Microsoft Edge sobre este host, con seis pares alternados, calentamiento, 10 000 sesiones, 10 000 filas de actividad y 1 000 snapshots archivados: `getHistory(50)` registró mediana 449.4 ms en la base y 3.3 ms con IndexedDB v5 (−99.27 %). Es una medición de navegador de escritorio con fixtures, no de batería ni de Realme GT 6.
 
 ## Decisión
 

@@ -49,9 +49,9 @@ portada ejecuta esta lectura al iniciar y al actualizar el avance.
 ## Evidencia y límites
 
 - En Microsoft Edge de escritorio, con 10 000 sesiones, 10 000 filas de
-  actividad y 1 000 snapshots sintéticos de 8 KiB cada uno, cuatro corridas
-  observaron mediana `getDashboard()` de 686.95 ms antes y 454.80 ms después
-  (−33.79 %). La evidencia está en
+  actividad y 1 000 snapshots sintéticos de 8 KiB cada uno, seis pares con
+  calentamiento y orden alternado observaron mediana `getDashboard()` de
+  500.25 ms antes y 440.25 ms después (−11.99 %). La evidencia está en
   `docs/05-quality/evidence/history-query-benchmark-2026-12-30.md`.
 - El resultado depende del host y del tamaño sintético. No representa una
   mejora garantizada en datos reales ni prueba ahorro de batería.
