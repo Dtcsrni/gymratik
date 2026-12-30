@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-30
+
+### Added
+
+- El historial resume la revisión de cargas y ofrece el método completo en un
+  disclosure por teclado o tacto, con límites y casos sin perfil explícitos.
+
 ## [0.29.1] - 2026-12-30
 
 ### Fixed

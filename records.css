@@ -247,6 +247,14 @@ h1 { max-width:18ch; font-size:clamp(2.15rem,5vw,3.6rem); line-height:1.02; lett
 h2 { font-size:clamp(1.25rem,2.7vw,1.8rem); letter-spacing:-.035em; text-wrap:balance; }
 .records-panel { margin-top:14px; padding:clamp(17px,3vw,26px); border-color:var(--line); border-radius:20px; background:linear-gradient(145deg,rgba(18,39,51,.96),rgba(13,28,40,.96)); box-shadow:0 14px 34px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035); }
 .records-panel[aria-label="Periodo del historial"] { border-color:rgba(139,222,255,.23); background:linear-gradient(120deg,rgba(17,46,60,.94),rgba(13,29,41,.96)); }
+.validation-method { margin:12px 0 0; padding:10px 13px; border:1px solid rgba(139,222,255,.2); border-radius:13px; background:rgba(5,17,25,.46); }
+.validation-method summary { display:flex; align-items:center; min-height:44px; color:var(--cyan); cursor:pointer; font-size:.84rem; font-weight:850; list-style:none; }
+.validation-method summary::-webkit-details-marker { display:none; }
+.validation-method summary::after { width:8px; height:8px; margin-left:auto; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg) translateY(-2px); content:""; }
+.validation-method[open] summary::after { transform:rotate(225deg) translateY(-2px); }
+.validation-method summary:focus-visible { outline:3px solid var(--focus); outline-offset:3px; border-radius:4px; }
+.validation-method-copy { display:grid; gap:7px; padding:8px 2px 3px; border-top:1px solid rgba(139,222,255,.14); color:#c4d2d8; font-size:.78rem; line-height:1.5; }
+.validation-method-copy p { margin:0; max-width:72ch; }
 select { min-height:48px; border-color:rgba(139,222,255,.32); border-radius:12px; background:#102532; }
 select:focus-visible { outline:3px solid var(--focus); outline-offset:3px; animation:none; }
 .status { color:#c1d0d6; }

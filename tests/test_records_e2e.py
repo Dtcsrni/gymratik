@@ -108,6 +108,21 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
                     self.assertEqual(page.locator("#milestoneExercises").inner_text(), "1")
                     self.assertEqual(page.locator("#milestonePrs").inner_text(), "1")
                     self.assertEqual(page.locator("#milestoneCorrections").inner_text(), "3")
+                    validation_method = page.locator("#loadValidationMethod")
+                    self.assertFalse(validation_method.evaluate("element => element.open"))
+                    validation_summary = page.locator("#loadValidationMethod > summary")
+                    validation_summary.focus()
+                    validation_summary.press("Enter")
+                    self.assertTrue(validation_method.evaluate("element => element.open"))
+                    validation_summary.press("Space")
+                    self.assertFalse(validation_method.evaluate("element => element.open"))
+                    page.locator("#loadValidationMethod > summary").click()
+                    self.assertTrue(validation_method.evaluate("element => element.open"))
+                    self.assertIn("25\u00a0%–250\u00a0%", validation_method.inner_text())
+                    self.assertIn("no hay referencia para el ejercicio", validation_method.inner_text())
+                    self.assertIn("los datos originales no se borran", validation_method.inner_text())
+                    page.locator("#loadValidationMethod > summary").click()
+                    self.assertFalse(validation_method.evaluate("element => element.open"))
                     self.assertEqual(page.locator("#sessionComparison .session-pair-card").count(), 1)
                     self.assertIn("MÁS RECIENTE", page.locator("#sessionComparison").inner_text())
                     self.assertIn("ANTERIOR", page.locator("#sessionComparison").inner_text())
@@ -147,6 +162,11 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
 
                     for width in (320, 390, 1280):
                         page.set_viewport_size({"width": width, "height": 900})
+                        if width == 320:
+                            validation_summary.click()
+                            self.assertTrue(validation_method.evaluate("element => element.open"))
+                            self.assertLessEqual(page.locator("html").evaluate("element => element.scrollWidth"), width)
+                            validation_summary.click()
                         geometry = page.evaluate("""() => {
                           const hero = document.querySelector('.milestone-hero').getBoundingClientRect();
                           const title = document.querySelector('#pageTitle').getBoundingClientRect();
@@ -157,6 +177,19 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
                         self.assertLessEqual(geometry["scrollWidth"], width, geometry)
                         self.assertGreaterEqual(geometry["title"][0], geometry["hero"][0] - 1, geometry)
                         self.assertLessEqual(geometry["title"][1], geometry["hero"][1] + 1, geometry)
+
+                    touch_context = browser.new_context(viewport={"width": 320, "height": 844}, is_mobile=True, has_touch=True)
+                    touch_context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
+                    touch_page = touch_context.new_page()
+                    touch_page.goto(f"http://127.0.0.1:{server.server_address[1]}/records.html", wait_until="domcontentloaded")
+                    touch_page.locator("#loadValidationMethod > summary").wait_for(state="visible")
+                    touch_summary = touch_page.locator("#loadValidationMethod > summary")
+                    touch_summary.tap()
+                    self.assertTrue(touch_page.locator("#loadValidationMethod").evaluate("element => element.open"))
+                    self.assertLessEqual(touch_page.locator("html").evaluate("element => element.scrollWidth"), 320)
+                    touch_summary.tap()
+                    self.assertFalse(touch_page.locator("#loadValidationMethod").evaluate("element => element.open"))
+                    touch_context.close()
 
                     reduced = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
                     reduced.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")

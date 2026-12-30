@@ -42,6 +42,7 @@ actual.
 | UX-023 | La portada justificaba la rutina sugerida, pero no explicaba qué significaba el conteo de músculos secundarios ni que la señal de 48 h era solo una cautela; podía parecer una valoración personalizada de recuperación. | El disclosure «Ver explicación completa» presenta el motivo dinámico y el método, incluida la ventana, los pesos y el desempate no clínico. Es accesible por teclado y no cambia la recomendación ni oculta la opción de descansar. `test_recommendation_explains_its_estimates_and_non_clinical_limits` y `scripts/e2e_ui_design_system.py` validan contenido y apertura/overflow a 320 px. |
 | UX-024 | La explicación completa del recomendador ocupaba 6–7 líneas junto al CTA y empujaba acciones secundarias fuera del primer viewport móvil. | La portada muestra una síntesis de una frase y concentra el motivo detallado más el método en un solo disclosure nativo. En Chromium móvil sintético 390×844, el bloque pasó de 282 a 107 px y «Mi perfil» quedó visible encima de la navegación fija. La elección y evidencia del algoritmo no cambian; los tests verifican motivo breve/detallado, disclosure plegado y altura/overflow a 320 px. |
 | UX-025 | La portada, el historial y las cuatro rutinas limitaban la ampliación de pantalla con `maximum-scale=1` y `user-scalable=no`, lo que impedía el zoom manual a personas que lo necesitan. | Se retiraron las restricciones de escala en las seis vistas y del generador de rutinas. Pruebas de contrato verifican que el zoom nativo queda permitido y que se conserva el ajuste adaptable/áreas seguras. |
+| UX-026 | El historial mostraba en un párrafo denso los umbrales de récords y revisión, mezclando explicación de uso con los límites de la heurística. | La tarjeta resume que cargas atípicas se apartan y permanecen intactas; un disclosure plegado concentra banda, cambio tolerado, ejercicios sin referencia y límites no clínicos. Prueba de navegador comprueba apertura/cierre real, contenido y lectura a 320 px. |
 
 ## Validación disponible
 
@@ -85,20 +86,20 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.29.1 incluye 223 URL y suma 49 300 687 bytes, bajo el
+- El manifiesto 0.30.0 incluye 223 URL y suma 49 302 283 bytes, bajo el
   presupuesto de 50 000 000. La estimación visible de paquete conocido suma
-  49 440 889 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
+  49 442 485 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium móvil sintético validó la versión 0.29.1 con
+- Chromium móvil sintético validó la versión 0.30.0 con
   `python scripts/e2e_routine_activity_check.py --offline-only`: las cuatro
   rutinas y rutas profundas estuvieron disponibles desde el precache sin
   solicitudes requeridas fallidas. El recorrido funcional de cuatro días,
   28 ejercicios y 90 series se ejecutó previamente en 0.26.6; aún no se
-  repitió tras 0.29.1. No se conectó un Realme GT 6 ni se midió energía física.
+  repitió tras 0.30.0. No se conectó un Realme GT 6 ni se midió energía física.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el

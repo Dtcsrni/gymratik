@@ -194,6 +194,8 @@ La rutina canónica no cambia automáticamente según el objetivo del perfil, el
   - Aceptación: en 390×844 el acceso aparece antes de desplazarse, usa la etiqueta «Empezar por el calentamiento», lleva al control de seguimiento de calentamiento y desactiva su animación en movimiento reducido y Lite.
 - **NFR-USA-006 · P0:** la portada, el historial y las cuatro rutinas permitirán ampliar el contenido mediante el zoom nativo del navegador.
   - Aceptación: sus metadatos viewport no declaran `maximum-scale` ni `user-scalable`; el ancho adaptable y `viewport-fit=cover` se conservan donde corresponda, y el generador de rutinas no vuelve a imponer una restricción de zoom.
+- **NFR-USA-007 · P1:** el historial presentará primero una explicación breve de la validación de cargas y permitirá consultar sus umbrales, casos sin referencia y límites en un detalle accesible.
+  - Aceptación: el resumen está visible con el disclosure cerrado; teclado y tacto lo abren/cerran; el texto describe el filtro 25–250 %, el cambio máximo por paso de equipo o 10 % (el mayor), el fallback sin perfil, y que es una heurística no clínica que conserva los datos originales.
 - **NFR-MAI-002 · P0:** los cambios de arquitectura significativa de la PWA tendrán un ADR actualizado.
 - **NFR-COM-001 · P0:** los cambios incompatibles del esquema de respaldo o almacenamiento tendrán versión explícita y una migración probada.
 
