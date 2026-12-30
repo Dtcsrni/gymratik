@@ -4,6 +4,23 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.3] - 2026-12-30
+
+### Fixed
+
+- Los indicadores de estado dejaron de repetir animaciones de forma continua;
+  ahora el pulso termina tras el cambio y reduce trabajo gráfico innecesario.
+
+### Changed
+
+- Los indicadores de actividad, foco, progreso y máquina ocupada usan pulsos de
+  una sola pasada; se mantienen el color y el texto del estado en Full.
+
+### Added
+
+- E2E móvil por teclado para foco con resumen plegado, bloqueo reversible y
+  movimiento reducido/Lite en las cuatro rutinas.
+
 ## [0.26.2] - 2026-12-30
 
 ### Fixed

@@ -798,11 +798,11 @@ def assert_activity_feedback(page, activity: str) -> dict:
             "19, 105, 91" in styles["toggleBackground"],
             styles["indicatorColor"] == "rgb(101, 242, 221)",
             styles["indicatorAnimation"] == "activityFastPulse",
-            styles["indicatorDuration"] == "0.68s",
+            styles["indicatorDuration"] == "0.65s",
             "is-series-active" in styles["buttonClass"],
             "is-active" in styles["segmentClass"],
             styles["segmentAnimation"] == "activityFastPulse",
-            styles["segmentDuration"] == "0.68s",
+            styles["segmentDuration"] == "0.65s",
         )
     elif activity == "rest":
         checks = (
@@ -811,11 +811,11 @@ def assert_activity_feedback(page, activity: str) -> dict:
             "112, 79, 21" in styles["toggleBackground"],
             styles["indicatorColor"] == "rgb(255, 210, 119)",
             styles["indicatorAnimation"] == "restSlowPulse",
-            styles["indicatorDuration"] == "2.4s",
+            styles["indicatorDuration"] == "0.65s",
             "is-resting" in styles["buttonClass"],
             "is-resting" in styles["segmentClass"],
             styles["segmentAnimation"] == "restSlowPulse",
-            styles["segmentDuration"] == "2.4s",
+            styles["segmentDuration"] == "0.65s",
         )
     else:
         raise ValueError(f"Estado de actividad desconocido: {activity}")
@@ -1619,6 +1619,7 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
           return {
             animation:buttonStyle.animationName,
             duration:buttonStyle.animationDuration,
+            iterations:buttonStyle.animationIterationCount,
             zIndex:Number(buttonStyle.zIndex),
             trackerZ:Number(trackerStyle.zIndex),
             overlayZ:Number(getComputedStyle(element,'::after').zIndex),
@@ -1628,8 +1629,8 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
             height:rect.height,
           };
         }""")
-        if busy_style["animation"] != "machineWaitingPulse" or busy_style["duration"] != "2.4s":
-            raise AssertionError(f"{name}: la máquina ocupada no muestra el pulso lento común en el ejercicio {index + 1}: {busy_style}")
+        if busy_style["animation"] != "machineWaitingPulse" or busy_style["duration"] != "0.65s" or busy_style["iterations"] != "1":
+            raise AssertionError(f"{name}: la máquina ocupada no muestra el pulso finito común en el ejercicio {index + 1}: {busy_style}")
         if busy_style["trackerZ"] <= busy_style["overlayZ"] or busy_style["zIndex"] < 5:
             raise AssertionError(f"{name}: el control de máquina ocupada queda cubierto por el velo del ejercicio {index + 1}: {busy_style}")
         if busy_style["filter"] != "none" or busy_style["opacity"] < .99 or busy_style["pointerEvents"] != "auto" or busy_style["height"] < 42:
@@ -2109,6 +2110,156 @@ def validate_central_progress_restore(browser, name: str) -> dict[str, object]:
         context.close()
 
 
+def validate_keyboard_focus_and_finite_feedback(browser, name: str, sex: str) -> dict:
+    """Verifica foco, bloqueo reversible y movimiento finito con teclado móvil."""
+    context = browser.new_context(
+        viewport={"width": 390, "height": 844},
+        device_scale_factor=2,
+        is_mobile=True,
+        has_touch=True,
+    )
+    context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1', 'true')")
+    page = context.new_page()
+    try:
+        page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(name)}", wait_until="domcontentloaded")
+        page.wait_for_function("() => [...document.querySelectorAll('link[rel=stylesheet]')].every(link => link.sheet)")
+        if sex:
+            page.evaluate("sex => window.TrainingProgressStore.saveProfile({sex})", sex)
+        summary = page.locator("#summaryToggle")
+        if summary.get_attribute("aria-expanded") != "false":
+            click_control(summary)
+        if not page.locator("#summaryBody").evaluate("element => element.hidden"):
+            raise AssertionError(f"{name}: el resumen debe iniciar plegado para verificar el foco persistente")
+
+        motion_states = page.evaluate("""() => {
+          const toggle = document.querySelector('#summaryToggle');
+          const original = toggle.getAttribute('data-activity');
+          const states = ['start','ready','rest','preparing','approximation','strength','cardio','mobility','complete'];
+          const result = Object.fromEntries(states.map(state => {
+            toggle.setAttribute('data-activity', state);
+            const style = getComputedStyle(toggle, '::after');
+            return [state, {name:style.animationName, duration:style.animationDuration, iterations:style.animationIterationCount}];
+          }));
+          if (original === null) toggle.removeAttribute('data-activity'); else toggle.setAttribute('data-activity', original);
+          return result;
+        }""")
+        for state, motion in motion_states.items():
+            if motion["name"] == "none" or motion["iterations"] != "1" or motion["duration"] != "0.65s":
+                raise AssertionError(f"{name}: el estado {state} debe usar un pulso finito de 650 ms: {motion}")
+
+        card = page.locator('article.card[data-exercise-index="1"]')
+        technique_summary = card.locator(".techAccordion summary")
+        machine_button = card.locator(".machinePendingToggle")
+        control_locator = card.locator("button,input,select,textarea,a,summary,[tabindex]")
+        original_control_handles = [control_locator.nth(index).element_handle() for index in range(control_locator.count())]
+        original_controls = [handle.evaluate("""control => ({disabled:'disabled' in control ? control.disabled : null,
+            tabindex:control.getAttribute('tabindex'), ariaDisabled:control.getAttribute('aria-disabled')})""")
+            for handle in original_control_handles]
+        if not original_controls or not technique_summary.is_visible() or card.locator(".techAccordion").get_attribute("open") is not None:
+            raise AssertionError(f"{name}: no se pudo capturar el control de técnica inicialmente cerrado")
+
+        technique_summary.focus()
+        shift_tab_steps = 0
+        while shift_tab_steps < 12 and not machine_button.evaluate("element => document.activeElement === element"):
+            page.keyboard.press("Shift+Tab")
+            shift_tab_steps += 1
+            if not card.evaluate("element => element.contains(document.activeElement)"):
+                raise AssertionError(f"{name}: la navegación inversa salió del ejercicio antes de llegar a máquina ocupada")
+        if not machine_button.evaluate("element => document.activeElement === element"):
+            raise AssertionError(f"{name}: el control de máquina ocupada no se alcanza con Shift+Tab")
+        focus_state = card.evaluate("""element => {
+          const badge = document.querySelector('.summaryFocusBadge');
+          const toggle = document.querySelector('#summaryToggle');
+          const current = document.querySelector('.summaryExercise[data-exercise="1"]');
+          const style = getComputedStyle(toggle);
+          return {focused:element.classList.contains('is-exercise-focused'),
+            badgeVisible:!!badge && getComputedStyle(badge).display !== 'none' && badge.getClientRects().length > 0,
+            badgeText:badge?.textContent?.trim(), currentExercise:current?.classList.contains('isCurrent'),
+            cardFocusRing:getComputedStyle(element).boxShadow !== 'none',
+            summaryExpanded:toggle.getAttribute('aria-expanded'), animation:style.animationName,
+            duration:style.animationDuration, iterations:style.animationIterationCount};
+        }""")
+        if (not focus_state["focused"] or not focus_state["badgeVisible"] or not focus_state["currentExercise"]
+            or not focus_state["cardFocusRing"] or focus_state["summaryExpanded"] != "false"):
+            raise AssertionError(f"{name}: el foco del ejercicio no es visible con el resumen plegado: {focus_state}")
+        if focus_state["animation"] != "exerciseBarPulse" or focus_state["iterations"] != "1" or focus_state["duration"] != "0.55s":
+            raise AssertionError(f"{name}: el indicador de foco debe ser una microanimación finita: {focus_state}")
+
+        page.keyboard.press("Space")
+        page.wait_for_function(
+            "element => element.getAttribute('aria-pressed') === 'true' && element.closest('article')?.dataset.machineOccupied === 'true'",
+            arg=machine_button.element_handle(),
+        )
+        locked_state = card.evaluate("""element => {
+          const machine = element.querySelector('.machinePendingToggle');
+          const controls = [...element.querySelectorAll('button,input,select,textarea,a,summary,[tabindex]')].filter(control => control !== machine);
+          return {machinePressed:machine.getAttribute('aria-pressed'), machineLabel:machine.getAttribute('aria-label'),
+            controls:controls.length, allInert:controls.length > 0 && controls.every(control =>
+              control.getAttribute('aria-disabled') === 'true' &&
+              (('disabled' in control && control.disabled) || control.getAttribute('tabindex') === '-1')),
+            summaryTabindex:element.querySelector('.techAccordion summary')?.getAttribute('tabindex'),
+            summaryAriaDisabled:element.querySelector('.techAccordion summary')?.getAttribute('aria-disabled')};
+        }""")
+        if locked_state["machinePressed"] != "true" or not locked_state["allInert"] or locked_state["summaryTabindex"] != "-1":
+            raise AssertionError(f"{name}: los controles bloqueados por máquina ocupada siguen interactivos: {locked_state}")
+        if locked_state["machineLabel"] != "Desactivar máquina ocupada para este ejercicio":
+            raise AssertionError(f"{name}: el botón ocupado no explica cómo liberar el control: {locked_state}")
+        machine_motion = machine_button.evaluate("element => {const style=getComputedStyle(element);return {name:style.animationName,duration:style.animationDuration,iterations:style.animationIterationCount};}")
+        if machine_motion != {"name":"machineWaitingPulse","duration":"0.65s","iterations":"1"}:
+            raise AssertionError(f"{name}: el estado ocupado debe usar un pulso finito de 650 ms: {machine_motion}")
+
+        page.emulate_media(reduced_motion="reduce")
+        reduced_motion = page.evaluate("""() => ({focus:getComputedStyle(document.querySelector('#summaryToggle')).animationName,
+          status:getComputedStyle(document.querySelector('#summaryToggle'),'::after').animationName,
+          occupied:getComputedStyle(document.querySelector('.machinePendingToggle')).animationName})""")
+        if any(value != "none" for value in reduced_motion.values()):
+            raise AssertionError(f"{name}: movimiento reducido no apagó las microanimaciones de estado: {reduced_motion}")
+        page.evaluate("document.documentElement.dataset.powerMode = 'lite'")
+        lite_motion = page.evaluate("""() => ({focus:getComputedStyle(document.querySelector('#summaryToggle')).animationName,
+          status:getComputedStyle(document.querySelector('#summaryToggle'),'::after').animationName,
+          occupied:getComputedStyle(document.querySelector('.machinePendingToggle')).animationName})""")
+        if any(value != "none" for value in lite_motion.values()):
+            raise AssertionError(f"{name}: Lite no apagó las microanimaciones de estado: {lite_motion}")
+        page.evaluate("document.documentElement.dataset.powerMode = 'full'")
+        page.emulate_media(reduced_motion="no-preference")
+
+        technique_summary.evaluate("element => element.click()")
+        if card.locator(".techAccordion").get_attribute("open") is not None:
+            raise AssertionError(f"{name}: el control de técnica se activó mientras la máquina estaba ocupada")
+
+        page.keyboard.press("Space")
+        page.wait_for_function(
+            "element => element.getAttribute('aria-pressed') === 'false' && element.closest('article')?.dataset.machineOccupied === 'false'",
+            arg=machine_button.element_handle(),
+        )
+        restored_controls = 0
+        differences = []
+        for index, (handle, before) in enumerate(zip(original_control_handles, original_controls)):
+            if not handle.evaluate("control => control.isConnected"):
+                continue
+            after = handle.evaluate("""control => ({disabled:'disabled' in control ? control.disabled : null,
+              tabindex:control.getAttribute('tabindex'), ariaDisabled:control.getAttribute('aria-disabled')})""")
+            restored_controls += 1
+            if after != before:
+                differences.append((index, before, after))
+        if differences or technique_summary.get_attribute("tabindex") is not None or technique_summary.get_attribute("aria-disabled") is not None:
+            raise AssertionError(f"{name}: liberar la máquina no restauró controles aún presentes; diferencias={differences[:4]}")
+        tab_steps = 0
+        while tab_steps < 12 and not technique_summary.evaluate("element => document.activeElement === element"):
+            page.keyboard.press("Tab")
+            tab_steps += 1
+            if not card.evaluate("element => element.contains(document.activeElement)"):
+                raise AssertionError(f"{name}: la navegación restaurada salió del ejercicio antes del control de técnica")
+        if not technique_summary.evaluate("element => document.activeElement === element"):
+            raise AssertionError(f"{name}: al liberar la máquina no se restaura la navegación por teclado al control de técnica")
+        return {"routine":name,"collapsedSummaryFocus":focus_state,"activityStates":len(motion_states),
+            "occupiedControlsLocked":locked_state["controls"],"controlsRestored":restored_controls,
+            "machineMotion":machine_motion,"reducedMotion":reduced_motion,"liteMotion":lite_motion,
+            "keyboardStepsToMachine":shift_tab_steps,"keyboardStepsAfterUnlock":tab_steps}
+    finally:
+        context.close()
+
+
 def validate_machine_pending_layer(browser, name: str, sex: str) -> dict:
     """Verifica el botón ocupado y la mascota sin depender del flujo de calentamiento."""
     context = browser.new_context(
@@ -2149,15 +2300,15 @@ def validate_machine_pending_layer(browser, name: str, sex: str) -> dict:
           return {
             trackerZ:Number(trackerStyle.zIndex),overlayZ:Number(getComputedStyle(element,'::after').zIndex),
             buttonZ:Number(style.zIndex),filter:style.filter,opacity:Number(style.opacity),pointerEvents:style.pointerEvents,
-            animation:style.animationName,duration:style.animationDuration,hitTargetIsButton:hit===button||button.contains(hit)
+            animation:style.animationName,duration:style.animationDuration,iterations:style.animationIterationCount,hitTargetIsButton:hit===button||button.contains(hit)
           };
         }""")
         if layer_state["trackerZ"] <= layer_state["overlayZ"] or layer_state["buttonZ"] < 12:
             raise AssertionError(f"{name}: el botón ocupado queda debajo del velo ámbar: {layer_state}")
         if layer_state["filter"] != "none" or layer_state["opacity"] < .99 or layer_state["pointerEvents"] != "auto" or not layer_state["hitTargetIsButton"]:
             raise AssertionError(f"{name}: el botón ocupado no es totalmente visible e interactivo: {layer_state}")
-        if layer_state["animation"] != "machineWaitingPulse" or layer_state["duration"] != "2.4s":
-            raise AssertionError(f"{name}: el botón ocupado perdió su pulso de espera uniforme: {layer_state}")
+        if layer_state["animation"] != "machineWaitingPulse" or layer_state["duration"] != "0.65s" or layer_state["iterations"] != "1":
+            raise AssertionError(f"{name}: el botón ocupado perdió su pulso finito uniforme: {layer_state}")
         return {"routine":name,"mascot":{"widthPx":page.locator('#summaryActivityMascot').evaluate("element => getComputedStyle(element).width"),"animation":page.locator('#summaryActivityMascot').evaluate("element => getComputedStyle(element).animationName"),"responsiveLayouts":mascot_layouts},"occupiedButton":layer_state}
     finally:
         context.close()
@@ -2215,6 +2366,7 @@ def validate_approximation_moves_to_first_available(browser, name: str, sex: str
             toggleOpacity: Number(style.opacity),
             animation: style.animationName,
             duration: style.animationDuration,
+            iterations: style.animationIterationCount,
             toggleZ: Number(style.zIndex),
             hitTargetIsToggle: hit === toggle || toggle.contains(hit),
             hitTarget: hit ? {tag: hit.tagName, id: hit.id, className: String(hit.className), text: (hit.textContent || '').trim().slice(0, 80)} : null,
@@ -2225,8 +2377,8 @@ def validate_approximation_moves_to_first_available(browser, name: str, sex: str
             raise AssertionError(f"{name}: el selector de máquina pendiente queda debajo del velo ámbar: {layer_state}")
         if layer_state["toggleFilter"] != "none" or layer_state["toggleOpacity"] < 0.99:
             raise AssertionError(f"{name}: el selector de máquina pendiente no permanece nítido y visible: {layer_state}")
-        if layer_state["animation"] != "machineWaitingPulse" or layer_state["duration"] != "2.4s" or layer_state["toggleZ"] < 12 or not layer_state["hitTargetIsToggle"]:
-            raise AssertionError(f"{name}: el estado ocupado carece del pulso uniforme sobre el velo: {layer_state}")
+        if layer_state["animation"] != "machineWaitingPulse" or layer_state["duration"] != "0.65s" or layer_state["iterations"] != "1" or layer_state["toggleZ"] < 12 or not layer_state["hitTargetIsToggle"]:
+            raise AssertionError(f"{name}: el estado ocupado carece del pulso finito sobre el velo: {layer_state}")
         first_marker = first.locator(".warmupSet")
         second_marker = second.locator(".warmupSet")
         if first_marker.count() != 0 or second_marker.count() != 1 or second_marker.get_attribute("data-key") != "w2":
@@ -4306,6 +4458,7 @@ def main() -> None:
     parser.add_argument("--load-warning-only", action="store_true", help="valida solo la confirmación de cargas sospechosas kg/lb")
     parser.add_argument("--plate-picker-only", action="store_true", help="valida el layout móvil del selector de discos en las cuatro rutinas")
     parser.add_argument("--machine-pending-layer-only", action="store_true", help="valida en móvil que el selector de máquina ocupada quede por encima del velo ámbar")
+    parser.add_argument("--interaction-feedback-only", action="store_true", help="valida foco por teclado, bloqueo reversible y microanimaciones finitas en las cuatro rutinas")
     parser.add_argument("--repetition-layout-only", action="store_true", help="verifica en los cuatro días que seleccionar repeticiones no mueva el selector hacia Quitar")
     parser.add_argument("--badge-grid-only", action="store_true", help="verifica que las pills del cronómetro ocupen dos columnas alineadas en los cuatro días")
     parser.add_argument("--gamification-only", action="store_true", help="verifica que el progreso gamificado muestre las series efectivas reales de cada rutina")
@@ -4356,6 +4509,11 @@ def main() -> None:
                     checked.append(validate_machine_pending_layer(browser, name, sex))
                 browser.close()
                 print(json.dumps({"status": "E2E_MACHINE_PENDING_LAYER_OK", "routines": checked}, ensure_ascii=False, indent=2))
+                return
+            if args.interaction_feedback_only:
+                checked = [validate_keyboard_focus_and_finite_feedback(browser, name, sex) for name, sex, _variant in ROUTINES]
+                browser.close()
+                print(json.dumps({"status": "E2E_INTERACTION_FEEDBACK_OK", "routines": checked}, ensure_ascii=False, indent=2))
                 return
             if args.load_warning_only:
                 result = validate_suspicious_load_confirmation(browser, ROUTINES[0][0])

@@ -17,6 +17,8 @@ actual.
 | PERF-001 | El historial registraba `data-page-hidden`, pero `display-mode.css` no pausaba todas las animaciones CSS; algunas decorativas podían continuar fuera de primer plano. | Regla compartida pausa las animaciones cuando `data-page-hidden="true"`; el modo Lite sigue eliminándolas. |
 | PERF-002 | El arranque incompleto tenía `setInterval(..., 30000)`, incluso sin una tarea útil si la red no estaba disponible o la pestaña quedaba atrás. | Controlador aislado con reintento al volver a primer plano o recuperar conexión, espera exponencial acotada a cinco minutos y cancelación al ocultar la página. |
 | PERF-003 | El selector de discos aplicaba desenfoque de fondo durante un diálogo de interacción. | Se conserva un velo oscuro estático y se retira el desenfoque; una prueba de contrato verifica ambos. |
+| PERF-004 | Los pulsos de HUD, foco, descanso, progreso y máquina ocupada repetían animaciones CSS sin fin aunque el estado ya estaba expresado por texto y color. | Cada transición conserva una señal de una pasada, de hasta 650 ms; al terminar, etiqueta, color y estado quedan estables. Se conserva feedback repetido solo durante la cuenta regresiva final y gestos sostenidos. `--interaction-feedback-only` verifica nueve estados, Full, Lite y movimiento reducido en las cuatro rutinas. No se atribuye un porcentaje de ahorro sin medición física. |
+| UX-019 | El bloqueo por máquina ocupada y el foco de ejercicio tenían contratos estáticos, pero faltaba una prueba de teclado en pantalla móvil con el resumen plegado. | `scripts/e2e_routine_activity_check.py --interaction-feedback-only` recorre Tab/Shift+Tab, confirma el badge y foco, impide abrir Técnica durante el bloqueo, verifica que controles bloqueados no activen acciones y que los atributos/tabulación se restauren al liberar. Chromium móvil sintético: 4/4; prueba física pendiente. |
 | UX-003 | En una pestaña no instalada o cuando falla la lectura de IndexedDB, el indicador principal del historial seguía anunciando «Preparando tus hitos…» aunque la vista ya había entrado en un estado de error. | El estado de hitos ahora comunica el requisito de instalación o el fallo de lectura, y confirma que los datos locales permanecen sin cambios; `tests.test_records` cubre ambas rutas. |
 | UX-004 | Las señales `training-progress-updated` y `training-profile-updated` solo alcanzaban la pestaña que guardó el cambio; otra portada o historial visible podía mostrar datos locales antiguos hasta recuperar el primer plano. | `progress-store.js` difunde invalidaciones pequeñas con `BroadcastChannel`; las pestañas visibles vuelven a leer IndexedDB, las ocultas esperan a `visibilitychange` y ningún dato del perfil/entrenamiento se envía por el canal. `test_indexeddb_updates_notify_visible_tabs_without_broadcasting_personal_data` cubre el contrato. |
 | UX-005 | En escritorio, la portada medía cerca de 827 px de alto y la tarjeta de próxima sesión cerca de 653 px; la imagen lateral crecía con el texto y retrasaba la lectura del CTA. En avance por rutina y en historial faltaban señales visuales explícitas para distinguir progreso activo, completado, datos vacíos y avisos. | `ui-system.css` limita y adapta la tarjeta por ancho; la portada agrega porcentaje, series y estado textual por rutina, con acentos por grupo muscular, y marca el perfil como opcional o guardado. El historial comunica carga, disponible, vacío, aviso y error con etiquetas existentes y marcadores visuales. Las animaciones de llegada son breves, no se repiten y se desactivan con `prefers-reduced-motion`. |
@@ -69,10 +71,14 @@ actual.
 - `scripts/e2e_routine_activity_check.py --guided-start-only` valida a 390×844
   el acceso visible al calentamiento, su destino, el botón real de inicio y el
   movimiento breve en Full, `prefers-reduced-motion` y Lite en las cuatro rutinas.
+- `scripts/e2e_routine_activity_check.py --interaction-feedback-only` valida
+  foco visible con el HUD plegado, bloqueo de controles, restauración de sus
+  estados y orden de teclado al liberar; además comprueba nueve estados del HUD
+  y que Full usa una pasada ≤650 ms mientras Lite/movimiento reducido la apagan.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.26.2 incluye 223 URL y suma 49 286 689 bytes, bajo el
+- El manifiesto 0.26.3 incluye 223 URL y suma 49 286 058 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.

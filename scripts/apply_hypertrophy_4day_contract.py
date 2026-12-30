@@ -19,6 +19,7 @@ from standardize_muscle_visuals import (
     standardize_exercise_history_visuals,
     standardize_shared_session_contract,
     standardize_weekly_progress_reset,
+    standardize_progress_indicator_motion,
 )
 from plate_picker_contract import apply_plate_picker_contract
 
@@ -439,7 +440,7 @@ main.cards article.card[data-machine-occupied="true"] .exerciseTracker{position:
 main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{position:relative;z-index:12!important;isolation:isolate;transform:translateZ(0);filter:none!important;opacity:1!important;pointer-events:auto!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2)}
 .floatingSessionSummary .summaryFocusBadge{display:none;min-width:0;max-width:100%;margin:.1rem 0;padding:.22rem .35rem;border:1px solid rgba(255,209,102,.68);border-radius:.38rem;background:rgba(107,75,18,.82);color:#fff0bf;font-size:.57rem;font-weight:950;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .floatingSessionSummary.is-exercise-focused .summaryFocusBadge{display:block;animation:exerciseFocusReveal .34s cubic-bezier(.2,.8,.2,1) both}
-.floatingSessionSummary.is-exercise-focused .summaryToggle{box-shadow:inset 3px 0 #ffd166,0 0 16px rgba(255,209,102,.2);animation:exerciseBarPulse 1.25s ease-in-out infinite alternate}
+.floatingSessionSummary.is-exercise-focused .summaryToggle{box-shadow:inset 3px 0 #ffd166,0 0 16px rgba(255,209,102,.2);animation:exerciseBarPulse .55s ease-out 1 both}
 .summaryExercise.isCurrent{outline:2px solid #ffd166;outline-offset:1px;animation:exerciseFocusReveal .34s ease both}
 .warmupSet:not([hidden]){display:inline-flex;align-items:center;gap:.35rem;padding:.38rem .58rem;border:1px solid #ffd166;border-radius:.58rem;background:rgba(104,73,18,.62);color:#fff0bf;font-size:.68rem;font-weight:950;letter-spacing:.035em}
 .exerciseWarmupHint:not([hidden]){border-color:rgba(255,209,102,.7)!important;background:linear-gradient(110deg,rgba(103,73,20,.35),rgba(38,31,19,.42))!important;color:#ffedbd!important}
@@ -707,15 +708,15 @@ UNIFORM_MOBILE_EXERCISE_LAYOUT = r'''<style data-enhancement="uniform-mobile-exe
 #summaryToggle>*{position:relative;z-index:1}
 #summaryToggle::before{position:relative;z-index:1}
 #summaryToggle::after{position:absolute;z-index:0;inset:0;content:"";border-radius:inherit;opacity:.08;transform:scaleX(.24);transform-origin:left center;pointer-events:none;background:linear-gradient(105deg,transparent 0%,rgba(114,220,255,.5) 48%,rgba(101,242,221,.12) 72%,transparent 100%)}
-#summaryToggle[data-activity="start"]::after{animation:summaryBarWaiting 5.2s ease-in-out infinite}
-#summaryToggle[data-activity="ready"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(114,220,255,.56) 48%,rgba(101,242,221,.14) 72%,transparent 100%);animation:summaryBarReady 3.8s ease-in-out infinite}
-#summaryToggle[data-activity="rest"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(255,210,119,.62) 45%,rgba(255,164,82,.18) 72%,transparent 100%);animation:summaryBarRest 3.2s ease-in-out infinite}
-#summaryToggle[data-activity="preparing"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(114,220,255,.72) 45%,rgba(194,164,255,.22) 72%,transparent 100%);animation:summaryBarPreparing 1.35s ease-in-out infinite}
-#summaryToggle[data-activity="approximation"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(101,242,221,.68) 45%,rgba(114,220,255,.22) 72%,transparent 100%);animation:summaryBarWarmup 2.1s ease-in-out infinite}
-#summaryToggle[data-activity="strength"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(101,242,221,.76) 45%,rgba(114,220,255,.22) 72%,transparent 100%);animation:summaryBarStrength 1.1s ease-in-out infinite}
-#summaryToggle[data-activity="cardio"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(114,220,255,.78) 45%,rgba(101,242,221,.2) 72%,transparent 100%);animation:summaryBarCardio .72s ease-in-out infinite}
-#summaryToggle[data-activity="mobility"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(101,242,221,.62) 45%,rgba(114,220,255,.2) 72%,transparent 100%);animation:summaryBarMobility 2.6s ease-in-out infinite}
-#summaryToggle[data-activity="complete"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(255,82,102,.72) 45%,rgba(255,220,116,.3) 72%,transparent 100%);animation:summaryBarComplete 2.2s ease-in-out infinite}
+#summaryToggle[data-activity="start"]::after{animation:summaryBarWaiting .65s ease-out 1 both}
+#summaryToggle[data-activity="ready"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(114,220,255,.56) 48%,rgba(101,242,221,.14) 72%,transparent 100%);animation:summaryBarReady .65s ease-out 1 both}
+#summaryToggle[data-activity="rest"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(255,210,119,.62) 45%,rgba(255,164,82,.18) 72%,transparent 100%);animation:summaryBarRest .65s ease-out 1 both}
+#summaryToggle[data-activity="preparing"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(114,220,255,.72) 45%,rgba(194,164,255,.22) 72%,transparent 100%);animation:summaryBarPreparing .65s ease-out 1 both}
+#summaryToggle[data-activity="approximation"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(101,242,221,.68) 45%,rgba(114,220,255,.22) 72%,transparent 100%);animation:summaryBarWarmup .65s ease-out 1 both}
+#summaryToggle[data-activity="strength"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(101,242,221,.76) 45%,rgba(114,220,255,.22) 72%,transparent 100%);animation:summaryBarStrength .65s ease-out 1 both}
+#summaryToggle[data-activity="cardio"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(114,220,255,.78) 45%,rgba(101,242,221,.2) 72%,transparent 100%);animation:summaryBarCardio .65s ease-out 1 both}
+#summaryToggle[data-activity="mobility"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(101,242,221,.62) 45%,rgba(114,220,255,.2) 72%,transparent 100%);animation:summaryBarMobility .65s ease-out 1 both}
+#summaryToggle[data-activity="complete"]::after{background-image:linear-gradient(105deg,transparent 0%,rgba(255,82,102,.72) 45%,rgba(255,220,116,.3) 72%,transparent 100%);animation:summaryBarComplete .65s ease-out 1 both}
 @keyframes summaryBarWaiting{0%,100%{opacity:.06;transform:scaleX(.22)}50%{opacity:.2;transform:scaleX(.58)}}
 @keyframes summaryBarReady{0%,100%{opacity:.08;transform:scaleX(.28)}50%{opacity:.24;transform:scaleX(.72)}}
 @keyframes summaryBarRest{0%,100%{opacity:.1;transform:scaleX(.38)}50%{opacity:.28;transform:scaleX(.82)}}
@@ -1481,6 +1482,7 @@ def apply() -> list[str]:
         updated = standardize_routine_home_link_clearance(updated)
         updated = _ensure_routine_display_head(updated)
         updated = _move_routine_display_stylesheets_to_tail(updated)
+        updated = standardize_progress_indicator_motion(updated)
         files[day].write_text(updated, encoding="utf-8", newline="\n")
         changed.append(filename)
     media_manifest = ROOT / "media-optimization-manifest.json"

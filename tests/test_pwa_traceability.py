@@ -48,6 +48,16 @@ class PwaTraceabilityTests(unittest.TestCase):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, self.traceability)
 
+    def test_performance_requirements_have_matching_tdd_and_traceability(self):
+        for requirement, test_case in (
+            ("NFR-PRF-001", "TST-PERF-001"),
+            ("NFR-PRF-002", "TST-PERF-002"),
+            ("NFR-PRF-003", "TST-PERF-003"),
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertRegex(self.tdd, rf"\| {requirement} \| {test_case}\b")
+                self.assertRegex(self.traceability, rf"\| {requirement} \|[^\n]*{test_case}\b")
+
 
 if __name__ == "__main__":
     unittest.main()

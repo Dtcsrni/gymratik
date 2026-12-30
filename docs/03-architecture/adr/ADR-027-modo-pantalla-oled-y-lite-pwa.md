@@ -2,8 +2,8 @@
 
 - **Estado:** Accepted
 - **Fecha:** 2026-12-29
-- **Requisitos:** FUN-PRO-023, NFR-PRF-001
-- **Pruebas:** TST-PRO-023, TST-PERF-001
+- **Requisitos:** FUN-PRO-023, NFR-PRF-001, NFR-PRF-003
+- **Pruebas:** TST-PRO-023, TST-PERF-001, TST-PERF-003
 
 ## Contexto
 
@@ -28,6 +28,11 @@ respaldo de entrenamiento.
    `gymratik-backup`.
 5. El generador compartido de rutinas conserva el script en `<head>`, el color
    de tema negro y las hojas compartidas después de los estilos en línea.
+6. En modo completo, los pulsos de HUD, foco, descanso, progreso y máquina
+   ocupada se ejecutan una vez por cambio de estado y duran como máximo 650 ms.
+   El texto, color y estado permanecen visibles. Se conservan señales repetidas
+   solo durante una cuenta regresiva final o un gesto sostenido; Lite y
+   `prefers-reduced-motion` apagan toda animación decorativa.
 
 ## Consecuencias
 
@@ -56,3 +61,6 @@ respaldo de entrenamiento.
   pestañas, alcance visual y preservación de controles/datos.
 - `TST-PERF-001` mantiene medición física separada de la validación estática;
   ninguna cifra de ahorro se infiere del tema oscuro o de CSS.
+- `TST-PERF-003` verifica en las cuatro rutinas el límite de una iteración para
+  los indicadores de estado, y Chromium comprueba Lite/movimiento reducido.
+  Esto no demuestra una reducción cuantificada de batería física.

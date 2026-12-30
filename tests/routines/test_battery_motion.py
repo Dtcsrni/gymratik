@@ -17,6 +17,25 @@ from standardize_muscle_visuals import ROUTINE_DISPLAY_STYLESHEETS, _move_routin
 
 
 class BatteryAwareMotionTests(unittest.TestCase):
+    def test_workout_status_motion_is_finite_and_transition_scoped(self) -> None:
+        routines = sorted((ROOT / "data/rutinas_autocontenidas/canonicas").glob("Rutina_Dia_*_V1.html"))
+        self.assertEqual(len(routines), 4)
+        perpetual_status_animation = re.compile(
+            r"animation:(?:machineWaitingPulse|restSlowPulse|activityFastPulse|progressPulse|"
+            r"progressActiveSweep|timerActivityPulse|timerActivitySweep)[^;}]*infinite"
+        )
+        for path in routines:
+            with self.subTest(routine=path.name):
+                source = path.read_text(encoding="utf-8")
+                self.assertIn("animation:machineWaitingPulse .65s ease-out 1 both", source)
+                self.assertIn("animation:exerciseBarPulse .55s ease-out 1 both", source)
+                self.assertIn("animation:summaryBarWaiting .65s ease-out 1 both", source)
+                self.assertIn("animation:restSlowPulse .65s ease-out 1 both", source)
+                self.assertIsNone(
+                    perpetual_status_animation.search(source),
+                    f"{path.name}: hay un indicador de estado con animación infinita",
+                )
+
     def test_day_one_gif_injector_is_idempotent_and_marks_only_after_insert(self) -> None:
         source = ('    card.dataset.mediaMode = "GIF";\n' * 17) + (
             '    visual.insertBefore(box, visual.querySelector(".videoProof"));\n'

@@ -221,48 +221,48 @@ REST_COUNTDOWN_STYLE = '''<style data-fix="rest-countdown-activity-v1">
 .exerciseTracker .skipExerciseButton:hover,.exerciseTracker .skipExerciseButton:focus-visible,.exerciseTracker .skipExerciseButton.is-holding,.warmupTrackerActions .skipExerciseButton:hover,.warmupTrackerActions .skipExerciseButton:focus-visible,.warmupTrackerActions .skipExerciseButton.is-holding{border-color:rgba(255,179,132,.78);background-color:rgba(74,34,38,.82);color:#ffe0d3;opacity:1}
 .exerciseTracker .skipExerciseButton:disabled,.warmupTrackerActions .skipExerciseButton:disabled{opacity:.3}
 .exerciseTracker .holdFeedback{opacity:.5}
-.exerciseTracker .machinePendingToggle[aria-pressed="true"]{position:relative;z-index:5;pointer-events:auto!important;opacity:1!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2);animation:machineWaitingPulse 2.4s ease-in-out infinite}
+.exerciseTracker .machinePendingToggle[aria-pressed="true"]{position:relative;z-index:5;pointer-events:auto!important;opacity:1!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2);animation:machineWaitingPulse .65s ease-out 1 both}
 @keyframes machineWaitingPulse{0%,100%{box-shadow:0 0 0 1px rgba(255,209,102,.14),0 0 8px rgba(255,209,102,.12)}50%{box-shadow:0 0 0 4px rgba(255,209,102,.3),0 0 16px rgba(255,209,102,.28)}}
 @media(prefers-reduced-motion:reduce){.exerciseTracker .machinePendingToggle[aria-pressed="true"]{animation:none}}
 .summaryExercise.isResting .summaryExerciseState{color:#ffd277}
-.summaryExercise.isResting .summaryExerciseState{animation:restSlowPulse 2.4s ease-in-out infinite}
-.summaryExercise.isSeriesActive .summaryExerciseState{color:#65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
+.summaryExercise.isResting .summaryExerciseState{animation:restSlowPulse .65s ease-out 1 both}
+.summaryExercise.isSeriesActive .summaryExerciseState{color:#65f2dd;animation:activityFastPulse .65s ease-out 1 both}
 .summaryExercise.isPreparing .summaryExerciseState{color:#72dcff}
-.warmupProgressSegment.is-current,.seriesProgressSegment.is-current{border-color:#72dcff;animation:progressPulse 1.15s ease-in-out infinite}
-.warmupProgressSegment.is-current::after,.seriesProgressSegment.is-current::after{transform:scaleX(.38);opacity:1;background-image:linear-gradient(100deg,#159bb3 0%,#35d6a4 55%,#a0d95c 100%);background-size:220% 100%;animation:progressActiveSweep 1.6s linear infinite}
+.warmupProgressSegment.is-current,.seriesProgressSegment.is-current{border-color:#72dcff;animation:progressPulse .65s ease-out 1 both}
+.warmupProgressSegment.is-current::after,.seriesProgressSegment.is-current::after{transform:scaleX(.38);opacity:1;background-image:linear-gradient(100deg,#159bb3 0%,#35d6a4 55%,#a0d95c 100%);background-size:220% 100%;animation:progressActiveSweep .65s ease-out 1 both}
 .warmupProgressSegment.is-next,.seriesProgressSegment.is-next{border-color:rgba(114,220,255,.32);animation:none}
-.summaryToggle.isActive::before,.summaryToggle.isResting::before,.summaryToggle.isPreparing::before{content:"";width:.48rem;height:.48rem;flex:none;border-radius:50%;background:currentColor;box-shadow:0 0 .55rem currentColor;animation:activityFastPulse .68s ease-in-out infinite}
+.summaryToggle.isActive::before,.summaryToggle.isResting::before,.summaryToggle.isPreparing::before{content:"";width:.48rem;height:.48rem;flex:none;border-radius:50%;background:currentColor;box-shadow:0 0 .55rem currentColor;animation:activityFastPulse .65s ease-out 1 both}
 .warmupTracker>.warmupProgressSegments{margin:.3rem 0 .45rem}
 .warmupInstructions{margin:.15rem 0 .4rem;color:#c5e3eb;font-size:.68rem;line-height:1.4}
 .exerciseTrackerExerciseName{display:flex;align-items:center;gap:.4rem;min-width:0;margin:.28rem 0 .45rem;padding:.38rem .55rem;border-left:3px solid #65f2dd;border-radius:.45rem;background:rgba(15,88,78,.2);color:#c9fff2;font-size:.72rem;font-weight:950;line-height:1.3;overflow-wrap:anywhere}
-.exerciseWarmupHint{flex:1 1 100%;margin:.25rem 0;padding:.5rem .65rem;border:1px solid rgba(255,210,119,.4);border-radius:.7rem;background:rgba(112,79,21,.2);color:#ffe4a4;font-size:.68rem;line-height:1.4}.exerciseWarmupHint[hidden]{display:none!important}.exerciseTracker.is-approximation{border-color:rgba(255,210,119,.68);box-shadow:0 0 0 1px rgba(255,210,119,.12)}.exerciseTracker .approximationProgress{display:flex;align-items:center;gap:.45rem;margin:.35rem 0;color:#ffd277;font-size:.68rem;font-weight:850}.approximationProgress[hidden]{display:none!important}.approximationProgressTrack{height:8px;flex:1;overflow:hidden;border:1px solid rgba(255,210,119,.38);border-radius:999px;background:rgba(6,25,37,.82)}.approximationProgressTrack>span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b98221,#ffd277);transition:width .25s ease}.approximationProgress[data-active=true] .approximationProgressTrack>span{width:48%;animation:restSlowPulse 2.4s ease-in-out infinite}.approximationProgress[data-complete=true] .approximationProgressTrack>span{width:100%}.performanceEntry.is-approximation{border-color:rgba(255,210,119,.48)!important;background:linear-gradient(145deg,rgba(65,48,22,.68),rgba(5,22,34,.96))!important}.performanceEntry.is-approximation .progressionCue{color:#ffe4a4!important}button.completeSetButton.is-approximation{border-color:#ffd277;background:linear-gradient(135deg,#9a6b17,#725019);color:#fff0bd;box-shadow:0 0 0 1px rgba(255,210,119,.2)}button.completeSetButton.is-approximation-active{animation:restSlowPulse 2.4s ease-in-out infinite}.exerciseTracker.is-approximation .exerciseWarmupHint{display:block}
+.exerciseWarmupHint{flex:1 1 100%;margin:.25rem 0;padding:.5rem .65rem;border:1px solid rgba(255,210,119,.4);border-radius:.7rem;background:rgba(112,79,21,.2);color:#ffe4a4;font-size:.68rem;line-height:1.4}.exerciseWarmupHint[hidden]{display:none!important}.exerciseTracker.is-approximation{border-color:rgba(255,210,119,.68);box-shadow:0 0 0 1px rgba(255,210,119,.12)}.exerciseTracker .approximationProgress{display:flex;align-items:center;gap:.45rem;margin:.35rem 0;color:#ffd277;font-size:.68rem;font-weight:850}.approximationProgress[hidden]{display:none!important}.approximationProgressTrack{height:8px;flex:1;overflow:hidden;border:1px solid rgba(255,210,119,.38);border-radius:999px;background:rgba(6,25,37,.82)}.approximationProgressTrack>span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b98221,#ffd277);transition:width .25s ease}.approximationProgress[data-active=true] .approximationProgressTrack>span{width:48%;animation:restSlowPulse .65s ease-out 1 both}.approximationProgress[data-complete=true] .approximationProgressTrack>span{width:100%}.performanceEntry.is-approximation{border-color:rgba(255,210,119,.48)!important;background:linear-gradient(145deg,rgba(65,48,22,.68),rgba(5,22,34,.96))!important}.performanceEntry.is-approximation .progressionCue{color:#ffe4a4!important}button.completeSetButton.is-approximation{border-color:#ffd277;background:linear-gradient(135deg,#9a6b17,#725019);color:#fff0bd;box-shadow:0 0 0 1px rgba(255,210,119,.2)}button.completeSetButton.is-approximation-active{animation:restSlowPulse .65s ease-out 1 both}.exerciseTracker.is-approximation .exerciseWarmupHint{display:block}
 .warmupTrackerActions button[data-phase="preparing"],.warmupTrackerActions button[data-phase="cardio"],.warmupTrackerActions button[data-phase="mobility"]{border-color:rgba(114,220,255,.7);background:rgba(24,75,101,.7);color:#d8f5ff}
 .warmupTrackerActions button[data-phase="done"]{border-color:rgba(101,242,221,.65);background:rgba(19,73,72,.65);color:#b9fff1}
 .warmupTrackerActions [hidden]{display:none!important}.warmupTrackerActions .holdFeedback{flex:1 1 100%;margin:.05rem .15rem 0;color:#b4cbd3;font-size:.62rem;line-height:1.35}
-.summaryToggle.isResting{border:1px solid rgba(255,210,119,.78);background:linear-gradient(90deg,rgba(112,79,21,.96),rgba(83,61,29,.92));color:#ffe4a4;animation:restSlowPulse 2.4s ease-in-out infinite}
-.summaryToggle.isActive{border:1px solid rgba(101,242,221,.78);background:linear-gradient(90deg,rgba(19,105,91,.96),rgba(19,73,72,.92));color:#b9fff1;animation:activityFastPulse .68s ease-in-out infinite}
+.summaryToggle.isResting{border:1px solid rgba(255,210,119,.78);background:linear-gradient(90deg,rgba(112,79,21,.96),rgba(83,61,29,.92));color:#ffe4a4;animation:restSlowPulse .65s ease-out 1 both}
+.summaryToggle.isActive{border:1px solid rgba(101,242,221,.78);background:linear-gradient(90deg,rgba(19,105,91,.96),rgba(19,73,72,.92));color:#b9fff1;animation:activityFastPulse .65s ease-out 1 both}
 .summaryToggle.isPreparing{border:1px solid rgba(114,220,255,.65);background:linear-gradient(90deg,rgba(24,75,101,.96),rgba(15,45,65,.92));color:#bfeeff}
 .summaryToggle.isApproximation,.summaryActivityStatus.isApproximation{border-color:rgba(255,210,119,.72);background:linear-gradient(105deg,rgba(112,79,21,.62),rgba(83,61,29,.46));color:#ffe4a4}
-.summaryToggle.isApproximation::before,.summaryActivityStatus.isApproximation .summaryActivityIndicator{background:#ffd277;box-shadow:0 0 .55rem #ffd277;animation:restSlowPulse 2.4s ease-in-out infinite}
+.summaryToggle.isApproximation::before,.summaryActivityStatus.isApproximation .summaryActivityIndicator{background:#ffd277;box-shadow:0 0 .55rem #ffd277;animation:restSlowPulse .65s ease-out 1 both}
 .summaryExercise.isApproximation{border-color:rgba(255,210,119,.72);background:rgba(83,61,29,.42)}
 button.completeSetButton.is-resting{border-color:#ffd277;background:linear-gradient(135deg,#9a6b17,#725019);color:#fff0bd;box-shadow:0 0 0 1px rgba(255,210,119,.2)}
 button.completeSetButton.is-series-active{border-color:#65f2dd;background:linear-gradient(135deg,#159d83,#146d5e);color:#eafff8;box-shadow:0 0 0 1px rgba(101,242,221,.2)}
-button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gradient(135deg,#18506b,#17384c);color:#d8f5ff;animation:preparationPulse 1.3s ease-in-out infinite}
+button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gradient(135deg,#18506b,#17384c);color:#d8f5ff;animation:preparationPulse .65s ease-out 1 both}
 .exerciseTracker:has(.completeSetButton.is-resting){border-color:rgba(255,210,119,.82);box-shadow:0 0 18px rgba(255,210,119,.14)}
 .exerciseTracker:has(.completeSetButton.is-series-active){border-color:rgba(101,242,221,.76);box-shadow:0 0 18px rgba(101,242,221,.14)}
-.exerciseTracker:has(.completeSetButton.is-resting) .exerciseRest{border-color:#ffd277;background:rgba(112,79,21,.44);color:#ffe4a4;animation:restSlowPulse 2.4s ease-in-out infinite}
-.exerciseTracker:has(.completeSetButton.is-series-active) .seriesProgressSegment.is-current{border-color:#65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
-.summaryExercise.isResting{border-color:rgba(255,210,119,.78);background:rgba(83,61,29,.5);animation:restSlowPulse 2.4s ease-in-out infinite}
+.exerciseTracker:has(.completeSetButton.is-resting) .exerciseRest{border-color:#ffd277;background:rgba(112,79,21,.44);color:#ffe4a4;animation:restSlowPulse .65s ease-out 1 both}
+.exerciseTracker:has(.completeSetButton.is-series-active) .seriesProgressSegment.is-current{border-color:#65f2dd;animation:activityFastPulse .65s ease-out 1 both}
+.summaryExercise.isResting{border-color:rgba(255,210,119,.78);background:rgba(83,61,29,.5);animation:restSlowPulse .65s ease-out 1 both}
 .summaryExercise.isSeriesActive{border-color:rgba(101,242,221,.78);background:rgba(19,73,72,.56)}
-.seriesProgressSegment.is-current.is-resting{border-color:#ffd277;animation:restSlowPulse 2.4s ease-in-out infinite}
-.seriesProgressSegment.is-current.is-resting::after{transform:scaleX(.38);background-image:linear-gradient(100deg,#b98221 0%,#ffd277 55%,#fff0bd 100%);background-size:220% 100%;animation:progressActiveSweep 2.4s linear infinite}
-.seriesProgressSegment.is-current.is-active{border-color:#65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
+.seriesProgressSegment.is-current.is-resting{border-color:#ffd277;animation:restSlowPulse .65s ease-out 1 both}
+.seriesProgressSegment.is-current.is-resting::after{transform:scaleX(.38);background-image:linear-gradient(100deg,#b98221 0%,#ffd277 55%,#fff0bd 100%);background-size:220% 100%;animation:progressActiveSweep .65s ease-out 1 both}
+.seriesProgressSegment.is-current.is-active{border-color:#65f2dd;animation:activityFastPulse .65s ease-out 1 both}
 .summaryActivityStatus.isResting{border-color:rgba(255,210,119,.62);background:rgba(83,61,29,.38);color:#ffe4a4}
 .summaryActivityStatus.isActive{border-color:rgba(101,242,221,.58);background:rgba(19,73,72,.38);color:#b9fff1}
 .summaryActivityStatus.isPreparing{border-color:rgba(114,220,255,.56);background:rgba(24,75,101,.36);color:#d8f5ff}
-.summaryActivityStatus.isResting .summaryActivityIndicator{background:#ffd277;box-shadow:0 0 .55rem #ffd277;animation:restSlowPulse 2.4s ease-in-out infinite}
-.summaryActivityStatus.isActive .summaryActivityIndicator{background:#65f2dd;box-shadow:0 0 .55rem #65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
-.summaryActivityStatus.isPreparing .summaryActivityIndicator{background:#72dcff;box-shadow:0 0 .55rem #72dcff;animation:preparationPulse 1.3s ease-in-out infinite}
+.summaryActivityStatus.isResting .summaryActivityIndicator{background:#ffd277;box-shadow:0 0 .55rem #ffd277;animation:restSlowPulse .65s ease-out 1 both}
+.summaryActivityStatus.isActive .summaryActivityIndicator{background:#65f2dd;box-shadow:0 0 .55rem #65f2dd;animation:activityFastPulse .65s ease-out 1 both}
+.summaryActivityStatus.isPreparing .summaryActivityIndicator{background:#72dcff;box-shadow:0 0 .55rem #72dcff;animation:preparationPulse .65s ease-out 1 both}
 .exerciseTimerChip.is-countdown-final,.summaryActivityStatus.is-countdown-final{animation:preparationPulse .65s ease-in-out infinite}
 .exerciseTracker button.completeSetButton.is-holding,.exerciseTracker button.skipExerciseButton.is-holding,.warmupTrackerActions button.skipExerciseButton.is-holding{--hold-progress:0%;--hold-base-start:#159d83;--hold-base-end:#146d5e;position:relative;background-image:linear-gradient(90deg,rgba(124,255,227,.62),rgba(236,255,248,.7)),linear-gradient(135deg,var(--hold-base-start),var(--hold-base-end));background-position:left top,left top;background-repeat:no-repeat;background-size:var(--hold-progress,0%) 100%,100% 100%;filter:brightness(1.08);animation:holdPressPulse .65s ease-in-out infinite}
 .exerciseTracker button.completeSetButton.is-holding{transition:background-size 5s linear,border-color .18s ease,filter .18s ease}
@@ -328,9 +328,9 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .exerciseTimerChip[data-kind="preparation"]{border-color:#bba0ff;background:linear-gradient(125deg,rgba(62,43,113,.98),rgba(37,37,83,.98))}
 .exerciseTimerChip[data-kind="preparation"] .exerciseTimerValue{color:#e1d6ff}
 .exerciseTimerChip[data-kind="active-set"]{border-color:#62ffe0;background:linear-gradient(105deg,rgba(11,112,97,.98),rgba(10,62,71,.98));box-shadow:0 0 16px rgba(101,242,221,.2)}
-.exerciseTimerChip[data-kind="active-set"]::before,.exerciseTimerChip[data-kind="active-rest"]::before{position:absolute;top:.45rem;left:.52rem;width:.42rem;height:.42rem;border-radius:50%;background:#65f2dd;content:"";box-shadow:0 0 .5rem currentColor;animation:timerActivityPulse .82s ease-in-out infinite}
+.exerciseTimerChip[data-kind="active-set"]::before,.exerciseTimerChip[data-kind="active-rest"]::before{position:absolute;top:.45rem;left:.52rem;width:.42rem;height:.42rem;border-radius:50%;background:#65f2dd;content:"";box-shadow:0 0 .5rem currentColor;animation:timerActivityPulse .65s ease-out 1 both}
 .exerciseTimerChip[data-kind="active-set"] .exerciseTimerLabel,.exerciseTimerChip[data-kind="active-rest"] .exerciseTimerLabel{padding-left:.72rem}
-.exerciseTimerChip[data-kind="active-set"]::after{position:absolute;right:0;bottom:0;left:0;height:2px;background:linear-gradient(90deg,transparent,#65f2dd,transparent);content:"";animation:timerActivitySweep 2.3s ease-in-out infinite}
+.exerciseTimerChip[data-kind="active-set"]::after{position:absolute;right:0;bottom:0;left:0;height:2px;background:linear-gradient(90deg,transparent,#65f2dd,transparent);content:"";animation:timerActivitySweep .65s ease-out 1 both}
 .exerciseTimerChip[data-kind="active-rest"]{border-color:#ffd277;background:linear-gradient(105deg,rgba(139,91,14,.98),rgba(83,55,19,.98));box-shadow:0 0 14px rgba(255,210,119,.2)}
 .exerciseTimerChip[data-kind="active-rest"]::after{position:absolute;right:0;bottom:0;left:0;height:2px;transform:scaleX(var(--timer-progress,0));transform-origin:left;background:linear-gradient(90deg,#b98221,#ffd277);content:"";transition:transform .35s linear}
 .exerciseTimerChip[data-kind="active-rest"]::before{background:#ffd277;color:#ffd277}
@@ -360,7 +360,7 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 .summaryExercise.isDone::after{transform:scaleX(1);background:linear-gradient(90deg,#1ec89b,#88e56c)}
 .summaryExercise.isCurrent{border-color:rgba(101,242,221,.7);box-shadow:0 0 0 1px rgba(101,242,221,.16)}
 .summaryExercise.isCurrent:not(.isSeriesActive):not(.isResting){animation:none}
-.summaryExercise.isSeriesActive::after{filter:brightness(1.15);animation:activityFastPulse .68s ease-in-out infinite}
+.summaryExercise.isSeriesActive::after{filter:brightness(1.15);animation:activityFastPulse .65s ease-out 1 both}
 .summaryExercise.isResting{box-shadow:0 0 0 1px rgba(255,210,119,.24),0 0 14px rgba(255,210,119,.12)}
 .summaryProgressTrack{height:7px;overflow:hidden;border:1px solid rgba(114,220,255,.18);border-radius:999px;background:rgba(4,20,31,.78)}
 .summaryProgressTrack>span{display:block;width:100%;height:100%;transform:scaleX(var(--summary-progress,0));transform-origin:left;border-radius:inherit;background:linear-gradient(90deg,#159bb3,#35d6a4,#a0d95c);transition:transform .5s cubic-bezier(.2,.75,.25,1)}
@@ -370,9 +370,9 @@ button.completeSetButton.is-preparing{border-color:#72dcff;background:linear-gra
 #summaryToggle #summaryHeadline{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 #summaryActivityHeadline{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bfdce5;font-size:.72rem;font-weight:750;line-height:1.2}
 #summaryActivityHeadline::before{content:"";display:inline-block;width:.4rem;height:.4rem;margin-right:.35rem;border-radius:50%;vertical-align:.03rem;background:#82aebb}
-#summaryToggle.isResting #summaryActivityHeadline::before{background:#ffd277;animation:restSlowPulse 2.4s ease-in-out infinite}
-#summaryToggle.isActive #summaryActivityHeadline::before{background:#65f2dd;animation:activityFastPulse .68s ease-in-out infinite}
-#summaryToggle.isPreparing #summaryActivityHeadline::before{background:#72dcff;animation:preparationPulse 1.3s ease-in-out infinite}
+#summaryToggle.isResting #summaryActivityHeadline::before{background:#ffd277;animation:restSlowPulse .65s ease-out 1 both}
+#summaryToggle.isActive #summaryActivityHeadline::before{background:#65f2dd;animation:activityFastPulse .65s ease-out 1 both}
+#summaryToggle.isPreparing #summaryActivityHeadline::before{background:#72dcff;animation:preparationPulse .65s ease-out 1 both}
 #summaryToggle .summaryMascotWrap{grid-column:3;grid-row:1/3}
 #summaryToggle .summaryChevron{grid-column:4;grid-row:1/3;align-self:center;margin-left:0!important;font-size:1.1rem!important}
 #summaryToggle[aria-expanded="true"]{grid-template-columns:auto minmax(0,1fr) 88px auto!important;grid-template-rows:auto;min-height:50px!important}
@@ -3713,7 +3713,15 @@ def standardize_warmup_cardio_minimum(source: str) -> str:
     return source[:warmup_match.start()] + section + source[warmup_match.end():]
 
 
+def standardize_progress_indicator_motion(source: str) -> str:
+    return source.replace(
+        ".warmupProgressSegment.is-current,.warmupProgressSegment.is-next,.seriesProgressSegment.is-current,.seriesProgressSegment.is-next{border-color:#72dcff;animation:progressPulse 1.15s ease-in-out infinite;}",
+        ".warmupProgressSegment.is-current,.seriesProgressSegment.is-current{border-color:#72dcff;animation:progressPulse .65s ease-out 1 both}.warmupProgressSegment.is-next,.seriesProgressSegment.is-next{border-color:#72dcff;animation:none;}",
+    )
+
+
 def standardize_muscle_visuals(source: str) -> str:
+    source = standardize_progress_indicator_motion(source)
     source = standardize_routine_context_disclosure(source)
     source = standardize_technique_guidance(source)
     source = standardize_technique_accordion(source)
