@@ -32,6 +32,7 @@ actual.
 | UX-015 | Exportar o importar el respaldo local exigía abrir el editor opcional del perfil, y los mensajes de esas acciones se escribían dentro del editor. | Los controles se trasladaron a «Datos locales y respaldo», dentro de Ajustes de la app. Exportar e importar son botones accesibles por teclado/tacto y tienen un estado propio con indicadores semánticos de espera, éxito, bloqueo o error. La exportación sigue generando JSON esquema 4; la importación mantiene validación de esquemas 3/4. |
 | UX-016 | La confirmación del reemplazo de respaldo y del reinicio general usaba el diálogo del navegador, con una presentación ajena a la app y sin un resumen visual de la acción. | Un diálogo de Gymratik explica el alcance, muestra «Volver» y una acción destructiva explícita, mantiene Tab/Shift+Tab dentro, recibe foco en cancelar, restaura el foco al cerrar, admite Escape y respeta movimiento reducido. No usa blur en el fondo. |
 | UX-017 | El panel de progreso de cada rutina reemplazaba el total canónico por el número fijo 28 después de cargar JavaScript; el Día 1 mostraba 0/23 en el resumen y 0/28 en el panel gamificado. | El denominador ahora se deriva de las series planificadas por rutina y se etiqueta «series efectivas». El calentamiento permanece como hito independiente. `test_gamification_series_counter_matches_each_routine_plan` y `scripts/e2e_routine_activity_check.py --gamification-only` cubren los cuatro días. |
+| UX-018 | El primer paso de la sesión quedaba varios bloques debajo de una cabecera visual extensa, sin un acceso directo que explicara cómo comenzar. | Cada cabecera muestra «Empezar por el calentamiento» con un indicador de paso y lleva al control real de seguimiento. La llegada animada es breve y se apaga con movimiento reducido o Lite. `test_each_routine_exposes_a_guided_start_link_to_warmup` y `scripts/e2e_routine_activity_check.py --guided-start-only` lo verifican en los cuatro días. |
 
 ## Validación disponible
 
@@ -65,10 +66,13 @@ actual.
   con el editor cerrado, que su estado usa `role="status"` y `aria-live`, y que
   los diálogos de importación y reinicio explican el alcance, inician foco en
   cancelar y restauran el foco al cerrar; se prueban cancelar y confirmar.
+- `scripts/e2e_routine_activity_check.py --guided-start-only` valida a 390×844
+  el acceso visible al calentamiento, su destino, el botón real de inicio y el
+  movimiento breve en Full, `prefers-reduced-motion` y Lite en las cuatro rutinas.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.26.1 incluye 223 URL y suma 49 283 101 bytes, bajo el
+- El manifiesto 0.26.2 incluye 223 URL y suma 49 286 689 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.

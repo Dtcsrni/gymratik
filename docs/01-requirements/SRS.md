@@ -187,6 +187,8 @@ La rutina canónica no cambia automáticamente según el objetivo del perfil, el
 - **NFR-USA-003 · P1:** portada, rutinas e historial usarán tokens visuales compartidos para superficies, estados, acentos y foco. Los estados semánticos de texto y control mantendrán contraste mínimo 4.5:1 contra superficies OLED; Lite podrá oscurecer las superficies sin cambiar el fondo negro ni ocultar el significado de los estados. En las rutinas, el lienzo negro deberá mantenerse desde la primera pintura aunque la hoja compartida de pantalla tarde en cargar.
 - **NFR-USA-004 · P1:** los indicadores de progreso de una rutina presentarán el mismo total de series efectivas que su plan canónico; el calentamiento se identificará como hito aparte y no inflará ni cambiará ese total.
   - Aceptación: los cuatro días muestran denominadores 23, 23, 22 y 22 antes y después de inicializar JavaScript; el valor dinámico se deriva de las claves planificadas por ejercicio y se etiqueta como «series efectivas».
+- **NFR-USA-005 · P1:** cada rutina ofrecerá en su primera pantalla un acceso visible al primer paso guiado, el calentamiento, con área táctil de al menos 48 px.
+  - Aceptación: en 390×844 el acceso aparece antes de desplazarse, usa la etiqueta «Empezar por el calentamiento», lleva al control de seguimiento de calentamiento y desactiva su animación en movimiento reducido y Lite.
 - **NFR-MAI-002 · P0:** los cambios de arquitectura significativa de la PWA tendrán un ADR actualizado.
 - **NFR-COM-001 · P0:** los cambios incompatibles del esquema de respaldo o almacenamiento tendrán versión explícita y una migración probada.
 

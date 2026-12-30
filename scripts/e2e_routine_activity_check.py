@@ -4154,6 +4154,75 @@ def validate_gamification_series_counter(browser) -> dict:
     return {"daysChecked": len(results), "results": results}
 
 
+def validate_guided_start_shortcut(browser) -> dict:
+    """The first routine action is visible and takes users to its warm-up control."""
+    results = []
+    for routine_name, _sex, _variant in ROUTINES:
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=2,
+            is_mobile=True,
+            has_touch=True,
+            service_workers="block",
+            reduced_motion="reduce",
+        )
+        context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
+        page = context.new_page()
+        page.goto(
+            f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(routine_name)}",
+            wait_until="domcontentloaded",
+        )
+        shortcut = page.locator(".routine-start-link")
+        if shortcut.count() != 1 or not shortcut.is_visible():
+            context.close()
+            raise AssertionError(f"{routine_name}: falta el acceso visible al primer paso de la rutina")
+        state = shortcut.evaluate(
+            "element => {const box=element.getBoundingClientRect();const style=getComputedStyle(element);"
+            "return {href:element.getAttribute('href'),label:element.innerText.trim(),top:box.top,bottom:box.bottom,height:box.height,"
+            "viewportHeight:innerHeight,transitionDuration:style.transitionDuration,animationName:style.animationName,color:style.color,background:style.backgroundImage}}"
+        )
+        if state["href"] != "#warmupTracker" or "Empezar por el calentamiento" not in state["label"]:
+            context.close()
+            raise AssertionError(f"{routine_name}: etiqueta o destino incorrecto: {state}")
+        if state["height"] < 48 or state["top"] < 0 or state["bottom"] > state["viewportHeight"]:
+            context.close()
+            raise AssertionError(f"{routine_name}: la acción inicial es pequeña o queda fuera del primer viewport: {state}")
+        if state["transitionDuration"] not in {"0s", "0s, 0s"} or state["animationName"] != "none":
+            context.close()
+            raise AssertionError(f"{routine_name}: el acceso mantiene movimiento con movimiento reducido: {state}")
+        shortcut.click()
+        page.wait_for_function("location.hash === '#warmupTracker'")
+        target_visible = page.locator("#warmupTracker").evaluate(
+            "element => {const box=element.getBoundingClientRect();return box.bottom>0 && box.top<innerHeight}"
+        )
+        start_button_visible = page.locator("#warmupAction").is_visible()
+        if not target_visible or not start_button_visible:
+            context.close()
+            raise AssertionError(f"{routine_name}: el acceso no lleva a la acción de calentamiento")
+        results.append({"routine": routine_name, "visibleBeforeScroll": True, "warmupActionReached": True, "reducedMotion": True})
+        context.close()
+
+    motion_context = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="no-preference")
+    motion_context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
+    motion_page = motion_context.new_page()
+    motion_page.goto(
+        f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(ROUTINES[0][0])}",
+        wait_until="domcontentloaded",
+    )
+    full_motion = motion_page.locator(".routine-start-link").evaluate(
+        "element => {const style=getComputedStyle(element);return {animationName:style.animationName,animationDuration:style.animationDuration}}"
+    )
+    if full_motion != {"animationName": "routine-start-enter", "animationDuration": "0.32s"}:
+        motion_context.close()
+        raise AssertionError(f"El acceso guiado no tiene su llegada breve en modo completo: {full_motion}")
+    motion_page.evaluate("document.documentElement.dataset.powerMode='lite'")
+    lite_motion_name = motion_page.locator(".routine-start-link").evaluate("element => getComputedStyle(element).animationName")
+    motion_context.close()
+    if lite_motion_name != "none":
+        raise AssertionError(f"El modo Lite conserva movimiento de llegada: {lite_motion_name}")
+    return {"daysChecked": len(results), "results": results, "fullMotion": full_motion, "liteAnimation": lite_motion_name}
+
+
 def validate_mobile_navigation(browser) -> dict:
     """Verify the mobile dock geometry and its real local destinations."""
     context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -4240,6 +4309,7 @@ def main() -> None:
     parser.add_argument("--repetition-layout-only", action="store_true", help="verifica en los cuatro días que seleccionar repeticiones no mueva el selector hacia Quitar")
     parser.add_argument("--badge-grid-only", action="store_true", help="verifica que las pills del cronómetro ocupen dos columnas alineadas en los cuatro días")
     parser.add_argument("--gamification-only", action="store_true", help="verifica que el progreso gamificado muestre las series efectivas reales de cada rutina")
+    parser.add_argument("--guided-start-only", action="store_true", help="verifica el acceso móvil al primer paso de cada rutina y movimiento reducido")
     args = parser.parse_args()
     SCREENSHOT_DIR = args.screenshot_dir
     server = create_isolated_server()
@@ -4264,6 +4334,11 @@ def main() -> None:
                 result = validate_gamification_series_counter(browser)
                 browser.close()
                 print(json.dumps({"status": "E2E_GAMIFICATION_OK", **result}, ensure_ascii=False, indent=2))
+                return
+            if args.guided_start_only:
+                result = validate_guided_start_shortcut(browser)
+                browser.close()
+                print(json.dumps({"status": "E2E_GUIDED_START_OK", **result}, ensure_ascii=False, indent=2))
                 return
             if args.offline_only:
                 result = validate_installed_offline_package(browser)

@@ -431,3 +431,75 @@ body[data-ui-surface="records"] .hero-status[data-state]::before {
     transform: none !important;
   }
 }
+
+/* Expose the first real action before the long exercise guide begins. */
+.routine-start-link {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 52px;
+  align-items: center;
+  gap: 11px;
+  margin: 14px 0 3px;
+  padding: 9px 14px;
+  border: 1px solid color-mix(in srgb, var(--gk-color-accent) 52%, transparent);
+  border-radius: var(--gk-radius-control);
+  color: var(--gk-color-on-accent);
+  background: linear-gradient(135deg, var(--gk-color-accent), var(--gk-color-accent-secondary));
+  box-shadow: 0 8px 22px rgba(65, 213, 186, .14), inset 0 1px 0 rgba(255, 255, 255, .38);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform var(--gk-motion-fast) ease, filter var(--gk-motion-fast) ease, box-shadow var(--gk-motion-fast) ease;
+}
+
+.routine-start-step {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  place-items: center;
+  border: 1px solid rgba(8, 34, 29, .28);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .28);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 950;
+}
+
+.routine-start-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+.routine-start-copy strong { font-size: .86rem; line-height: 1.15; }
+.routine-start-copy small { font-size: .68rem; font-weight: 700; line-height: 1.2; opacity: .82; }
+.routine-start-arrow { margin-inline-start: 4px; font-size: 1.1rem; font-weight: 950; line-height: 1; }
+
+.routine-start-link:focus-visible {
+  outline: 3px solid var(--gk-color-focus);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 5px var(--gk-canvas), 0 8px 22px rgba(65, 213, 186, .14);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .routine-start-link { animation: routine-start-enter 320ms cubic-bezier(.2, .8, .2, 1) 80ms both; }
+}
+
+@keyframes routine-start-enter {
+  from { opacity: .72; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .routine-start-link:hover {
+    filter: brightness(1.08) saturate(1.04);
+    box-shadow: 0 11px 26px rgba(65, 213, 186, .2), inset 0 1px 0 rgba(255, 255, 255, .5);
+    transform: translateY(-1px);
+  }
+  .routine-start-link:active { transform: translateY(1px) scale(.985); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routine-start-link { transition: none; }
+}

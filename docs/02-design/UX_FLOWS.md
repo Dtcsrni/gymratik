@@ -36,6 +36,10 @@ pueden usar con el editor personal cerrado y sin guardar un perfil.
 
 ## Flujo de sesión
 
+En cada rutina, la cabecera presenta «Empezar por el calentamiento» como acceso
+visible al primer control de la sesión. El enlace desplaza al seguimiento del
+calentamiento y conserva el botón de inicio como confirmación de la acción.
+
 ```text
 Sugerencia de llegada
  → confirmar inicio

@@ -107,6 +107,20 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
                 )
                 self.assertNotIn("progress.doneSeries}/28 series", source)
 
+    def test_each_routine_exposes_a_guided_start_link_to_warmup(self) -> None:
+        styles = (ROOT / "ui-system.css").read_text(encoding="utf-8")
+        self.assertIn(".routine-start-link", styles)
+        self.assertIn(".routine-start-link:focus-visible", styles)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", styles)
+        for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
+            source = path.read_text(encoding="utf-8")
+            hero = source.split('<header class="hero">', 1)[1].split("</header>", 1)[0]
+            with self.subTest(routine=path.name):
+                self.assertEqual(hero.count('class="routine-start-link"'), 1)
+                self.assertIn('href="#warmupTracker"', hero)
+                self.assertIn("Empezar por el calentamiento", hero)
+                self.assertIn('id="warmupTracker"', source)
+
     def test_rest_intervals_match_all_routine_cards_and_minimum_timer_contract(self) -> None:
         previous_minima_seconds = {
             1: (120, 120, 120, 90, 90, 90, 120),

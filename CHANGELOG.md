@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-30
+
+### Fixed
+
+- Las cuatro rutinas carecían de un acceso directo al primer paso; ahora la
+  cabecera lleva al control de calentamiento y respeta movimiento reducido/Lite.
+
 ## [0.26.1] - 2026-12-30
 
 ### Fixed
