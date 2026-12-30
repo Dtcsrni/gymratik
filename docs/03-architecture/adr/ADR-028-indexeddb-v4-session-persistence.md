@@ -42,6 +42,9 @@ La versión anterior utiliza IndexedDB v3, fallback heredado en `localStorage` y
 - Un fallo inyectado de la transacción de migración deja las claves heredadas intactas. Tras una migración correcta, las claves se eliminan y repetir la apertura no duplica sesiones ni snapshots.
 - La actualización conserva registros IndexedDB v1/v2/v3 y stores desconocidos. La exportación v4 tiene round-trip; un respaldo v3 válido se importa; entradas inválidas no cambian el estado.
 
-## Evidencia pendiente
+## Evidencia y pendientes
 
-Las pruebas unitarias de migración y las pruebas de navegador sintéticas se registran por separado. Una capa fake de IndexedDB no demuestra transacciones reales del navegador. La restauración de pestaña/PWA instalada, actualización real y comportamiento físico en Realme GT 6 requieren pruebas independientes y no se infieren de los fixtures.
+- **Verificado en host:** `python -m unittest -q tests.test_progress_store_runtime tests.test_progress_store tests.routines.test_canonical_routines` comprueba fixtures v1/v2, datos v3 sintéticos, fallos de escritura/migración y reintentos.
+- **Verificado en navegador real:** `python scripts/e2e_progress_store_browser.py` actualizó una base IndexedDB v3 a v4 en Microsoft Edge, conservó perfil/progreso/sesiones/actividad y un store desconocido, migró una clave legacy y restauró la sesión después de recargar.
+- **Verificado en flujo funcional:** `python scripts/e2e_routine_activity_check.py --functional-only` pasó los cuatro días con persistencia/recarga y caducidad de sesión.
+- **Pendiente:** upgrade real desde IndexedDB v1/v2 en navegador, PWA instalada y validación física en Realme GT 6. Las pruebas del host no demuestran comportamiento de proceso terminado ni consumo energético del teléfono.

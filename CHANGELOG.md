@@ -4,6 +4,8 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-30
+
 ### Fixed
 
 - Las escrituras serializadas limpian correctamente su cola después de completar o fallar; una transacción fallida puede reintentarse sin dejar una promesa rechazada sin manejar.
