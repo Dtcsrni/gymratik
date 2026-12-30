@@ -5,7 +5,9 @@ import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -18,6 +20,7 @@ from build_optimized_media import (  # noqa: E402
     _encode_png,
     _read_frames,
     _verify_candidate,
+    main,
     optimize_file,
 )
 from apply_optimized_media_references import load_approved_resources, rewrite_text  # noqa: E402
@@ -107,6 +110,82 @@ class OptimizedMediaTests(unittest.TestCase):
             self.assertIsNotNone(result.derivative)
             self.assertTrue(Path(result.derivative).is_file())
             self.assertEqual(Path(result.derivative).suffix, ".webp")
+
+    def test_optimizer_does_not_chain_a_lossy_derivative(self) -> None:
+        image = Image.new("RGB", (96, 72), (36, 142, 207))
+        for y in range(10, 62):
+            for x in range(12, 84):
+                image.putpixel((x, y), ((x * 3) % 256, (y * 5) % 256, (x + y) % 256))
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "poster.png"
+            image.save(source, format="PNG")
+
+            first = optimize_file(source, apply=True)
+            derivative = Path(first.derivative or "")
+            second = optimize_file(derivative, apply=True)
+
+            self.assertEqual(first.decision, "approved")
+            self.assertEqual(second.decision, "already-optimized")
+            self.assertIsNone(second.derivative)
+            self.assertFalse(derivative.with_name(derivative.name + ".optimized.webp").exists())
+
+    def test_rebuilding_optimization_manifest_preserves_prior_approvals(self) -> None:
+        image = Image.new("RGBA", (64, 48), (0, 0, 0, 0))
+        for y in range(8, 40):
+            for x in range(10, 54):
+                image.putpixel((x, y), (x * 3, y * 5, (x + y) * 2, 255))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sources = [root / "poster-a.png", root / "poster-b.png"]
+            for source in sources:
+                image.save(source, format="PNG")
+            manifest = root / "media-optimization-manifest.json"
+            first = optimize_file(sources[0], apply=True)
+            _write_manifest(root, [first], manifest)
+            existing_entries = load_approved_resources(root, manifest)
+
+            second = optimize_file(sources[1], apply=True)
+            _write_manifest(root, [second], manifest, existing_entries)
+
+            approved = load_approved_resources(root, manifest)
+            self.assertEqual({entry["source"] for entry in approved}, {"./poster-a.png", "./poster-b.png"})
+
+    def test_cli_preserves_prior_approvals_when_only_derivatives_are_active(self) -> None:
+        image = Image.new("RGBA", (64, 48), (0, 0, 0, 0))
+        for y in range(8, 40):
+            for x in range(10, 54):
+                image.putpixel((x, y), (x * 3, y * 5, (x + y) * 2, 255))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "poster.png"
+            image.save(source, format="PNG")
+            approved_result = optimize_file(source, apply=True)
+            optimization_manifest = root / "media-optimization-manifest.json"
+            _write_manifest(root, [approved_result], optimization_manifest)
+            active_derivative = Path(approved_result.derivative or "")
+            (root / "manifest.webmanifest").write_text(json.dumps({"icons": []}), encoding="utf-8")
+            release_manifest = root / "release-manifest.json"
+            release_manifest.write_text(
+                json.dumps({"resources": [{"url": "./" + active_derivative.name}]}),
+                encoding="utf-8",
+            )
+
+            arguments = [
+                "build_optimized_media.py",
+                "--root",
+                str(root),
+                "--manifest",
+                str(release_manifest),
+                "--apply",
+                "--output-manifest",
+                str(optimization_manifest),
+            ]
+            with patch("sys.argv", arguments), redirect_stdout(io.StringIO()):
+                self.assertEqual(main(), 0)
+
+            preserved = load_approved_resources(root, optimization_manifest)
+            self.assertEqual([entry["source"] for entry in preserved], ["./poster.png"])
+            self.assertFalse(active_derivative.with_name(active_derivative.name + ".optimized.webp").exists())
 
     def test_animated_webp_and_unreviewed_formats_are_not_rewritten(self) -> None:
         frames = [Image.new("RGB", (24, 24), color) for color in ("red", "green")]

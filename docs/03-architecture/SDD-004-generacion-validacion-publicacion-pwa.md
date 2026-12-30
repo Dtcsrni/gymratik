@@ -73,12 +73,15 @@ y el resultado es menor. Los WebP estáticos se ensayan a calidad 100 y método
 El modo de prueba no escribe archivos. `--apply` crea un sidecar
 `<fuente>.<ext>.optimized.webp` después de validar el candidato, conserva la
 fuente y genera `media-optimization-manifest.json` con hashes, tamaños y
-metadatos comprobados. `scripts/apply_optimized_media_references.py` valida los
-hashes y cambia únicamente referencias respaldadas por ese manifiesto; la
-operación es idempotente. Los iconos de instalación quedan en PNG. El generador
-del Service Worker deriva el precache desde las referencias activas y valida
-que cada archivo exista; medios y fallback requeridos siguen offline. La suma
-de `size` del manifiesto se comprueba contra 50 000 000 bytes.
+metadatos comprobados. Un nombre que ya termina en `.optimized.webp` no se
+recodifica para evitar encadenar pérdidas respecto de un derivado; al regenerar
+el manifiesto, el generador valida y conserva las aprobaciones previas y añade
+las nuevas. `scripts/apply_optimized_media_references.py` valida los hashes y
+cambia únicamente referencias respaldadas por ese manifiesto; la operación es
+idempotente. Los iconos de instalación quedan en PNG. El generador del Service
+Worker deriva el precache desde las referencias activas y valida que cada
+archivo exista; medios y fallback requeridos siguen offline. La suma de `size`
+del manifiesto se comprueba contra 50 000 000 bytes.
 
 ### 3.3 Entrenamiento y perfil
 

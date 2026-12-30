@@ -22,6 +22,7 @@ GIF_METHOD = 3
 STATIC_WEBP_QUALITY = 100
 STATIC_WEBP_METHOD = 3
 MINIMUM_PSNR_DB = 42.0
+OPTIMIZED_DERIVATIVE_SUFFIX = ".optimized.webp"
 
 
 @dataclass(frozen=True)
@@ -191,8 +192,23 @@ def _manifest_entry(root: Path, result: MediaResult) -> dict[str, object]:
     }
 
 
-def _write_manifest(root: Path, results: list[MediaResult], path: Path) -> None:
-    entries = [_manifest_entry(root, result) for result in results if result.decision == "approved"]
+def _write_manifest(
+    root: Path,
+    results: list[MediaResult],
+    path: Path,
+    existing_entries: list[dict[str, object]] | None = None,
+) -> None:
+    entries_by_source = {
+        str(entry["source"]): entry
+        for entry in (existing_entries or [])
+        if isinstance(entry.get("source"), str)
+    }
+    for result in results:
+        if result.decision != "approved":
+            continue
+        entry = _manifest_entry(root, result)
+        entries_by_source[str(entry["source"])] = entry
+    entries = [entries_by_source[source] for source in sorted(entries_by_source)]
     payload = {
         "schemaVersion": 1,
         "policy": {
@@ -211,6 +227,8 @@ def _write_manifest(root: Path, results: list[MediaResult], path: Path) -> None:
 
 def optimize_file(path: Path, apply: bool = False) -> MediaResult:
     source_bytes = path.stat().st_size
+    if path.name.lower().endswith(OPTIMIZED_DERIVATIVE_SUFFIX):
+        return MediaResult(path.as_posix(), None, source_bytes, source_bytes, "already-optimized")
     extension = path.suffix.lower()
     try:
         frames, durations, loop, metadata, image_format = _read_frames(path)
@@ -242,7 +260,7 @@ def optimize_file(path: Path, apply: bool = False) -> MediaResult:
     if len(candidate_bytes) >= source_bytes:
         return MediaResult(path.as_posix(), None, source_bytes, source_bytes, "not-smaller", minimum_psnr)
 
-    derivative = path.with_name(path.name + ".optimized.webp")
+    derivative = path.with_name(path.name + OPTIMIZED_DERIVATIVE_SUFFIX)
     if apply:
         _atomic_write(derivative, candidate_bytes)
     return MediaResult(
@@ -288,7 +306,13 @@ def main() -> int:
     paths, icons = _manifest_paths(root, manifest_path)
     results = [optimize_file(path, apply=args.apply) for path in paths]
     if args.apply:
-        _write_manifest(root, results, args.output_manifest.resolve())
+        output_manifest = args.output_manifest.resolve()
+        existing_entries = []
+        if output_manifest.is_file():
+            from apply_optimized_media_references import load_approved_resources
+
+            existing_entries = load_approved_resources(root, output_manifest)
+        _write_manifest(root, results, output_manifest, existing_entries)
     approved = [result for result in results if result.decision == "approved"]
     summary = {
         "mode": "apply" if args.apply else "dry-run",
