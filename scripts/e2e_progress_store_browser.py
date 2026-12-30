@@ -163,6 +163,157 @@ def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
     return {'seeded': seeded, 'upgrade': migrated, 'reload': restored}
 
 
+def verify_indexeddb_legacy_upgrade(page, base_url: str, legacy_version: int) -> dict[str, object]:
+    """Seed the historical v1/v2 stores in Edge, upgrade to v5, and read them back."""
+    if legacy_version not in {1, 2}:
+        raise ValueError(f"Versión heredada no soportada: {legacy_version}")
+    page.route(
+        "**/__gymratik_idb_legacy_fixture__",
+        lambda route: route.fulfill(status=200, content_type="text/html", body="<!doctype html><title>IndexedDB legacy fixture</title>"),
+    )
+    page.goto(f"{base_url}/__gymratik_idb_legacy_fixture__", wait_until="domcontentloaded")
+    seeded = page.evaluate("""async legacyVersion => {
+      const name = 'entrenamiento-progress';
+      const now = Date.now();
+      const startedAt = now - 120000;
+      const endedAt = now - 30000;
+      const updatedAt = now - 10000;
+      const sessionId = `day1:${startedAt}`;
+      const capturedAt = now - 10000;
+      const date = new Date(capturedAt);
+      const dayKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const hourKey = `${dayKey}T${String(date.getHours()).padStart(2, '0')}`;
+      const minuteKey = `${hourKey}:${String(date.getMinutes()).padStart(2, '0')}`;
+      const activityKey = `day1:${sessionId}:${minuteKey}`;
+      const request = indexedDB.open(name, legacyVersion);
+      const db = await new Promise((resolve, reject) => {
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          const progress = database.createObjectStore('routineProgress', { keyPath: 'routineId' });
+          progress.createIndex('updatedAt', 'updatedAt');
+          const sessions = database.createObjectStore('sessions', { keyPath: 'sessionId' });
+          sessions.createIndex('routineId', 'routineId');
+          sessions.createIndex('status', 'status');
+          sessions.createIndex('endedAt', 'endedAt');
+          if (legacyVersion === 2) {
+            const activity = database.createObjectStore('activity', { keyPath: 'activityKey' });
+            activity.createIndex('routineId', 'routineId');
+            activity.createIndex('dayKey', 'dayKey');
+            activity.createIndex('hourKey', 'hourKey');
+            activity.createIndex('minuteKey', 'minuteKey');
+            activity.createIndex('updatedAt', 'updatedAt');
+          }
+        };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+      });
+      const historicalStores = [...db.objectStoreNames].sort();
+      const expectedHistoricalStores = legacyVersion === 1
+        ? ['routineProgress', 'sessions']
+        : ['activity', 'routineProgress', 'sessions'];
+      if (JSON.stringify(historicalStores) !== JSON.stringify(expectedHistoricalStores)) {
+        db.close();
+        throw new Error(`El esquema v${legacyVersion} sembrado no coincide con los stores históricos: ${historicalStores}`);
+      }
+      const transaction = db.transaction(expectedHistoricalStores, 'readwrite');
+      transaction.objectStore('routineProgress').put({
+        routineId: 'day1', label: 'Día 1 · Espalda + Bíceps', totalExercises: 6, totalSeries: 20,
+        doneSeries: 1, completedExercises: 0, sessionStartedAt: startedAt, sessionEndedAt: endedAt,
+        sessionId, updatedAt,
+      });
+      transaction.objectStore('sessions').put({
+        sessionId, routineId: 'day1', label: 'Día 1 · Espalda + Bíceps', startedAt, endedAt,
+        status: 'completed', completedSeries: 1, completedExercises: 0, totalSeries: 20, updatedAt,
+      });
+      if (legacyVersion === 2) {
+        transaction.objectStore('activity').put({
+          activityKey, routineId: 'day1', sessionId, label: 'Día 1 · Espalda + Bíceps',
+          dayKey, hourKey, minuteKey, capturedAt, completedSeries: 1, totalSeries: 20,
+          startedAt, endedAt, updatedAt,
+        });
+      }
+      await new Promise((resolve, reject) => {
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error || new Error('La fixture IndexedDB heredada se abortó'));
+      });
+      db.close();
+      const legacyState = { e1s1: true, __timing: { sessionStartedAt: now - 60000, sessionEndedAt: 0, warmup: { phase: 'idle' } } };
+      localStorage.setItem('fitlovers-day2-series-v1', JSON.stringify(legacyState));
+      return { version: legacyVersion, stores: historicalStores, sessionId, activityKey };
+    }""", legacy_version)
+
+    page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
+    page.add_script_tag(url=f"{base_url}/progress-store.js")
+    migrated = page.evaluate("""async ({ legacyVersion, sessionId, activityKey }) => {
+      const state = await window.TrainingProgressStore.getRoutineState('day2');
+      const history = await window.TrainingProgressStore.getHistory(10);
+      const backup = await window.TrainingProgressStore.exportData();
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('entrenamiento-progress', 5);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const read = (storeName, key) => new Promise((resolve, reject) => {
+        const request = db.transaction([storeName], 'readonly').objectStore(storeName).get(key);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const oldProgress = await read('routineProgress', 'day1');
+      const oldSession = await read('sessions', sessionId);
+      const oldActivity = legacyVersion === 2 ? await read('activity', activityKey) : null;
+      const sessionIndex = db.transaction(['sessions'], 'readonly').objectStore('sessions').indexNames;
+      const result = {
+        version: db.version,
+        stores: [...db.objectStoreNames].sort(),
+        legacyProgressPreserved: backup.data.progress.some(row => row.routineId === 'day1' && row.doneSeries === 1),
+        legacySessionPreserved: history.some(row => row.sessionId === sessionId && row.status === 'completed'),
+        legacyActivityPreserved: legacyVersion === 1 ? oldActivity === null : oldActivity?.activityKey === activityKey,
+        profileIdBackfilled: oldProgress?.profileId === 'local-default' && oldSession?.profileId === 'local-default',
+        historyIndexBackfilled: sessionIndex.contains('historySortAt') && oldSession?.historySortAt === -oldSession?.updatedAt,
+        historyApiHidesIndex: history.every(row => !Object.prototype.hasOwnProperty.call(row, 'historySortAt')),
+        legacySnapshotRestored: state?.e1s1 === true && backup.data.progress.some(row => row.routineId === 'day2' && row.snapshot?.e1s1 === true),
+        legacyKeyRemovedAfterCommit: localStorage.getItem('fitlovers-day2-series-v1') === null,
+        schemaMetaUpdated: (await read('meta', 'schemaVersion'))?.value === 5,
+      };
+      db.close();
+      return result;
+    }""", {"legacyVersion": legacy_version, "sessionId": seeded["sessionId"], "activityKey": seeded["activityKey"]})
+    expected_stores = ['activity', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessions']
+    required = (
+        migrated['version'] == 5
+        and migrated['stores'] == expected_stores
+        and migrated['legacyProgressPreserved']
+        and migrated['legacySessionPreserved']
+        and migrated['legacyActivityPreserved']
+        and migrated['profileIdBackfilled']
+        and migrated['historyIndexBackfilled']
+        and migrated['historyApiHidesIndex']
+        and migrated['legacySnapshotRestored']
+        and migrated['legacyKeyRemovedAfterCommit']
+        and migrated['schemaMetaUpdated']
+    )
+    if not required:
+        raise AssertionError(f"La actualización real IndexedDB v{legacy_version}→v5 no conservó/migró el estado esperado: {migrated!r}")
+
+    page.reload(wait_until="domcontentloaded")
+    page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
+    page.add_script_tag(url=f"{base_url}/progress-store.js")
+    restored = page.evaluate("""async sessionId => {
+      const state = await window.TrainingProgressStore.getRoutineState('day2');
+      const history = await window.TrainingProgressStore.getHistory(10);
+      return {
+        restoredSeries: state?.e1s1 === true,
+        historyCount: history.length,
+        oldSessionStillAvailable: history.some(row => row.sessionId === sessionId),
+        legacyKeyStillAbsent: localStorage.getItem('fitlovers-day2-series-v1') === null,
+      };
+    }""", seeded["sessionId"])
+    if not (restored['restoredSeries'] and restored['historyCount'] == 2 and restored['oldSessionStillAvailable'] and restored['legacyKeyStillAbsent']):
+        raise AssertionError(f"El estado migrado desde IndexedDB v{legacy_version} no sobrevivió una recarga: {restored!r}")
+    return {'seeded': seeded, 'upgrade': migrated, 'reload': restored}
+
+
 def main() -> int:
     server = create_isolated_server()
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -172,13 +323,19 @@ def main() -> int:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="msedge", headless=True)
             try:
+                legacy_upgrades = {}
+                for legacy_version in (1, 2):
+                    context = browser.new_context(service_workers="block")
+                    page = context.new_page()
+                    legacy_upgrades[f"v{legacy_version}"] = verify_indexeddb_legacy_upgrade(page, base_url, legacy_version)
+                    context.close()
                 context = browser.new_context(service_workers="block")
                 page = context.new_page()
                 result = verify_indexeddb_v4_upgrade(page, base_url)
                 context.close()
             finally:
                 browser.close()
-        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', **result}, ensure_ascii=False, indent=2))
+        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV5': result}, ensure_ascii=False, indent=2))
         return 0
     finally:
         server.shutdown()

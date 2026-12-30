@@ -45,5 +45,5 @@ Medición sintética pareada en Microsoft Edge sobre este host, con seis pares a
 ## Evidencia y pendientes
 
 - La línea base y la medición posterior se guardan en `docs/05-quality/evidence/history-query-benchmark-2026-12-30.md`.
-- El E2E de navegador actualiza una base v4 real y verifica el índice, el backfill, la conservación de un store desconocido, migración legacy y restauración tras recarga.
-- Siguen pendientes bases v1/v2 instaladas y medición en Realme GT 6; los fixtures sintéticos v1/v2 y la actualización v3 en runtime siguen cubiertos por pruebas de host.
+- El E2E de navegador actualiza esquemas IndexedDB v1, v2 y v4 sembrados en Microsoft Edge a v5; verifica índice y backfill, preservación de datos/actividad, migración legacy y restauración tras recarga.
+- Siguen pendientes las mismas actualizaciones dentro de una PWA instalada y la validación física en Realme GT 6. La actualización v3 en runtime y los fallos transaccionales siguen cubiertos por pruebas de host.
