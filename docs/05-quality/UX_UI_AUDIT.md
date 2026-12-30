@@ -88,20 +88,26 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.30.0 incluye 223 URL y suma 49 302 283 bytes, bajo el
+- Desde 0.30.2, las cuatro rutinas muestran primero póster local y solicitan el
+  medio animado solo cuando queda visible en modo Full; Lite, movimiento
+  reducido y pestañas ocultas conservan el póster. `--resources-only` comprobó
+  28 tarjetas y la alternancia Lite/Full; `--offline-only` comprobó el paquete
+  completo y las rutas profundas. Esto valida solicitudes/renderizado, no
+  consumo físico de energía.
+- El manifiesto 0.30.2 incluye 223 URL y suma 49 304 888 bytes, bajo el
   presupuesto de 50 000 000. La estimación visible de paquete conocido suma
-  49 442 485 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
+  49 445 090 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium móvil sintético validó la versión 0.30.0 con
+- Chromium móvil sintético validó la versión 0.30.2 con
   `python scripts/e2e_routine_activity_check.py --offline-only`: las cuatro
   rutinas y rutas profundas estuvieron disponibles desde el precache sin
   solicitudes requeridas fallidas. El recorrido funcional de cuatro días,
   28 ejercicios y 90 series se ejecutó previamente en 0.26.6; aún no se
-  repitió tras 0.30.0. No se conectó un Realme GT 6 ni se midió energía física.
+  repitió tras 0.30.2. No se conectó un Realme GT 6 ni se midió energía física.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el
