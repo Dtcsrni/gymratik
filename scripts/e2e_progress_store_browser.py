@@ -324,6 +324,105 @@ def verify_indexeddb_legacy_upgrade(page, base_url: str, legacy_version: int) ->
     return {'seeded': seeded, 'upgrade': migrated, 'reload': restored}
 
 
+def verify_indexeddb_v5_upgrade(page, base_url: str) -> dict[str, object]:
+    """Verify the direct current-schema v5→v6 upgrade and summary backfill."""
+    page.route(
+        "**/__gymratik_idb_v5_fixture__",
+        lambda route: route.fulfill(status=200, content_type="text/html", body="<!doctype html><title>IndexedDB v5 fixture</title>"),
+    )
+    page.goto(f"{base_url}/__gymratik_idb_v5_fixture__", wait_until="domcontentloaded")
+    seeded = page.evaluate("""async () => {
+      const request = indexedDB.open('entrenamiento-progress', 5);
+      const now = Date.now();
+      const session = {
+        sessionId: 'v5-day3-session', routineId: 'day3', profileId: 'local-default',
+        status: 'completed', completionKind: 'complete', startedAt: now - 60000,
+        endedAt: now - 1000, updatedAt: now - 1000, historySortAt: -(now - 1000),
+        completedSeries: 4, totalSeries: 22,
+        performance: [{ exerciseId: '1', setKey: 'e1s1', reps: 10, load: 40 }],
+      };
+      await new Promise((resolve, reject) => {
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          const progress = db.createObjectStore('routineProgress', { keyPath: 'routineId' });
+          progress.createIndex('updatedAt', 'updatedAt');
+          progress.createIndex('profileId', 'profileId');
+          const sessions = db.createObjectStore('sessions', { keyPath: 'sessionId' });
+          sessions.createIndex('routineId', 'routineId');
+          sessions.createIndex('status', 'status');
+          sessions.createIndex('endedAt', 'endedAt');
+          sessions.createIndex('profileId', 'profileId');
+          sessions.createIndex('historySortAt', 'historySortAt');
+          const activity = db.createObjectStore('activity', { keyPath: 'activityKey' });
+          for (const index of ['routineId', 'dayKey', 'hourKey', 'minuteKey', 'updatedAt', 'profileId']) activity.createIndex(index, index);
+          db.createObjectStore('profiles', { keyPath: 'profileId' });
+          db.createObjectStore('meta', { keyPath: 'key' });
+          const archives = db.createObjectStore('routineArchive', { keyPath: 'archiveId' });
+          for (const index of ['routineId', 'recordedWeek', 'archivedAt', 'profileId']) archives.createIndex(index, index);
+        };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction(['sessions'], 'readwrite');
+          tx.objectStore('sessions').put(session);
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => reject(tx.error);
+        };
+      });
+      return { sessionId: session.sessionId, performanceCount: session.performance.length };
+    }""")
+
+    page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
+    page.add_script_tag(url=f"{base_url}/progress-store.js")
+    result = page.evaluate("""async sessionId => {
+      await window.TrainingProgressStore.getHistory(1);
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('entrenamiento-progress', 6);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const read = storeName => new Promise((resolve, reject) => {
+        const request = db.transaction([storeName], 'readonly').objectStore(storeName).get(sessionId);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const canonical = await read('sessions');
+      const summary = await read('sessionDashboardSummary');
+      const meta = await new Promise((resolve, reject) => {
+        const request = db.transaction(['meta'], 'readonly').objectStore('meta').get('schemaVersion');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      const history = await window.TrainingProgressStore.getHistory(5);
+      return {
+        version: 6,
+        summaryBackfilled: summary?.sessionId === sessionId && summary.completedSeries === 4,
+        summaryOmitsPerformance: summary && !Object.prototype.hasOwnProperty.call(summary, 'performance'),
+        detailPreserved: canonical?.performance?.length === 1,
+        historyPreserved: history.some(row => row.sessionId === sessionId),
+        schemaMetaUpdated: meta?.value === 6,
+      };
+    }""", seeded['sessionId'])
+    if not all(result.values()):
+        raise AssertionError(f"El upgrade real IndexedDB v5→v6 no conservó la sesión ni creó su resumen: {result!r}")
+
+    page.reload(wait_until='domcontentloaded')
+    page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
+    page.add_script_tag(url=f"{base_url}/progress-store.js")
+    restored = page.evaluate("""async sessionId => {
+      const dashboard = await window.TrainingProgressStore.getDashboard();
+      const history = await window.TrainingProgressStore.getHistory(5);
+      return {
+        summaryStillReadable: dashboard.sessionsCompleted === 1,
+        sessionStillReadable: history.some(row => row.sessionId === sessionId),
+      };
+    }""", seeded['sessionId'])
+    if not all(restored.values()):
+        raise AssertionError(f"La sesión actualizada desde v5 no sobrevivió la recarga: {restored!r}")
+    return {'seeded': seeded, 'upgrade': result, 'reload': restored}
+
+
 def main() -> int:
     server = create_isolated_server()
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -343,9 +442,13 @@ def main() -> int:
                 page = context.new_page()
                 result = verify_indexeddb_v4_upgrade(page, base_url)
                 context.close()
+                context = browser.new_context(service_workers="block")
+                page = context.new_page()
+                current_upgrade = verify_indexeddb_v5_upgrade(page, base_url)
+                context.close()
             finally:
                 browser.close()
-        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV6': result}, ensure_ascii=False, indent=2))
+        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV6': result, 'v5ToV6': current_upgrade}, ensure_ascii=False, indent=2))
         return 0
     finally:
         server.shutdown()
