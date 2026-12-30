@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.26.8] - 2026-12-30
+
+### Fixed
+
+- El detalle de almacenamiento en Ajustes informa IndexedDB v6 y una prueba lo
+  compara con el esquema operativo para evitar descripciones obsoletas.
+
 ## [0.26.7] - 2026-12-30
 
 ### Changed
