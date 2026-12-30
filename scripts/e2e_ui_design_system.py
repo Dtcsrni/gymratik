@@ -196,8 +196,12 @@ def main() -> int:
                     if values["resolved"]["--gk-surface"] != "rgb(8, 13, 18)" or values["resolved"]["--gk-surface-raised"] != "rgb(13, 20, 26)":
                         raise AssertionError(f"La superficie OLED completa no coincide en {route}: {values}")
                     recommendation_quality = None
+                    recommendation_method = None
                     if route == "/":
                         page.set_viewport_size({"width": 320, "height": 568})
+                        install_dismiss = page.locator("#gymratikInstallInvite .gymratik-install-dismiss")
+                        if install_dismiss.is_visible():
+                            install_dismiss.click()
                         page.wait_for_function(
                             "(() => {const node=document.querySelector('#recommendationQuality');return Boolean(node && node.dataset.quality && node.dataset.quality !== 'loading')})()"
                         )
@@ -218,6 +222,20 @@ def main() -> int:
                             raise AssertionError(f"El indicador de recomendación desborda el ancho móvil: {recommendation_quality}")
                         if not recommendation_quality["announced"]:
                             raise AssertionError(f"El indicador de recomendación no queda dentro del estado accesible: {recommendation_quality}")
+                        disclosure = page.locator(".recommendation-method")
+                        # El flujo no instalado conserva overlays de inicio; abrir el
+                        # elemento nativo evita que ese estado de producto intercepte
+                        # el hit-test de esta comprobación de renderizado móvil.
+                        disclosure.evaluate("node => { node.open = true; }")
+                        recommendation_method = page.evaluate(
+                            "() => {const node=document.querySelector('.recommendation-method');"
+                            "const rect=node.getBoundingClientRect();"
+                            "return {open:node.open,text:node.innerText,right:rect.right,viewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth}}"
+                        )
+                        if not recommendation_method["open"] or "0.5 para el secundario" not in recommendation_method["text"]:
+                            raise AssertionError(f"La explicación del recomendador no abre o no expone sus pesos: {recommendation_method}")
+                        if recommendation_method["right"] > recommendation_method["viewportWidth"] + 1 or recommendation_method["documentWidth"] > recommendation_method["viewportWidth"] + 1:
+                            raise AssertionError(f"La explicación del recomendador desborda en móvil: {recommendation_method}")
 
                     page.evaluate("document.documentElement.dataset.powerMode = 'lite'")
                     lite = page.evaluate(
@@ -229,7 +247,7 @@ def main() -> int:
                     )
                     if lite != {"canvas": "rgb(0, 0, 0)", "surface": "rgb(5, 8, 11)", "raised": "rgb(9, 13, 17)"}:
                         raise AssertionError(f"Lite no conserva los tokens OLED esperados en {route}: {lite}")
-                    snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite, "recommendationQuality": recommendation_quality, "ambientMotion": ambient_motion})
+                    snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite, "recommendationQuality": recommendation_quality, "recommendationMethod": recommendation_method, "ambientMotion": ambient_motion})
                     page.close()
                 context.close()
                 first_paint = verify_delayed_oled_first_paint(browser)

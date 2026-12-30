@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-30
+
+### Added
+
+- La portada explica cómo pondera el recomendador el volumen y qué límites
+  tiene la cautela de 48 horas, sin presentarla como diagnóstico de recuperación.
+
 ## [0.26.8] - 2026-12-30
 
 ### Fixed

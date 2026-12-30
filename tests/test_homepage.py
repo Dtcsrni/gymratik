@@ -747,6 +747,14 @@ console.log(JSON.stringify({{ok:true}}));
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
+    def test_recommendation_explains_its_estimates_and_non_clinical_limits(self):
+        self.assertIn('<details class="recommendation-method">', self.html)
+        self.assertIn('<summary>Cómo se decide</summary>', self.html)
+        self.assertIn('Cuenta 1 serie para el músculo principal y 0.5 para el secundario como estimación.', self.html)
+        self.assertIn('En empate, usa el solapamiento de las últimas 48 horas solo como cautela suave.', self.html)
+        self.assertIn('no diagnostica recuperación', self.html)
+        self.assertIn('.recommendation-method summary:focus-visible', self.html)
+
     def test_muscle_volume_recommendation_counts_confirmed_direct_and_indirect_sets(self):
         helper = self.html[self.html.index("function localWeekBounds"):self.html.index("\n    function renderNextSession")]
         script = f"""

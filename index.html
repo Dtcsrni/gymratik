@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006434133","imageBytes":"000000042999717","totalBytes":"000000049433850"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006436047","imageBytes":"000000042999717","totalBytes":"000000049435764"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -72,6 +72,10 @@
     .recommendation-quality[data-quality="unavailable"] { border-color:rgba(139,222,255,.36); color:var(--gk-color-accent-secondary); background:rgba(139,222,255,.08); }
     .recommendation-quality[data-quality="error"] { border-color:rgba(255,159,170,.36); color:var(--gk-color-danger); background:rgba(255,159,170,.08); }
     .next-session-reason { margin:0; color:#e0edf1; font-size:.78rem; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+    .recommendation-method { display:grid; gap:5px; margin-top:3px; color:var(--gk-color-muted); font-size:.7rem; line-height:1.4; }
+    .recommendation-method summary { width:fit-content; color:var(--gk-color-accent-secondary); cursor:pointer; font-size:.68rem; font-weight:850; text-underline-offset:3px; }
+    .recommendation-method summary:focus-visible { outline:2px solid var(--gk-color-focus); outline-offset:3px; border-radius:4px; }
+    .recommendation-method p { margin:0; max-width:62ch; }
     #profileEditor[open] #profileForm { animation:profileFormReveal .38s cubic-bezier(.2,.8,.2,1) both; }
     .button { display:inline-flex; align-items:center; justify-content:center; min-height:47px; padding:11px 17px; border:1px solid transparent; border-radius:13px; color:var(--gk-color-on-accent); background:var(--accent); box-shadow:0 10px 25px rgba(55,199,173,.16); cursor:pointer; font-weight:900; text-decoration:none; transition:transform .18s ease,background .18s ease,border-color .18s ease; }
     .button:hover { transform:translateY(-2px); background:var(--gk-color-accent-hover); }
@@ -581,7 +585,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.26.8, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.26.8">v0.26.8</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.27.0, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.27.0">v0.27.0</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -627,7 +631,7 @@
           <p class="hero-copy">Calienta, entrena con técnica y registra cada serie.</p>
           <p id="motivationMessage" class="hero-motivation" role="status" aria-live="polite">Cuida la técnica y registra cada serie: el progreso se construye paso a paso.</p>
           <div id="routineReminder" class="routine-reminder" role="status" hidden><span id="routineReminderText"></span><button id="dismissRoutineReminder" class="button secondary" type="button">Hoy no</button></div>
-          <div class="hero-actions"><div class="hero-primary-action"><a id="nextSessionCta" class="button" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html">Empezar Día 1</a><div class="recommendation-reason" role="status" aria-live="polite"><span class="recommendation-reason-label">Por qué recomendamos este día</span><span id="recommendationQuality" class="recommendation-quality" data-quality="loading">Revisando sesiones locales…</span><p id="nextSessionReason" class="next-session-reason">Rutina base para iniciar la rotación semanal.</p></div></div><a class="button secondary" href="#routines">Ver plan completo</a><a class="button secondary" href="#profile">Mi perfil</a></div>
+          <div class="hero-actions"><div class="hero-primary-action"><a id="nextSessionCta" class="button" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html">Empezar Día 1</a><div class="recommendation-reason" role="status" aria-live="polite"><span class="recommendation-reason-label">Por qué recomendamos este día</span><span id="recommendationQuality" class="recommendation-quality" data-quality="loading">Revisando sesiones locales…</span><p id="nextSessionReason" class="next-session-reason">Rutina base para iniciar la rotación semanal.</p><details class="recommendation-method"><summary>Cómo se decide</summary><p>Compara las series confirmadas por ejercicio de los últimos 7 días con las rutinas pendientes. Cuenta 1 serie para el músculo principal y 0.5 para el secundario como estimación. En empate, usa el solapamiento de las últimas 48 horas solo como cautela suave. Es una guía de rotación: no mide tu esfuerzo, no diagnostica recuperación y puedes elegir descansar.</p></details></div></div><a class="button secondary" href="#routines">Ver plan completo</a><a class="button secondary" href="#profile">Mi perfil</a></div>
           <p class="hero-trust"><span class="status-dot" aria-hidden="true"></span>Tu avance se guarda en este dispositivo.</p>
         </div>
         <aside class="next-session-card" data-routine-group="pull" aria-labelledby="nextSessionTitle">
