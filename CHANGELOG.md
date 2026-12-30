@@ -4,6 +4,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-30
+
+### Fixed
+
+- Las consultas de portada, historial y restauración solo abren escritura al
+  encontrar una sesión vencida. La expiración revalida el progreso y mantiene
+  sincronizados el historial canónico y su resumen de dashboard.
+
 ## [0.29.0] - 2026-12-30
 
 ### Added

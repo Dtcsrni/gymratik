@@ -14,6 +14,8 @@ function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
   const stores = new Map();
   let version = initialVersion;
   let failNextTransaction = false;
+  const transactionModes = [];
+  let beforeTransaction = null;
   function makeStore(name, keyPath) {
     const records = new Map();
     const indexes = new Set();
@@ -72,7 +74,9 @@ function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
     get objectStoreNames() { return { contains: name => stores.has(name), [Symbol.iterator]: function* () { yield* stores.keys(); } }; },
     createObjectStore(name, options = {}) { const store = makeStore(name, options.keyPath); stores.set(name, store); return store; },
     deleteObjectStore(name) { stores.delete(name); },
-    transaction(names) {
+    transaction(names, mode = 'readonly') {
+      transactionModes.push(mode);
+      beforeTransaction?.(names, mode);
       const tx = { objectStore(name) { if (!stores.has(name)) throw new Error(`missing ${name}`); return stores.get(name); }, abort() { tx.error = new Error('aborted'); tx.onabort?.(); } };
       const shouldFail = failNextTransaction;
       failNextTransaction = false;
@@ -90,6 +94,8 @@ function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
   };
   return {
     _stores: stores,
+    _transactionModes: transactionModes,
+    _setBeforeTransactionHook(hook) { beforeTransaction = hook; },
     failNextTransaction() { failNextTransaction = true; },
     open(_name, requestedVersion) {
       const request = { result: db, error: null };
@@ -121,6 +127,80 @@ def run_node(command, *args, **kwargs):
 
 
 class ProgressStoreRuntimeTests(unittest.TestCase):
+    def test_dashboard_uses_readonly_expiry_check_without_stale_active_sessions(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const indexedDB = createFakeIndexedDB();
+const localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+const window = {
+  indexedDB,
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {}, localStorage
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  await window.TrainingProgressStore.getDashboard();
+  await window.TrainingProgressStore.getHistory(5);
+  await window.TrainingProgressStore.getRoutineState('day1');
+  assert.ok(indexedDB._transactionModes.length > 0);
+  assert.ok(indexedDB._transactionModes.every(mode => mode === 'readonly'), 'dashboard reads must not open a write transaction when there is no stale active session');
+  console.log(JSON.stringify({ ok: true, transactionModes: indexedDB._transactionModes }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["ok"], True)
+
+    def test_expiry_revalidates_concurrent_session_replacement_and_updates_old_summary(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const indexedDB = createFakeIndexedDB();
+const localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+const window = {
+  indexedDB,
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {}, localStorage
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  await window.TrainingProgressStore.getDashboard();
+  const oldStartedAt = Date.now() - 2 * 24 * 60 * 60 * 1000;
+  const oldSessionId = `day1:${oldStartedAt}`;
+  const oldProgress = { routineId:'day1', sessionId:oldSessionId, sessionStartedAt:oldStartedAt, sessionEndedAt:0, sessionEndReason:'active', doneSeries:2, totalSeries:23, updatedAt:oldStartedAt, snapshot:{__timing:{sessionStartedAt:oldStartedAt}} };
+  const oldSession = { sessionId:oldSessionId, routineId:'day1', startedAt:oldStartedAt, endedAt:0, status:'active', completionKind:'active', completedSeries:2, totalSeries:23, updatedAt:oldStartedAt };
+  indexedDB._stores.get('routineProgress').records.set('day1', structuredClone(oldProgress));
+  indexedDB._stores.get('sessions').records.set(oldSessionId, structuredClone(oldSession));
+  indexedDB._stores.get('sessionDashboardSummary').records.set(oldSessionId, structuredClone(oldSession));
+  indexedDB._setBeforeTransactionHook((names, mode) => {
+    if (mode !== 'readwrite' || !names.includes('routineProgress')) return;
+    indexedDB._setBeforeTransactionHook(null);
+    const now = Date.now();
+    const newSessionId = `day1:${now}`;
+    const current = { ...oldProgress, sessionId:newSessionId, sessionStartedAt:now, updatedAt:now, snapshot:{__timing:{sessionStartedAt:now}} };
+    const newSession = { ...oldSession, sessionId:newSessionId, startedAt:now, updatedAt:now };
+    indexedDB._stores.get('routineProgress').records.set('day1', structuredClone(current));
+    indexedDB._stores.get('sessions').records.set(newSessionId, structuredClone(newSession));
+    indexedDB._stores.get('sessionDashboardSummary').records.set(newSessionId, structuredClone(newSession));
+  });
+  await window.TrainingProgressStore.getDashboard();
+  const current = indexedDB._stores.get('routineProgress').records.get('day1');
+  const oldStored = indexedDB._stores.get('sessions').records.get(oldSessionId);
+  const oldSummary = indexedDB._stores.get('sessionDashboardSummary').records.get(oldSessionId);
+  assert.notStrictEqual(current.sessionId, oldSessionId, 'concurrent current progress must not be overwritten by expiry');
+  assert.strictEqual(current.sessionEndReason, 'active');
+  assert.strictEqual(oldStored.status, 'expired');
+  assert.strictEqual(oldSummary.status, 'expired', 'the old summary follows its canonical session');
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["ok"], True)
+
     def test_warmup_load_history_round_trips_in_v3_backup_and_accepts_older_v3_sessions(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
@@ -327,6 +407,8 @@ window.TrainingProgressStore.getDashboard().then(async dashboard => {
   assert.strictEqual(await window.TrainingProgressStore.getRoutineState('day3'), null, 'a previous-date session cannot be continued');
   const expired = (await window.TrainingProgressStore.getHistory(10)).find(session => session.routineId === 'day3');
   assert.strictEqual(expired.status, 'expired', 'the previous-date session remains in history as expired');
+  const expiredSummary = window.indexedDB._stores.get('sessionDashboardSummary').records.get(`day3:${startedAt}`);
+  assert.strictEqual(expiredSummary.status, 'expired', 'expiration updates the summary in the same transaction as canonical session history');
   console.log(JSON.stringify({ ok: true }));
 }).catch(error => { console.error(error); process.exit(1); });
 """

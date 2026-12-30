@@ -26,6 +26,11 @@ actualizaciones, migraciones, importaciones, expiración y borrado.
 4. `getDashboard()` lee el resumen compacto junto a progreso y actividad. El
    historial, la exportación y la restauración siguen usando sesiones
    canónicas; el formato de respaldo continúa en esquema 4 compatible con v3.
+5. La expiración de sesiones anteriores a la fecha local primero lee progreso
+   en modo `readonly`. Si encuentra candidatas, vuelve a leer cada registro
+   dentro de una transacción `readwrite`, revalida su fecha/estado y actualiza
+   sesión canónica y resumen en la misma transacción. Una visita normal no abre
+   escritura si no hay sesiones vencidas.
 
 ## Consecuencias
 
@@ -34,6 +39,9 @@ actualizaciones, migraciones, importaciones, expiración y borrado.
 - Hay una representación derivada adicional. La atomicidad de cada transacción
   y pruebas de actualización, escritura, importación y borrado protegen su
   consistencia.
+- La consulta normal para comprobar expiración no solicita modo de escritura;
+  la transición a `expired` conserva validación de carrera y atomicidad del par
+  sesión/resumen.
 - El costo del backfill se paga una vez durante la actualización de esquema;
   debe medirse con historiales grandes en dispositivos reales antes de atribuir
   impacto de batería o latencia al usuario.
@@ -52,6 +60,9 @@ actualizaciones, migraciones, importaciones, expiración y borrado.
 - Upgrade desde v1, v2, v4 y v5 conserva datos previos y llena el resumen.
 - Una captura escribe sesión y resumen en la misma transacción.
 - Importar, expirar o borrar una rutina no deja resúmenes huérfanos ni ausentes.
+- Si no hay sesiones activas de otra fecha, `getDashboard()` no abre una
+  transacción `readwrite`; si hay candidata, la marca `expired` y sincroniza el
+  resumen sin sobrescribir una sesión que haya cambiado concurrentemente.
 - Los agregados de portada coinciden con el cálculo sobre sesiones canónicas.
 - El respaldo mantiene el esquema 4 y no expone campos internos del resumen.
 

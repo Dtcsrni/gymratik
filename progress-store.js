@@ -1073,28 +1073,62 @@
 
   async function expireStaleActiveSessions() {
     const today = timeKeys().dayKey;
-    const now = Date.now();
     const db = await openDatabase();
+    const progressRequest = await transaction(db, [PROGRESS_STORE], 'readonly', (tx) =>
+      tx.objectStore(PROGRESS_STORE).getAll());
+    const candidates = (progressRequest.result || []).filter((record) => {
+      const startedAt = nonNegativeNumber(record.sessionStartedAt);
+      const active = startedAt > 0
+        && !nonNegativeNumber(record.sessionEndedAt)
+        && record.sessionEndReason !== 'partial'
+        && record.sessionEndReason !== 'expired';
+      return active && timeKeys(startedAt).dayKey !== today;
+    });
+    if (!candidates.length) return;
+
+    const now = Date.now();
     await transaction(db, [PROGRESS_STORE, SESSION_STORE, SESSION_SUMMARY_STORE], 'readwrite', (tx) => {
       const progressStore = tx.objectStore(PROGRESS_STORE);
-      const request = progressStore.getAll();
-      request.onsuccess = () => {
-        request.result.forEach((record) => {
-          const startedAt = nonNegativeNumber(record.sessionStartedAt);
-          const active = startedAt > 0 && !nonNegativeNumber(record.sessionEndedAt) && record.sessionEndReason !== 'partial' && record.sessionEndReason !== 'expired';
-          if (!active || timeKeys(startedAt).dayKey === today) return;
-          record.sessionEndReason = 'expired';
-          record.sessionExpiredAt = now;
-          record.updatedAt = now;
-          if (record.snapshot && typeof record.snapshot === 'object') {
-            record.snapshot.__timing = record.snapshot.__timing && typeof record.snapshot.__timing === 'object' ? record.snapshot.__timing : {};
-            record.snapshot.__timing.sessionEndReason = 'expired';
-            record.snapshot.__timing.sessionExpiredAt = now;
+      const sessionStore = tx.objectStore(SESSION_STORE);
+      const summaryStore = tx.objectStore(SESSION_SUMMARY_STORE);
+      candidates.forEach((candidate) => {
+        const request = progressStore.get(candidate.routineId);
+        request.onsuccess = () => {
+          const record = request.result;
+          const sameSession = record && record.sessionId === candidate.sessionId;
+          const startedAt = nonNegativeNumber(record?.sessionStartedAt);
+          const active = startedAt > 0
+            && !nonNegativeNumber(record.sessionEndedAt)
+            && record.sessionEndReason !== 'partial'
+            && record.sessionEndReason !== 'expired';
+          if (sameSession && active && timeKeys(startedAt).dayKey !== today) {
+            record.sessionEndReason = 'expired';
+            record.sessionExpiredAt = now;
+            record.updatedAt = now;
+            if (record.snapshot && typeof record.snapshot === 'object') {
+              record.snapshot.__timing = record.snapshot.__timing && typeof record.snapshot.__timing === 'object' ? record.snapshot.__timing : {};
+              record.snapshot.__timing.sessionEndReason = 'expired';
+              record.snapshot.__timing.sessionExpiredAt = now;
+            }
+            progressStore.put(record);
+            if (record.sessionId) putSession(tx, toSession(record));
+            return;
           }
-          progressStore.put(record);
-          if (record.sessionId) putSession(tx, toSession(record));
-        });
-      };
+          if (!candidate.sessionId) return;
+          const sessionRequest = sessionStore.get(candidate.sessionId);
+          sessionRequest.onsuccess = () => {
+            const session = sessionRequest.result;
+            if (!session || session.status !== 'active' || timeKeys(nonNegativeNumber(session.startedAt)).dayKey === today) return;
+            session.status = 'expired';
+            session.completionKind = 'expired';
+            session.expiredAt = now;
+            session.updatedAt = now;
+            session.historySortAt = -now;
+            sessionStore.put(session);
+            summaryStore.put(toDashboardSession(session));
+          };
+        };
+      });
     });
   }
 
