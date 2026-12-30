@@ -6,7 +6,7 @@
 
 ## 2. Alcance y fuentes
 
-La serie activa cubre cuatro rutinas canónicas, su generación y medios, la portada PWA, persistencia local, historial, respaldo JSON v3 y actualización offline.
+La serie activa cubre cuatro rutinas canónicas, su generación y medios, la portada PWA, persistencia local, historial, respaldo JSON v4 con importación compatible v3 y actualización offline.
 
 Android nativo, gimnasio/equipo, nutrición, suplementos, IA, servicios externos e integración/sincronización multi-dispositivo están diferidos. Consulta [DEFERRED_SCOPE.md](../01-requirements/DEFERRED_SCOPE.md). Las referencias en ADR antiguos son históricas.
 

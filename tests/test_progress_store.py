@@ -16,20 +16,20 @@ class ProgressStoreContractTests(unittest.TestCase):
         self.assertIn("routineProgress", self.source)
         self.assertIn("sessions", self.source)
         self.assertIn("ACTIVITY_STORE", self.source)
-        self.assertIn("DB_VERSION = 3", self.source)
+        self.assertIn("DB_VERSION = 4", self.source)
         self.assertIn("PROFILE_SCHEMA_VERSION = 3", self.source)
-        self.assertIn("payload.schemaVersion !== 3", self.source)
+        self.assertIn("[3, BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion)", self.source)
         self.assertIn("previousDatabaseVersion < DB_VERSION", self.source)
         self.assertIn("PROFILE_STORE", self.source)
         self.assertIn("META_STORE", self.source)
 
-    def test_progress_store_uses_v3_without_deleting_preexisting_data(self):
+    def test_progress_store_migrates_legacy_progress_to_indexeddb_without_deleting_preexisting_data(self):
         self.assertIn("entrenamiento-progress-fallback-v3", self.source)
         self.assertNotIn("deleteObjectStore", self.source)
         self.assertIn("preservedExistingStores: true", self.source)
-        self.assertIn("reconcileLocalRoutineProgress", self.source)
         self.assertIn("LEGACY_PROGRESS_ARCHIVE_KEY", self.source)
-        self.assertNotIn("migrateLegacyProgress", self.source)
+        self.assertIn("migrateLegacyProgressToDatabase", self.source)
+        self.assertIn("ROUTINE_ARCHIVE_STORE", self.source)
         self.assertNotIn("UNSUPPORTED_DATABASE_VERSION", self.source)
 
     def test_progress_store_exposes_dashboard_and_persistence_request(self):
@@ -41,23 +41,25 @@ class ProgressStoreContractTests(unittest.TestCase):
         self.assertIn("same-hour", self.source)
         self.assertIn("other-day", self.source)
 
-    def test_all_canonical_routines_restore_the_central_state_before_saving_the_local_copy(self):
+    def test_all_canonical_routines_restore_the_full_database_snapshot_before_enabling_controls(self):
         canonical = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
         for routine in sorted(canonical.glob("Rutina_Dia_*_V1.html")):
             source = routine.read_text(encoding="utf-8")
             with self.subTest(routine=routine.name):
-                self.assertIn("storedRoutineStatePromise.then(persistedRoutineState =>", source)
+                self.assertIn("refreshHydratedRoutine();", source)
                 self.assertIn("getRoutineState(routineId)", source)
-                self.assertNotIn("await storedRoutineStatePromise", source)
+                self.assertNotIn("localStorage.getItem(storageKey)", source)
+                self.assertNotIn("localStorage.setItem(storageKey", source)
                 self.assertIn("__progressUpdatedAt", source)
-                self.assertEqual(source.count("const storedRoutineStatePromise ="), 1)
-                self.assertEqual(source.count("if (routineHydrationComplete) state.__progressUpdatedAt = Date.now();"), 1)
-                self.assertIn("if (resetPreviousWeekProgress()) save();", source)
+                self.assertEqual(source.count("const storedRoutineState = () =>"), 1)
+                self.assertIn("routineStorageFailure", source)
 
-    def test_progress_store_serializes_writes_and_merges_fallback(self):
+    def test_progress_store_serializes_database_writes_and_has_no_operational_localstorage_fallback(self):
         self.assertIn("writeQueues", self.source)
         self.assertIn("enqueueWrite", self.source)
-        self.assertIn("Object.values(fallback.progress)", self.source)
+        self.assertIn("tx.objectStore(PROGRESS_STORE).put(record)", self.source)
+        self.assertNotIn("function writeFallback(", self.source)
+        self.assertNotIn("function fallbackData(", self.source)
 
     def test_progress_store_exposes_profile_history_and_backup_contract(self):
         for marker in ("getProfile", "saveProfile", "getHistory", "exportData", "importData", "gymratik-backup"):

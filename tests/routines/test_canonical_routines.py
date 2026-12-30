@@ -51,6 +51,7 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
                 source = path.read_text(encoding="utf-8")
                 standardized = _ensure_routine_display_head(source)
                 self.assertEqual(_ensure_routine_display_head(standardized), standardized)
+                self.assertIn("html,body{background:#000!important;color:var(--d-text)!important}", source)
                 charset = standardized.index('<meta charset="utf-8"/>')
                 theme_color = standardized.index('<meta name="theme-color" content="#000000">')
                 preferences = standardized.index('<script src="../../../display-preferences.js"></script>')
@@ -324,8 +325,8 @@ assert.equal(warmupCardioRemaining(warmup, started - 1), 960000);
                 self.assertIn("role', 'heading'", page, path.name)
                 self.assertEqual(standardize_warmup_cardio_minimum(page), page)
 
-    def test_weekly_reset_is_reachable_and_preserves_training_history(self) -> None:
-        source = '''<html><head></head><body><aside class="floatingSessionSummary"><div class="summaryBody" id="summaryBody"><div class="summaryActivityStatus"></div><div class="summaryProgressTrack" id="summaryOverallProgress"></div><ul id="sessionSummaryList"></ul></div></aside><footer class="sessionFooter" aria-label="Acciones del día"><button type="button" id="resetSession">Reiniciar día</button></footer><script>const save = () => {\n    if (!window.GymratikInstallGate?.isInstalled()) return;\n  };\n  const migrateTimingState = () => {};\n  migrateTimingState(); const confirmed = window.confirm('¿Reiniciar el progreso de esta sesión? Se borrarán marcadores, pendientes y tiempos.');</script></body></html>'''
+    def test_routine_reset_is_reachable_and_archives_training_history(self) -> None:
+        source = '''<html><head></head><body><aside class="floatingSessionSummary"><div class="summaryBody" id="summaryBody"><div class="summaryActivityStatus"></div><div class="summaryProgressTrack" id="summaryOverallProgress"></div><ul id="sessionSummaryList"></ul></div></aside><footer class="sessionFooter" aria-label="Acciones del día"><button type="button" id="resetSession">Reiniciar día</button></footer><script>const save = () => {\n    if (!window.GymratikInstallGate?.isInstalled()) return;\n  };\n  const migrateTimingState = () => {};\n  migrateTimingState();\n  document.addEventListener('click', async event => {\n    const resetSessionButton = event.target instanceof Element ? event.target.closest('#resetSession') : null;\n    if (!resetSessionButton) return;\n    const confirmed = window.confirm('¿Reiniciar el progreso de esta sesión? Se borrarán marcadores, pendientes y tiempos.');\n    if (!confirmed) return;\n    clearPreparationTimers();\n    state = {};\n    save();\n  });</script></body></html>'''
         result = standardize_weekly_progress_reset(source)
         self.assertEqual(result.count('id="resetSession"'), 1)
         self.assertEqual(result.count('id="finishDay"'), 1)
@@ -333,19 +334,18 @@ assert.equal(warmupCardioRemaining(warmup, started - 1), 960000);
         self.assertIn('id="resetSession">Reiniciar día</button>', result)
         self.assertIn('id="finishDay">Cerrar sesión parcial (opcional)</button>', result)
         self.assertIn("closest('#finishDay')", result)
+        self.assertIn("archiveAndResetRoutine", result)
+        self.assertIn("if (!result?.source)", result)
+        self.assertLess(result.index("if (!result?.source)"), result.index("state = {};"))
         self.assertIn("sessionEndReason = 'partial'", result)
         self.assertIn('Las series sin confirmar no se contarán', result)
         self.assertIn('await save()', result)
         self.assertGreater(result.index('id="resetSession"'), result.index('id="summaryOverallProgress"'))
         self.assertLess(result.index('id="resetSession"'), result.rindex('</body>'))
-        self.assertIn('el historial de entrenamientos se conservará', result)
-        self.assertIn('resetPreviousWeekProgress()', result)
-        self.assertIn('if (!hasProgress || (recordedWeek && recordedWeek >= routineWeekKey(Date.now()))) return false;', result)
-        self.assertIn("const recordedWeek = startedAt ? routineWeekKey(startedAt) : typeof state.__routineWeek === 'string' ? state.__routineWeek : '';", result)
-        self.assertIn("state.__routineWeek = routineWeekKey(Date.now())", result)
+        self.assertIn('El avance se guardará en el historial', result)
+        self.assertNotIn('resetPreviousWeekProgress', result)
+        self.assertNotIn('localStorage', result)
         self.assertIn('margin:1.5rem auto calc(10rem + env(safe-area-inset-bottom,0px))', result)
-        self.assertIn('¿Reiniciar este día? Se borrarán los marcadores y tiempos de esta semana; el historial de entrenamientos se conservará.', result)
-        self.assertLess(result.index('resetPreviousWeekProgress()) save()'), result.index('migrateTimingState();'))
         self.assertLess(result.index('migrateTimingState();'), result.index('publishProgress();'))
         self.assertNotIn('clearRoutine?.(routineId)', result)
         self.assertEqual(standardize_weekly_progress_reset(result), result)
@@ -378,44 +378,17 @@ vm.createContext(context); vm.runInContext({json.dumps(handler.group(0))}, conte
         self.assertEqual(json.loads(node.stdout), {"ok": True})
 
     def test_unscoped_legacy_completion_is_reset_instead_of_adopted_as_current_week(self) -> None:
-        source = '''<html><head></head><body><aside class="floatingSessionSummary"><div class="summaryBody" id="summaryBody"><div class="summaryActivityStatus"></div><div class="summaryProgressTrack" id="summaryOverallProgress"></div><ul id="sessionSummaryList"></ul></div></aside><footer class="sessionFooter" aria-label="Acciones del día"><button type="button" id="resetSession">Reiniciar día</button></footer><script>const save = () => {\n    if (!window.GymratikInstallGate?.isInstalled()) return;\n  };\n  const migrateTimingState = () => {\n  };\n  migrateTimingState();</script></body></html>'''
+        source = '''<html><head></head><body><aside class="floatingSessionSummary"><div class="summaryBody" id="summaryBody"><div class="summaryActivityStatus"></div><div class="summaryProgressTrack" id="summaryOverallProgress"></div><ul id="sessionSummaryList"></ul></div></aside><footer class="sessionFooter" aria-label="Acciones del día"><button type="button" id="resetSession">Reiniciar día</button></footer><script>const save = () => {\n    if (!window.GymratikInstallGate?.isInstalled()) return;\n  };\n  const migrateTimingState = () => {\n  };\n  migrateTimingState();\n  document.addEventListener('click', async event => {\n    const resetSessionButton = event.target instanceof Element ? event.target.closest('#resetSession') : null;\n    if (!resetSessionButton) return;\n  });</script></body></html>'''
         result = standardize_weekly_progress_reset(source)
-        helper = re.search(r'const resetPreviousWeekProgress = \(\) => \{.*?\n  \};', result, re.S).group(0)
-        script = f"""
-const vm = require('vm'), assert = require('assert');
-const archive = {{}};
-const context = {{ Date, routineId: 'day1', routineWeekKey: () => '2026-10-05', state: {{ e1s1: true, __timing: {{ sessionStartedAt: 0 }} }}, localStorage: {{ getItem() {{ return JSON.stringify(archive); }}, setItem(_key, value) {{ Object.assign(archive, JSON.parse(value)); }} }}, window: {{ dispatchEvent() {{}} }}, CustomEvent: class CustomEvent {{}} }};
-vm.createContext(context);
-vm.runInContext({json.dumps(helper)} + '\\nglobalThis.__testReset = resetPreviousWeekProgress;', context);
-assert.strictEqual(context.__testReset(), true);
-assert.deepStrictEqual(JSON.parse(JSON.stringify(context.state)), {{}});
-assert.strictEqual(archive.day1.snapshot.e1s1, true);
-console.log(JSON.stringify({{ ok: true }}));
-"""
-        result_node = subprocess.run(["node", "-e", script], cwd=ROOT, check=False, capture_output=True, text=True)
-        self.assertEqual(result_node.returncode, 0, result_node.stderr)
-        self.assertEqual(json.loads(result_node.stdout), {"ok": True})
+        self.assertNotIn('resetPreviousWeekProgress', result)
+        self.assertIn('archiveAndResetRoutine', result)
+        self.assertIn('No se pudo archivar el avance', result)
+        self.assertEqual(standardize_weekly_progress_reset(result), result)
 
-    def test_current_day_session_wins_over_stale_week_marker(self) -> None:
-        source = CANONICAL / "Rutina_Dia_1_Espalda_Biceps_V1.html"
-        markup = source.read_text(encoding="utf-8")
-        helper = re.search(r"const resetPreviousWeekProgress = \(\) => \{.*?\n  \};", markup, re.S)
-        self.assertIsNotNone(helper)
-        script = f"""
-const vm = require('vm'), assert = require('assert');
-const today = Date.now();
-const context = {{ Date, routineWeekKey: value => value === today ? '2026-10-05' : '2026-09-28', state: {{ e1s1: true, e1s2: true, __routineWeek: '2026-09-28', __performance: {{ '1': {{ e1s1: {{ reps: 10, load: 40 }} }} }}, __timing: {{ sessionStartedAt: today, sessionEndedAt: 0, exercises: {{ '1': {{ seriesTimes: [45000] }} }} }} }} }};
-vm.createContext(context);
-vm.runInContext({json.dumps(helper.group(0))} + '\\nglobalThis.__testReset = resetPreviousWeekProgress;', context);
-assert.strictEqual(context.__testReset(), false, 'a session started today is authoritative over stale week metadata');
-assert.strictEqual(context.state.e1s2, true);
-assert.strictEqual(context.state.__performance['1'].e1s1.load, 40);
-assert.strictEqual(context.state.__timing.exercises['1'].seriesTimes[0], 45000);
-console.log(JSON.stringify({{ ok: true }}));
-"""
-        result = subprocess.run(["node", "-e", script], cwd=ROOT, check=False, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout), {"ok": True})
+    def test_resume_boundary_uses_local_date_not_week_marker(self) -> None:
+        store = (ROOT / "progress-store.js").read_text(encoding="utf-8")
+        self.assertIn("const resumeAnchor = startedAt || nonNegativeNumber(record.updatedAt) || nonNegativeNumber(record.capturedAt);", store)
+        self.assertIn("if (resumeAnchor > 0 && !sameLocalDay(resumeAnchor)) return null;", store)
 
     def test_technique_steps_are_collapsed_in_an_accessible_accordion(self) -> None:
         source = '''<html><head></head><body><article><details class="techAccordion" data-enhancement="technique-accordion-v1"><summary>Guía breve de técnica</summary></details><div class="techSteps"><div class="techStep"><div class="techStepTitle">Ajuste</div><div class="techStepText">Postura estable.</div></div><div class="techStep"><div class="techStepTitle">Ejecución</div><div class="techStepText">Controla el recorrido.</div></div></div></article></body></html>'''
@@ -1756,7 +1729,12 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         runtime_js = bank_path.with_suffix(".js")
         runtime = runtime_js.read_text(encoding="utf-8")
         runtime_payload = json.loads(runtime.removeprefix("window.fitnessQuotesData = ").removesuffix(";\n"))
-        self.assertEqual(runtime_payload, compact)
+        normalized_runtime_payload = json.loads(json.dumps(runtime_payload))
+        for quote in normalized_runtime_payload["quotes"]:
+            portrait = quote.get("portrait")
+            if isinstance(portrait, str):
+                quote["portrait"] = portrait.removesuffix(".optimized.webp")
+        self.assertEqual(normalized_runtime_payload, compact)
         self.assertNotIn("Jerry Ferrara", runtime)
         self.assertNotIn("Sólo soy un tipo de temporada", runtime)
         portrait_root = bank_path.parent
@@ -1947,6 +1925,9 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn('data-machine-occupied="true"', source)
                 self.assertIn("setFocusedCard", source)
                 self.assertIn("syncOccupiedState", source)
+                self.assertIn('article.card[data-machine-occupied="true"]>:not(.exerciseTracker):not(.coach)', source)
+                self.assertIn('article.card[data-machine-occupied="true"]>.coach>:not(.exerciseTracker)', source)
+                self.assertIn('article.card[data-machine-occupied="true"]>.coach{position:relative;z-index:2!important}', source)
                 self.assertIn(".exerciseTracker{position:relative;z-index:4!important;isolation:isolate", source)
                 self.assertIn(".machinePendingToggle{position:relative;z-index:12!important", source)
                 self.assertIn(".exerciseTracker> :not(.exerciseSetButtons)", source)

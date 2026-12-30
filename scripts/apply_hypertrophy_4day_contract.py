@@ -11,10 +11,12 @@ import re
 from pathlib import Path
 
 from standardize_muscle_visuals import (
+    _move_routine_display_stylesheets_to_tail,
     apply_warmup_load_selector_contract,
     standardize_quote_portrait_loading,
     standardize_exercise_history_visuals,
     standardize_shared_session_contract,
+    standardize_weekly_progress_reset,
 )
 from plate_picker_contract import apply_plate_picker_contract
 
@@ -153,111 +155,100 @@ def standardize_central_progress_restore(source: str) -> str:
         raise ValueError("No se encontró el controlador común de series para restaurar el progreso central")
     script = source[script_start:script_end]
     script = script.replace('<script data-enhancement="series-counter-v6">\n(async () => {', '<script data-enhancement="series-counter-v6">\n(() => {', 1)
-
     gate_marker = "  const exerciseCards = [...document.querySelectorAll('article.card[data-exercise-index]')];\n"
     gate_replacement = gate_marker + "  if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = true; });\n"
-    if gate_marker in script and "exerciseCards.forEach(card => { card.inert = true; });" not in script:
-        script = script.replace(gate_marker, gate_replacement, 1)
-    elif "exerciseCards.forEach(card => { card.inert = true; });" not in script:
+    if gate_marker not in script:
         raise ValueError("No se encontró el contenedor de ejercicios para bloquear la interacción durante la restauración")
+    if "exerciseCards.forEach(card => { card.inert = true; });" not in script:
+        script = script.replace(gate_marker, gate_replacement, 1)
 
-    routine_marker = "  const routineId = storageKey.match(/day\\d+/)?.[0] || 'day1';\n"
-    script = script.replace("  let routineHydrationComplete = false;\n", "")
-    script = re.sub(r"  const storedRoutineStatePromise = window\.GymratikInstallGate.*?Promise\.resolve\(null\);\n", "", script, flags=re.S)
+    state_load = re.compile(r"  try \{\s*const saved = window\.GymratikInstallGate\?\.isInstalled\(\) \? JSON\.parse\(localStorage\.getItem\(storageKey\) \|\| '\{\}'\) : \{\};\s*if \(saved && typeof saved === 'object'\) state = saved;\s*soundEnabled = localStorage\.getItem\(soundKey\) !== 'off';\s*\} catch \(_\) \{\}")
+    script, state_load_count = state_load.subn("  try { soundEnabled = localStorage.getItem(soundKey) !== 'off'; } catch (_) {}", script, count=1)
+    if state_load_count != 1 and "const storedRoutineState = () =>" not in script:
+        raise ValueError("No se pudo quitar la carga del progreso desde localStorage")
+
     routine_recovery = """  const routineId = storageKey.match(/day\\d+/)?.[0] || 'day1';
   let routineHydrationComplete = false;
-  const storedRoutineStatePromise = window.GymratikInstallGate?.isInstalled()
-    && window.TrainingProgressStore?.getRoutineState
-    ? window.TrainingProgressStore.getRoutineState(routineId).catch(() => null)
+  const storedRoutineState = () => window.GymratikInstallGate?.isInstalled()
+    ? window.TrainingProgressStore.getRoutineState(routineId)
     : Promise.resolve(null);
-"""
-    if routine_marker in script:
-        script = script.replace(routine_marker, routine_recovery, 1)
-    elif "const storedRoutineStatePromise =" not in script:
+  """
+    routine_start = script.find("  const routineId = storageKey.match(")
+    routine_end = script.find("  const performanceStyle", routine_start)
+    if routine_start < 0 or routine_end < 0:
         raise ValueError("No se encontró el identificador de la rutina para restaurar progreso")
+    script = script[:routine_start] + routine_recovery + script[routine_end:]
 
-    save_marker = "state.__routineWeek = routineWeekKey(Date.now());\n    try { localStorage.setItem(storageKey, JSON.stringify(state)); }"
-    save_replacement = "state.__routineWeek = routineWeekKey(Date.now());\n    if (routineHydrationComplete) state.__progressUpdatedAt = Date.now();\n    try { localStorage.setItem(storageKey, JSON.stringify(state)); }"
-    if save_marker in script:
-        script = script.replace(save_marker, save_replacement, 1)
-    else:
-        guarded_update = "if (routineHydrationComplete) state.__progressUpdatedAt = Date.now();"
-        script = re.sub(
-            r"(?:if \(routineHydrationComplete\) )+state\.__progressUpdatedAt = Date\.now\(\);",
-            guarded_update,
-            script,
-        )
-        if "state.__progressUpdatedAt = Date.now();" in script and guarded_update not in script:
-            script = script.replace("state.__progressUpdatedAt = Date.now();", guarded_update, 1)
-        elif guarded_update not in script:
-            raise ValueError("No se encontró el guardado local compartido de la rutina")
+    save_match = re.search(r"  const save = \(\) => \{.*?\n  \};", script, flags=re.S)
+    if not save_match:
+        raise ValueError("No se encontró el guardado de progreso de la rutina")
+    save_replacement = """  const save = () => {
+    if (!window.GymratikInstallGate?.isInstalled() || !routineHydrationComplete) return Promise.resolve({ source: null });
+    state.__routineWeek = routineWeekKey(Date.now());
+    state.__progressUpdatedAt = Date.now();
+    return publishProgress().catch(error => {
+      window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } }));
+      return { source: null, error };
+    });
+  };"""
+    script = script[:save_match.start()] + save_replacement + script[save_match.end():]
+    script = re.sub(r"  const resetPreviousWeekProgress = \(\) => \{.*?\n  \};\n?", "", script, count=1, flags=re.S)
 
-    publish_marker = "    if (!window.GymratikInstallGate?.isInstalled()) return;\n    return window.TrainingProgressStore?.capture({"
-    publish_replacement = "    if (!window.GymratikInstallGate?.isInstalled()) return;\n    if (!routineHydrationComplete) return;\n    return window.TrainingProgressStore?.capture({"
-    if publish_marker in script:
-        script = script.replace(publish_marker, publish_replacement, 1)
-    elif "if (!routineHydrationComplete) return;" not in script:
-        raise ValueError("No se encontró la publicación compartida de progreso")
-
-    startup_start = script.find("  const persistedRoutineState = await storedRoutineStatePromise;")
-    if startup_start >= 0:
-        startup_end = script.find("  let lastApproximationTargetIndex = null;", startup_start)
-        if startup_end < 0:
-            raise ValueError("No se encontró el final de la inicialización de temporizadores")
-        script = script[:startup_start] + script[startup_end:]
-    elif "const persistedRoutineState = await storedRoutineStatePromise;" in script:
-        raise ValueError("La restauración no debe suspender la inicialización del controlador de rutina")
-
-    hydration_marker = "  updateSummary();\n  updateSessionCompletion(false);\n})();"
-    hydration_handler = """  updateSummary();
-  updateSessionCompletion(false);
-  storedRoutineStatePromise.then(persistedRoutineState => {
-    if (persistedRoutineState) {
-      const countCompleted = snapshot => Object.keys(snapshot || {}).filter(key => /^e\\d+s\\d+$/.test(key) && snapshot[key] === true).length;
-      const localCompleted = countCompleted(state);
-      const storedCompleted = countCompleted(persistedRoutineState);
-      const skippedCount = snapshot => Object.values(snapshot?.__skippedExercises || {}).filter(value => value === true).length;
-      const hasRoutineProgress = (snapshot, count) => count > 0 || skippedCount(snapshot) > 0
-        || Number(snapshot?.__timing?.sessionStartedAt) > 0
-        || snapshot?.__timing?.warmup?.phase === 'done';
-      const localTimestamp = Number(state.__progressUpdatedAt) || 0;
-      const storedTimestamp = Number(persistedRoutineState.__progressUpdatedAt) || 0;
-      const useStoredState = hasRoutineProgress(persistedRoutineState, storedCompleted)
-        && (!hasRoutineProgress(state, localCompleted)
-          || storedTimestamp > localTimestamp
-          || (storedTimestamp === localTimestamp && storedCompleted > localCompleted));
-      if (useStoredState) {
-        state = persistedRoutineState;
-        try { localStorage.setItem(storageKey, JSON.stringify(state)); }
-        catch (error) { window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } })); }
-      }
-    }
-    routineHydrationComplete = true;
-    if (resetPreviousWeekProgress()) save();
-    migrateTimingState();
-    publishProgress();
-    syncApproximationTargetMarkers();
-    renderWarmupTiming();
-    exerciseItems.forEach(item => updateTracker(item.tracker, false));
-    exerciseItems.forEach(updateCompleteButton);
-    updateSummary();
-    updateSessionCompletion(false);
-    renderTimingDisplays();
-    syncTimingInterval();
-    if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = false; });
-  }).catch(error => {
-    routineHydrationComplete = true;
-    if (window.GymratikInstallGate?.isInstalled()) exerciseCards.forEach(card => { card.inert = false; });
-    window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } }));
-  });
-})();"""
-    if hydration_marker in script:
-        script = script.replace(hydration_marker, hydration_handler, 1)
-    elif "storedRoutineStatePromise.then(persistedRoutineState =>" not in script:
+    hydration_start = script.find("  const refreshHydratedRoutine = () => {")
+    if hydration_start < 0:
+        hydration_start = script.find("  storedRoutineStatePromise.then(")
+    if hydration_start < 0:
+        hydration_start = script.find("  const persistedRoutineState = await storedRoutineStatePromise;")
+    if hydration_start < 0:
+        hydration_start = script.find("  updateSummary();\n  updateSessionCompletion(false);\n})();")
+    if hydration_start < 0:
         raise ValueError("No se encontró el cierre común para terminar la restauración")
-
-    if "const persistedRoutineState = await storedRoutineStatePromise;" in script:
-        raise ValueError("La restauración no debe suspender la inicialización del controlador de rutina")
+    hydration_handler = """  const refreshHydratedRoutine = () => {
+    if (!window.GymratikInstallGate?.isInstalled()) { routineHydrationComplete = true; return Promise.resolve(null); }
+    exerciseCards.forEach(card => { card.inert = true; });
+    return storedRoutineState().then(persistedRoutineState => {
+      state = persistedRoutineState || {};
+      routineHydrationComplete = true;
+      document.getElementById('routineStorageFailure')?.remove();
+      migrateTimingState();
+      syncApproximationTargetMarkers();
+      renderWarmupTiming();
+      exerciseItems.forEach(item => updateTracker(item.tracker, false));
+      exerciseItems.forEach(updateCompleteButton);
+      updateSummary();
+      updateSessionCompletion(false);
+      renderTimingDisplays();
+      syncTimingInterval();
+      exerciseCards.forEach(card => { card.inert = false; });
+      return persistedRoutineState;
+    }).catch(error => {
+      routineHydrationComplete = false;
+      let notice = document.getElementById('routineStorageFailure');
+      if (!notice) {
+        notice = document.createElement('div');
+        notice.id = 'routineStorageFailure';
+        notice.className = 'routineStorageFailure';
+        notice.setAttribute('role', 'alert');
+        const host = summaryToggle?.parentElement || completionPanel.parentElement || document.body;
+        host.insertBefore(notice, host.firstChild);
+      }
+      notice.replaceChildren();
+      const message = document.createElement('p');
+      message.textContent = 'No se pudo recuperar el avance desde la base de datos. El registro guardado no se ha borrado; reintenta para habilitar los controles.';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Reintentar recuperación';
+      retry.addEventListener('click', refreshHydratedRoutine);
+      notice.append(message, retry);
+      window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error } }));
+      return null;
+    });
+  };
+  updateSummary();
+  updateSessionCompletion(false);
+  refreshHydratedRoutine();
+})();"""
+    script = script[:hydration_start] + hydration_handler
     return source[:script_start] + script + source[script_end:]
 
 
@@ -440,7 +431,8 @@ main.cards article.card[data-exercise-index] .num{background:color-mix(in srgb,v
 main.cards article.card[data-exercise-index] .exTitle{ text-wrap:balance }
 main.cards article.card[data-exercise-index][data-machine-occupied="true"]{isolation:isolate;border:2px solid #ffd166!important;background:linear-gradient(145deg,rgba(102,74,22,.68),rgba(36,31,19,.94))!important;box-shadow:0 0 0 2px rgba(255,209,102,.18),0 16px 42px rgba(0,0,0,.22)!important}
 main.cards article.card[data-machine-occupied="true"]::after{position:absolute;z-index:0;inset:0;border-radius:inherit;background:rgba(255,196,67,.1);content:"";pointer-events:none}
-main.cards article.card[data-machine-occupied="true"]>:not(.exerciseTracker),main.cards article.card[data-machine-occupied="true"] .exerciseTracker> :not(.exerciseSetButtons),main.cards article.card[data-machine-occupied="true"] .exerciseSetButtons>:not(.machinePendingToggle){filter:blur(1.7px) saturate(.55)!important;opacity:.52!important;pointer-events:none!important;user-select:none!important}
+main.cards article.card[data-machine-occupied="true"]>:not(.exerciseTracker):not(.coach),main.cards article.card[data-machine-occupied="true"]>.coach>:not(.exerciseTracker),main.cards article.card[data-machine-occupied="true"] .exerciseTracker> :not(.exerciseSetButtons),main.cards article.card[data-machine-occupied="true"] .exerciseSetButtons>:not(.machinePendingToggle){filter:blur(1.7px) saturate(.55)!important;opacity:.52!important;pointer-events:none!important;user-select:none!important}
+main.cards article.card[data-machine-occupied="true"]>.coach{position:relative;z-index:2!important}
 main.cards article.card[data-machine-occupied="true"] .exerciseTracker{position:relative;z-index:4!important;isolation:isolate;border-color:#ffd166!important;background:linear-gradient(145deg,rgba(105,75,19,.56),rgba(43,35,18,.72))!important;box-shadow:inset 0 0 0 1px rgba(255,209,102,.2),0 0 18px rgba(255,209,102,.1)!important}
 main.cards article.card[data-machine-occupied="true"] .machinePendingToggle{position:relative;z-index:12!important;isolation:isolate;transform:translateZ(0);filter:none!important;opacity:1!important;pointer-events:auto!important;border-color:#ffe08a!important;background:linear-gradient(135deg,#8b641c,#624715)!important;color:#fff3c6!important;box-shadow:0 0 0 2px rgba(255,209,102,.2)}
 .floatingSessionSummary .summaryFocusBadge{display:none;min-width:0;max-width:100%;margin:.1rem 0;padding:.22rem .35rem;border:1px solid rgba(255,209,102,.68);border-radius:.38rem;background:rgba(107,75,18,.82);color:#fff0bf;font-size:.57rem;font-weight:950;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -689,7 +681,7 @@ MOBILE_SUMMARY_REDESIGN = r'''<style data-enhancement="mobile-summary-layout-v1"
   #floatingSessionSummary .summaryFocusBadge{margin:0!important;padding:.14rem .34rem!important;font-size:.51rem!important;line-height:1.12!important}
   #summaryActivityMascot[data-motion="celebration"]{filter:drop-shadow(0 0 12px rgba(255,82,102,.92))}
   .summaryMascotWrap:has(#summaryActivityMascot[data-motion="celebration"]){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-  #floatingSessionSummary .sessionSummaryList{flex:1 1 auto!important;min-height:min(132px,24dvh)!important;max-height:min(28dvh,164px)!important}
+  #floatingSessionSummary .sessionSummaryList{flex:1 1 auto!important;min-height:min(132px,24dvh)!important;max-height:min(28dvh,132px)!important}
   main.cards article.card .phaseRow{grid-template-columns:minmax(0,1fr)!important;gap:.55rem!important;align-items:stretch!important}
   main.cards article.card .phaseRow>.phaseCol{min-width:0!important;width:100%!important}
   main.cards article.card .phaseRow .phaseLabel{max-width:100%!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important}
@@ -1092,24 +1084,39 @@ def apply_interaction_redesign(source: str) -> str:
             flags=re.I | re.S,
         )
     source = re.sub(r'(<meta\b(?=[^>]*\bname=["\']viewport["\'])[^>]*\bcontent=["\'])([^"\']*)(["\'][^>]*>)', lambda m: m.group(1) + re.sub(r',?\s*(?:maximum-scale|user-scalable)=[^,]+', '', m.group(2)) + ', maximum-scale=1, user-scalable=no' + m.group(3), source, count=1, flags=re.I)
-    interaction_style_present = '<style data-enhancement="exercise-focus-occupied-quote-v12">' in source
-    interaction_script_present = '<script data-enhancement="exercise-focus-occupied-quote-v12">' in source
-    if not (interaction_style_present and interaction_script_present):
-        source = re.sub(
-            r'<style\s+data-enhancement="exercise-focus-occupied-quote-v12">.*?</style>',
-            "",
-            source,
-            count=1,
-            flags=re.I | re.S,
-        )
-        source = re.sub(
-            r'<script\s+data-enhancement="exercise-focus-occupied-quote-v(?:11|12)">.*?</script>',
-            "",
-            source,
-            count=1,
-            flags=re.I | re.S,
-        )
-        source = source.replace('</body>', INTERACTION_REDESIGN + '\n</body>', 1)
+    interaction_style = re.search(
+        r'<style\s+data-enhancement="exercise-focus-occupied-quote-v12">.*?</style>',
+        INTERACTION_REDESIGN,
+        flags=re.I | re.S,
+    )
+    interaction_script = re.search(
+        r'<script\s+data-enhancement="exercise-focus-occupied-quote-v12">.*?</script>',
+        INTERACTION_REDESIGN,
+        flags=re.I | re.S,
+    )
+    if not interaction_style or not interaction_script:
+        raise ValueError("El contrato de interacción debe incluir una hoja y un script versionados")
+    source, style_count = re.subn(
+        r'<style\s+data-enhancement="exercise-focus-occupied-quote-v12">.*?</style>',
+        lambda _: interaction_style.group(0),
+        source,
+        count=1,
+        flags=re.I | re.S,
+    )
+    source, script_count = re.subn(
+        r'<script\s+data-enhancement="exercise-focus-occupied-quote-v(?:11|12)">.*?</script>',
+        lambda _: interaction_script.group(0),
+        source,
+        count=1,
+        flags=re.I | re.S,
+    )
+    missing_interaction_markup = ""
+    if not style_count:
+        missing_interaction_markup += interaction_style.group(0) + "\n"
+    if not script_count:
+        missing_interaction_markup += interaction_script.group(0) + "\n"
+    if missing_interaction_markup:
+        source = source.replace('</body>', missing_interaction_markup + '</body>', 1)
     if 'const renderLastLoads = () =>' not in source:
         source = source.replace(
             'item.performancePanel = performancePanel;',
@@ -1447,7 +1454,6 @@ def apply() -> list[str]:
         )
         updated = updated.replace("De 60 s a 2.5 min según el ejercicio", "De 75 s a 3.75 min según el ejercicio")
         updated = updated.replace("De 90 s a 3 min según el ejercicio", "De 75 s a 3.75 min según el ejercicio")
-        updated = apply_interaction_redesign(updated)
         updated = apply_uniform_mobile_exercise_layout(updated)
         updated = standardize_quote_portrait_loading(updated)
         updated = apply_warmup_load_selector_contract(updated)
@@ -1455,6 +1461,8 @@ def apply() -> list[str]:
         updated = standardize_exercise_history_visuals(updated)
         updated = standardize_completed_session_footer(updated)
         updated = standardize_central_progress_restore(updated)
+        updated = standardize_weekly_progress_reset(updated)
+        updated = apply_interaction_redesign(updated)
         updated = standardize_repetition_reset_placement(updated)
         updated = re.sub(r'\n{3,}(?=<style data-enhancement="section-ledger-load-v2">)', '\n\n', updated)
         if day == 4:
@@ -1469,8 +1477,14 @@ def apply() -> list[str]:
                 "record.exerciseId === (item.historyExerciseId || String(item.index + 1))",
             )
         updated = apply_plate_picker_contract(updated)
+        updated = _move_routine_display_stylesheets_to_tail(updated)
         files[day].write_text(updated, encoding="utf-8", newline="\n")
         changed.append(filename)
+    media_manifest = ROOT / "media-optimization-manifest.json"
+    if media_manifest.is_file():
+        from apply_optimized_media_references import apply_references
+
+        apply_references(ROOT, media_manifest, apply=True)
     return changed
 
 

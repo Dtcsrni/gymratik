@@ -8,6 +8,95 @@ ROOT = Path(__file__).parents[1]
 STORE = ROOT / "progress-store.js"
 
 
+FAKE_INDEXEDDB = r"""
+function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
+  const stores = new Map();
+  let version = initialVersion;
+  function makeStore(name, keyPath) {
+    const records = new Map();
+    const indexes = new Set();
+    const store = {
+      name, keyPath, records,
+      indexNames: { contains: index => indexes.has(index) },
+      createIndex(index) { indexes.add(index); return { name: index }; },
+      put(value) { records.set(value[keyPath], structuredClone(value)); return { result: value[keyPath] }; },
+      get(key) { const value = structuredClone(records.get(key)); const request = { result: value }; setTimeout(() => request.onsuccess?.(), 0); return request; },
+      getAll() { const request = { result: [] }; setTimeout(() => { request.result = [...records.values()].map(value => structuredClone(value)); request.onsuccess?.(); }, 0); return request; },
+      clear() { records.clear(); }, delete(key) { records.delete(key); },
+      index(indexName) {
+        return { openCursor(range) {
+          const wanted = range?.value;
+          const rows = [...records.entries()].filter(([, value]) => value[indexName] === wanted);
+          const request = { result: null };
+          let position = 0;
+          const next = () => setTimeout(() => {
+            if (position >= rows.length) { request.result = null; request.onsuccess?.(); return; }
+            const [key, value] = rows[position++];
+            request.result = { value: structuredClone(value), delete() { records.delete(key); }, continue: next };
+            request.onsuccess?.();
+          }, 0);
+          next();
+          return request;
+        } };
+      },
+      openCursor() {
+        const rows = [...records.entries()];
+        const request = { result: null };
+        let position = 0;
+        const next = () => setTimeout(() => {
+          if (position >= rows.length) { request.result = null; request.onsuccess?.(); return; }
+          const [key, value] = rows[position++];
+          request.result = { value: structuredClone(value), update(nextValue) { records.set(key, structuredClone(nextValue)); }, continue: next };
+          request.onsuccess?.();
+        }, 0);
+        next();
+        return request;
+      }
+    };
+    return store;
+  }
+  initialStoreNames.forEach(name => stores.set(name, makeStore(name, 'key')));
+  const db = {
+    get objectStoreNames() { return { contains: name => stores.has(name), [Symbol.iterator]: function* () { yield* stores.keys(); } }; },
+    createObjectStore(name, options = {}) { const store = makeStore(name, options.keyPath); stores.set(name, store); return store; },
+    deleteObjectStore(name) { stores.delete(name); },
+    transaction(names) {
+      const tx = { objectStore(name) { if (!stores.has(name)) throw new Error(`missing ${name}`); return stores.get(name); }, abort() { tx.error = new Error('aborted'); tx.onabort?.(); } };
+      setTimeout(() => tx.oncomplete?.(), 10);
+      return tx;
+    }, close() {}
+  };
+  return {
+    _stores: stores,
+    open(_name, requestedVersion) {
+      const request = { result: db, error: null };
+      setTimeout(() => {
+        const oldVersion = version;
+        if (requestedVersion > version) {
+          version = requestedVersion;
+          request.transaction = { objectStore(name) { return stores.get(name); } };
+          request.onupgradeneeded?.({ oldVersion, newVersion: requestedVersion });
+        }
+        setTimeout(() => request.onsuccess?.(), 0);
+      }, 0);
+      return request;
+    }
+  };
+}
+"""
+
+
+def run_node(command, *args, **kwargs):
+    if isinstance(command, list) and len(command) >= 3 and command[0] == "node" and command[1] == "-e":
+        script = command[2]
+        script = FAKE_INDEXEDDB + "\n" + script.replace(
+            "vm.runInNewContext(source,",
+            "if (!window.indexedDB) window.indexedDB = createFakeIndexedDB();\nif (!window.IDBKeyRange) window.IDBKeyRange = { only(value) { return { value }; } };\nvm.runInNewContext(source,",
+        )
+        command = [command[0], command[1], script, *command[3:]]
+    return subprocess.run(command, *args, **kwargs)
+
+
 class ProgressStoreRuntimeTests(unittest.TestCase):
     def test_warmup_load_history_round_trips_in_v3_backup_and_accepts_older_v3_sessions(self):
         script = r"""
@@ -43,7 +132,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   ], 'only valid selected approximation weights are kept');
   assert.ok(Math.abs(captured[0].warmupPerformance[1].loadKg - 35 * 0.45359237) < 1e-10, 'lb values are converted from the selected amount');
   const backup = await window.TrainingProgressStore.exportData();
-  assert.strictEqual(backup.schemaVersion, 3);
+  assert.strictEqual(backup.schemaVersion, 4);
   assert.strictEqual(backup.data.sessions[0].warmupPerformance.length, 2);
   await window.TrainingProgressStore.importData(backup);
   const restored = await window.TrainingProgressStore.getHistory(100);
@@ -58,7 +147,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
@@ -93,48 +182,46 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   const result = await window.TrainingProgressStore.checkStorage();
   assert.strictEqual(result.indexedDB, true);
   assert.strictEqual([...records.keys()].some(key => key.includes('health-check-')), false, 'temporary check record must be removed in the same transaction');
-  assert.deepStrictEqual([...stores.keys()].sort(), ['activity', 'meta', 'profiles', 'routineProgress', 'sessions']);
+  assert.deepStrictEqual([...stores.keys()].sort(), ['activity', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessions']);
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
-    def test_home_dashboard_clears_unscoped_legacy_completion_before_it_can_be_adopted(self):
+    def test_legacy_snapshot_without_date_is_archived_in_indexeddb_and_removed_from_local_storage(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const source = fs.readFileSync(process.argv[1], 'utf8');
-const snapshots = { 'fitlovers-day3-series-v1': JSON.stringify({ e1s1: true, __timing: { sessionStartedAt: 0, sessionEndedAt: 0 } }) };
-let fallback = JSON.stringify({ progress: {}, sessions: {}, activity: {} });
+const storage = new Map([['fitlovers-day3-series-v1', JSON.stringify({ e1s1: true, __timing: { sessionStartedAt: 0, sessionEndedAt: 0 } })]]);
 const window = { GymratikInstallGate: { isInstalled() { return true; } },
   CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } }, dispatchEvent() {},
-  localStorage: { getItem(key) { return key === 'entrenamiento-progress-fallback-v3' ? fallback : snapshots[key] ?? null; }, setItem(key, value) { if (key === 'entrenamiento-progress-fallback-v3') fallback = value; else snapshots[key] = value; } }
+  localStorage: { getItem(key) { return storage.get(key) ?? null; }, setItem(key, value) { storage.set(key, String(value)); }, removeItem(key) { storage.delete(key); } }
 };
 const context = { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, setTimeout, clearTimeout };
 vm.runInNewContext(source, context);
 (async () => {
   const dashboard = await window.TrainingProgressStore.getDashboard();
-  assert.deepStrictEqual(JSON.parse(snapshots['fitlovers-day3-series-v1']), {}, 'legacy completion without a date must be reset, not stamped as this week');
-  const archive = JSON.parse(snapshots['gymratik-legacy-progress-archive-v1']);
-  assert.strictEqual(archive.day3.snapshot.e1s1, true, 'ambiguous legacy data must be archived before rollover');
-  assert.strictEqual(archive.day3.entries.length, 1, 'archived snapshot must be retained as an entry');
+  assert.strictEqual(storage.has('fitlovers-day3-series-v1'), false, 'legacy snapshot must be removed only after its database migration');
+  const archive = (await window.TrainingProgressStore.exportData()).data.archives;
+  assert.strictEqual(archive.find(item => item.routineId === 'day3')?.snapshot.e1s1, true, 'ambiguous legacy data must be archived in IndexedDB');
   assert.strictEqual(dashboard.routines.find(row => row.routineId === 'day3').doneSeries, 0);
-  snapshots['fitlovers-day3-series-v1'] = JSON.stringify({ e1s2: true, __skippedExercises: {}, __timing: { sessionStartedAt: 0 } });
+  storage.set('fitlovers-day3-series-v1', JSON.stringify({ e1s2: true, __skippedExercises: {}, __timing: { sessionStartedAt: 0 } }));
   await window.TrainingProgressStore.getDashboard();
   await window.TrainingProgressStore.getDashboard();
-  const repeatedArchive = JSON.parse(snapshots['gymratik-legacy-progress-archive-v1']);
-  assert.strictEqual(repeatedArchive.day3.entries.length, 2, 'later snapshots append without replacing retained data');
-  assert.strictEqual(repeatedArchive.day3.entries[0].snapshot.e1s1, true);
-  assert.strictEqual(repeatedArchive.day3.entries[1].snapshot.e1s2, true);
+  const repeatedArchive = (await window.TrainingProgressStore.exportData()).data.archives.filter(item => item.routineId === 'day3');
+  assert.strictEqual(repeatedArchive.length, 2, 'later snapshots append without replacing retained data');
+  assert.strictEqual(repeatedArchive.some(item => item.snapshot.e1s1 === true), true);
+  assert.strictEqual(repeatedArchive.some(item => item.snapshot.e1s2 === true), true);
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
-    def test_home_dashboard_rolls_previous_week_state_but_preserves_a_session_started_today(self):
+    def test_migration_keeps_active_full_snapshot_and_archives_completed_previous_week_session(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const source = fs.readFileSync(process.argv[1], 'utf8');
@@ -153,21 +240,23 @@ let fallback = JSON.stringify({ progress: {
 }, sessions: { [oldSessionId]: { sessionId: oldSessionId, routineId: 'day2', startedAt: oldStartedAt, endedAt: oldStartedAt + 3600000, completedSeries: 20, totalSeries: 20, status: 'completed', updatedAt: oldStartedAt + 3600000 } }, activity: {} });
 const window = { GymratikInstallGate: { isInstalled() { return true; } },
   CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } }, dispatchEvent() {},
-  localStorage: { getItem(key) { return key === 'entrenamiento-progress-fallback-v3' ? fallback : snapshots[key] ?? null; }, setItem(key, value) { if (key === 'entrenamiento-progress-fallback-v3') fallback = value; else snapshots[key] = value; } }
+  localStorage: { getItem(key) { return key === 'entrenamiento-progress-fallback-v3' ? fallback : snapshots[key] ?? null; }, setItem(key, value) { if (key === 'entrenamiento-progress-fallback-v3') fallback = value; else snapshots[key] = value; }, removeItem(key) { if (key === 'entrenamiento-progress-fallback-v3') fallback = null; else delete snapshots[key]; } }
 };
 const context = { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, setTimeout, clearTimeout };
 vm.runInNewContext(source, context);
 (async () => {
   const dashboard = await window.TrainingProgressStore.getDashboard();
-  assert.deepStrictEqual(JSON.parse(snapshots['fitlovers-day2-series-v1']), {}, 'homepage rollover must clear the previous-week local day state');
-  const archive = JSON.parse(snapshots['gymratik-legacy-progress-archive-v1']);
-  assert.strictEqual(archive.day2.snapshot.e1s1, true, 'dated prior-week snapshot must be archived before rollover');
-  assert.strictEqual(archive.day2.entries[0].recordedWeek < currentWeek, true, 'archive retains the originating week');
-  const todaySnapshot = JSON.parse(snapshots['fitlovers-day3-series-v1']);
+  assert.strictEqual(snapshots['fitlovers-day2-series-v1'], undefined, 'migrated source snapshot is removed from localStorage');
+  assert.strictEqual(snapshots['fitlovers-day3-series-v1'], undefined, 'migrated active snapshot is removed from localStorage');
+  const exported = await window.TrainingProgressStore.exportData();
+  const archive = exported.data.archives.find(item => item.routineId === 'day2');
+  assert.strictEqual(archive.snapshot.e1s1, true, 'completed prior-week snapshot must be archived before its current view rolls off');
+  assert.strictEqual(archive.recordedWeek < currentWeek, true, 'archive retains the originating week');
+  const todaySnapshot = await window.TrainingProgressStore.getRoutineState('day3');
   assert.strictEqual(todaySnapshot.e1s1, true, 'a session started today must be preserved');
-  assert.strictEqual(todaySnapshot.e1s2, true, 'all completed sets from today must survive homepage rollover');
-  assert.strictEqual(todaySnapshot.__performance['1'].e1s1.load, 40, 'saved performance must survive homepage rollover');
-  assert.strictEqual(todaySnapshot.__timing.exercises['1'].seriesTimes[0], 45000, 'timings must survive homepage rollover');
+  assert.strictEqual(todaySnapshot.e1s2, true, 'all completed sets from today must survive migration');
+  assert.strictEqual(todaySnapshot.__performance['1'].e1s1.load, 40, 'saved performance must survive migration');
+  assert.strictEqual(todaySnapshot.__timing.exercises['1'].seriesTimes[0], 45000, 'timings must survive migration');
   assert.strictEqual(dashboard.routines.find(row => row.routineId === 'day2').doneSeries, 0);
   const todayProgress = dashboard.routines.find(row => row.routineId === 'day3');
   assert.strictEqual(todayProgress.doneSeries, 2);
@@ -176,11 +265,11 @@ vm.runInNewContext(source, context);
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
-    def test_previous_week_progress_is_excluded_from_current_plan_without_deleting_history(self):
+    def test_active_previous_date_session_expires_but_keeps_its_saved_state(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const source = fs.readFileSync(process.argv[1], 'utf8');
@@ -205,17 +294,44 @@ const window = { GymratikInstallGate: { isInstalled() { return true; } },
 };
 const context = { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, setTimeout, clearTimeout };
 vm.runInNewContext(source, context);
-window.TrainingProgressStore.getDashboard().then(dashboard => {
+window.TrainingProgressStore.getDashboard().then(async dashboard => {
   assert.strictEqual(dashboard.routines.find(row => row.routineId === 'day1').doneSeries, 0);
   assert.strictEqual(dashboard.routines.find(row => row.routineId === 'day2').doneSeries, 2);
-  assert.strictEqual(dashboard.routines.find(row => row.routineId === 'day3').doneSeries, 0, 'an unfinished previous-week session must roll off with the week');
+  assert.strictEqual(dashboard.routines.find(row => row.routineId === 'day3').doneSeries, 0, 'an unfinished session from a previous date is not current progress');
   assert.strictEqual(dashboard.currentSeries, 2);
   assert.strictEqual(dashboard.sessionsCompleted, 1);
-  assert.strictEqual(dashboard.recordedSeries, 22, 'only completed history and this-week progress count; old incomplete work is rolled off');
+  assert.strictEqual(dashboard.recordedSeries, 22, 'old incomplete work does not count as a current session');
+  assert.strictEqual(await window.TrainingProgressStore.getRoutineState('day3'), null, 'a previous-date session cannot be continued');
+  const expired = (await window.TrainingProgressStore.getHistory(10)).find(session => session.routineId === 'day3');
+  assert.strictEqual(expired.status, 'expired', 'the previous-date session remains in history as expired');
   console.log(JSON.stringify({ ok: true }));
 }).catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
+    def test_unstarted_previous_date_snapshot_is_saved_but_not_resumable(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const window = { GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } }, dispatchEvent() {},
+  localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} } };
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  await window.TrainingProgressStore.capture({ routineId: 'day4', state: { e1s1: true, __performance: { '1': { e1s1: { reps: 10, load: 80, loadUnit: 'kg' } } } } });
+  const db = await new Promise((resolve, reject) => { const request = window.indexedDB.open('entrenamiento-progress', 4); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1); yesterday.setHours(12, 0, 0, 0);
+  await new Promise((resolve, reject) => { const tx = db.transaction(['routineProgress'], 'readwrite'); const store = tx.objectStore('routineProgress'); const request = store.get('day4'); request.onsuccess = () => { const record = request.result; record.updatedAt = yesterday.getTime(); record.capturedAt = yesterday.getTime(); store.put(record); }; tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+  assert.strictEqual(await window.TrainingProgressStore.getRoutineState('day4'), null, 'week metadata cannot extend resume eligibility into another date');
+  const saved = (await window.TrainingProgressStore.exportData()).data.progress.find(record => record.routineId === 'day4');
+  assert.strictEqual(saved.snapshot.e1s1, true, 'the dated snapshot remains preserved in IndexedDB');
+  assert.strictEqual(saved.performance[0].load, 80);
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
@@ -251,7 +367,7 @@ window.TrainingProgressStore.getDashboard().then((dashboard) => {
   console.log(JSON.stringify({ ok: true }));
 }).catch((error) => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -288,7 +404,7 @@ window.TrainingProgressStore.getDashboard().then((dashboard) => {
   console.log(JSON.stringify({ ok: true }));
 }).catch((error) => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -309,14 +425,14 @@ vm.runInNewContext(source, context);
   const startedAt = Date.now() - 48 * 60 * 60 * 1000;
   const day = new Date(startedAt);
   const expectedDay = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
-  await window.TrainingProgressStore.capture({ routineId: 'day2', state: { e1s1: true, __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' } } } });
+  await window.TrainingProgressStore.capture({ routineId: 'day2', state: { e1s1: true, __timing: { sessionStartedAt: startedAt, sessionEndedAt: startedAt + 3600000, sessionEndReason: 'complete', warmup: { phase: 'done' } } } });
   const backup = await window.TrainingProgressStore.exportData();
   assert.strictEqual(backup.data.activity[0].dayKey, expectedDay);
   assert.strictEqual((await window.TrainingProgressStore.getDashboard()).todaySeries, 0);
   console.log(JSON.stringify({ ok: true }));
 })().catch((error) => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -354,7 +470,7 @@ const store = window.TrainingProgressStore;
   console.log(JSON.stringify({ ok: true }));
 })().catch((error) => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -381,7 +497,7 @@ assert.strictEqual(classify(base, base + 2 * 60 * 60 * 1000), 'same-day');
 assert.strictEqual(classify(base, base + 24 * 60 * 60 * 1000), 'other-day');
 console.log(JSON.stringify({ ok: true }));
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)],
             cwd=ROOT,
             check=True,
@@ -424,7 +540,7 @@ window.TrainingProgressStore.getDashboard().then((dashboard) => {
   console.log(JSON.stringify({ ok: true }));
 }).catch((error) => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)],
             cwd=ROOT,
             check=False,
@@ -451,13 +567,52 @@ assert.strictEqual(typeof window.TrainingProgressStore.clearAll, 'function');
 assert.strictEqual(typeof window.TrainingProgressStore.clearRoutine, 'function');
 console.log(JSON.stringify({ ok: true }));
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)],
             cwd=ROOT,
             check=True,
             capture_output=True,
             text=True,
         )
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
+    def test_routine_reset_archives_full_snapshot_and_closes_session_without_deleting_other_routines(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const window = {
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {},
+  localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  const startedAt = Date.now() - 30_000;
+  const current = { e1s1: true, __performance: { '1': { e1s1: { reps: 10, load: 42.5, loadUnit: 'kg' } } }, __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' }, exercises: { '1': { seriesStartedAt: Date.now() - 5_000, seriesTimes: [5000] } } } };
+  await window.TrainingProgressStore.capture({ routineId: 'day1', state: current });
+  await window.TrainingProgressStore.capture({ routineId: 'day2', state: { e2s1: true, __timing: { sessionStartedAt: startedAt + 1000, warmup: { phase: 'done' } } } });
+  const result = await window.TrainingProgressStore.archiveAndResetRoutine({ routineId: 'day1', state: current });
+  assert.strictEqual(result.source, 'indexeddb');
+  assert.strictEqual(result.archived, true);
+  assert.strictEqual(await window.TrainingProgressStore.getRoutineState('day1'), null, 'reset routine is no longer eligible for resume');
+  const backup = await window.TrainingProgressStore.exportData();
+  assert.strictEqual(backup.data.progress.some(record => record.routineId === 'day1'), false, 'operational progress is removed');
+  assert.strictEqual(backup.data.progress.some(record => record.routineId === 'day2'), true, 'other routines remain untouched');
+  const archived = backup.data.archives.find(record => record.routineId === 'day1' && record.sourceKey === 'user-reset');
+  assert.strictEqual(archived.snapshot.e1s1, true, 'confirmed sets remain in the complete archived snapshot');
+  assert.strictEqual(archived.snapshot.__performance['1'].e1s1.load, 42.5, 'load data remains in the snapshot');
+  assert.strictEqual(archived.snapshot.__timing.sessionEndReason, 'partial');
+  assert.ok(archived.snapshot.__timing.sessionEndedAt >= startedAt);
+  const session = backup.data.sessions.find(item => item.routineId === 'day1');
+  assert.strictEqual(session.completionKind, 'partial', 'closed session remains in history');
+  assert.ok(session.endedAt > 0);
+  assert.strictEqual(backup.data.sessions.some(item => item.routineId === 'day1' && item.status === 'active'), false);
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
     def test_profile_is_saved_and_normalized_in_local_fallback(self):
@@ -493,7 +648,7 @@ window.TrainingProgressStore.saveProfile({ displayName: 'Eva', birthDate: '1990-
   console.log(JSON.stringify({ ok: true }));
 }).catch((error) => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)],
             cwd=ROOT,
             check=False,
@@ -537,11 +692,11 @@ window.TrainingProgressStore.importData(payload).then(() => Promise.all([window.
   assert.ok(Math.abs(history[0].performance[0].loadKg - 45.359237) < 1e-9);
   assert.strictEqual(backup.data.progress.length, 1);
   assert.strictEqual(backup.data.activity.length, 1);
-  assert.strictEqual(backup.schemaVersion, 3);
+  assert.strictEqual(backup.schemaVersion, 4);
   console.log(JSON.stringify({ ok: true }));
 }).catch((error) => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)],
             cwd=ROOT,
             check=False,
@@ -565,90 +720,53 @@ const window = { GymratikInstallGate: { isInstalled() { return true; } },
 vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, setTimeout, clearTimeout });
 const payload = { format: 'gymratik-backup', schemaVersion: 2, profile: {}, data: { progress: [], sessions: [], activity: [] } };
 window.TrainingProgressStore.importData(payload).then(() => { throw new Error('Se aceptó un respaldo anterior a v3'); }).catch(error => {
-  assert.match(error.message, /esquema 3/);
+  assert.match(error.message, /esquemas 3 o 4/);
   console.log(JSON.stringify({ ok: true }));
 }).catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
-    def test_existing_indexeddb_v1_or_v2_is_upgraded_without_deleting_stores_or_local_routine_state(self):
+    def test_existing_indexeddb_v1_or_v2_upgrade_migrates_local_routine_state_without_data_loss(self):
         script = r"""
-const fs = require('fs');
-const vm = require('vm');
-const assert = require('assert');
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const source = fs.readFileSync(process.argv[1], 'utf8');
 async function verify(oldVersion) {
-  let request;
   const storage = new Map([
-    ['entrenamiento-progress-fallback-v1', JSON.stringify({ progress: { day1: { doneSeries: 9 } } })],
+    ['entrenamiento-progress-fallback-v1', JSON.stringify({ progress: { day1: { routineId: 'day1', doneSeries: 9 } } })],
     ['fitlovers-day1-series-v1', '{"e1s1":true}'],
     ['fitlovers-day2-series-v1', '{"e2s1":true}'],
     ['fitlovers-day3-series-v1', '{"e3s1":true}'],
     ['fitlovers-day4-series-v1', '{"e4s1":true}']
   ]);
-  const deletedStores = [];
   const events = [];
-  const stores = new Map();
-  function makeStore(name) {
-    return {
-      indexNames: { contains() { return false; } },
-      createIndex() {},
-      openCursor() { const cursor = { result: null }; setTimeout(() => cursor.onsuccess?.(), 0); return cursor; },
-      get() { const getRequest = { result: undefined }; setTimeout(() => getRequest.onsuccess?.(), 0); return getRequest; },
-      getAll() { return { result: [] }; },
-      put() {}, clear() {}, delete() {}, index() { return { openCursor() { return { result: null }; } }; }
-    };
-  }
-  const db = {
-    get objectStoreNames() { return { contains: name => stores.has(name), [Symbol.iterator]: function* () { yield* stores.keys(); } }; },
-    deleteObjectStore(name) { deletedStores.push(name); stores.delete(name); },
-    createObjectStore(name) { stores.set(name, makeStore(name)); return stores.get(name); },
-    transaction() {
-      const tx = { objectStore(name) { if (!stores.has(name)) throw new Error(`Store inexistente: ${name}`); return stores.get(name); } };
-      setTimeout(() => tx.oncomplete?.(), 0);
-      return tx;
-    }, close() {}
-  };
   const window = { GymratikInstallGate: { isInstalled() { return true; } },
     CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
     dispatchEvent(event) { events.push(event); },
-    localStorage: { getItem(key) { return storage.get(key) || null; }, setItem(key, value) { storage.set(key, value); }, removeItem(key) { storage.delete(key); } },
-    indexedDB: { open() {
-      for (const name of ['oldProgress', 'oldProfile']) stores.set(name, makeStore(name));
-      request = { result: db, transaction: { objectStore(name) { return stores.get(name); } } };
-      setTimeout(() => {
-        request.onupgradeneeded({ oldVersion });
-        setTimeout(() => request.onsuccess(), 0);
-      }, 0);
-      return request;
-    } }
-  };
-  vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, setTimeout, clearTimeout });
+    localStorage: { getItem(key) { return storage.get(key) ?? null; }, setItem(key, value) { storage.set(key, String(value)); }, removeItem(key) { storage.delete(key); } },
+    indexedDB: createFakeIndexedDB(oldVersion, ['oldProgress', 'oldProfile']) };
+  vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
   const dashboard = await window.TrainingProgressStore.getDashboard();
-  assert.strictEqual(dashboard.routines.every(routine => routine.doneSeries === 0), true);
-  assert.deepStrictEqual(deletedStores, []);
-  assert.deepStrictEqual([...stores.keys()].sort(), ['activity', 'meta', 'oldProfile', 'oldProgress', 'profiles', 'routineProgress', 'sessions']);
-  assert.strictEqual(storage.has('entrenamiento-progress-fallback-v1'), true);
-  const archived = JSON.parse(storage.get('gymratik-legacy-progress-archive-v1'));
+  assert.strictEqual(dashboard.routines.every(routine => routine.doneSeries === 0), true, 'unscoped legacy state is retained without being attributed to today');
+  assert.strictEqual(storage.size, 0, 'legacy localStorage keys are removed only after their migration transaction commits');
+  const backup = await window.TrainingProgressStore.exportData();
+  assert.ok(backup.data.archives.filter(item => item.routineId !== 'legacy').length >= 4, 'all four full snapshots survive in the IndexedDB archive');
   for (let day = 1; day <= 4; day += 1) {
-    assert.strictEqual(storage.get(`fitlovers-day${day}-series-v1`), '{}', 'unknown-week state must not appear as current progress');
-    assert.strictEqual(archived[`day${day}`].snapshot[`e${day}s1`], true, 'legacy snapshot must remain recoverable in local archive');
+    assert.strictEqual(backup.data.archives.some(item => item.routineId === `day${day}` && item.snapshot[`e${day}s1`] === true), true);
   }
+  assert.deepStrictEqual([...window.indexedDB._stores.keys()].sort(), ['activity', 'meta', 'oldProfile', 'oldProgress', 'profiles', 'routineArchive', 'routineProgress', 'sessions']);
   assert.strictEqual(events.some(event => event.name === 'training-database-upgraded' && event.detail.previousVersion === oldVersion && event.detail.preservedExistingStores === true), true);
 }
 (async () => { await verify(1); await verify(2); console.log(JSON.stringify({ ok: true })); })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
-            ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
-        )
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
-    def test_missing_central_progress_is_recovered_from_local_routine_snapshot(self):
+    def test_legacy_local_snapshot_is_migrated_to_indexeddb_and_restored(self):
         script = r"""
 const fs = require('fs');
 const vm = require('vm');
@@ -664,11 +782,13 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   assert.strictEqual(dashboard.routines.find(row => row.routineId === 'day1').doneSeries, 1);
   const sessions = await window.TrainingProgressStore.getHistory(10);
   assert.strictEqual(sessions.filter(session => session.routineId === 'day1').length, 1);
-  assert.strictEqual(JSON.parse(storage.get('fitlovers-day1-series-v1')).e1s1, true);
+  const restored = await window.TrainingProgressStore.getRoutineState('day1');
+  assert.strictEqual(restored.e1s1, true);
+  assert.strictEqual(storage.has('fitlovers-day1-series-v1'), false, 'legacy local snapshot is deleted only after IndexedDB contains its full state');
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -707,7 +827,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   assert.strictEqual(restored.__timing.sessionStartedAt, startedAt);
   assert.strictEqual(restored.__timing.warmup.phase, 'done');
   assert.strictEqual(restored.__performance['1'].e1s1.reps, 12);
-  assert.strictEqual(restored.__performance['2'].e2s1.load, '40');
+  assert.strictEqual(restored.__performance['2'].e2s1.load, 40);
   assert.strictEqual(restored.__warmupPerformance['1'].load, 20);
   assert.strictEqual(restored.__timing.exercises['1'].startedAt, startedAt);
   assert.strictEqual(restored.__timing.exercises['2'].seriesTimes[0], 22000);
@@ -726,7 +846,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
@@ -738,7 +858,7 @@ const window = { GymratikInstallGate: { isInstalled() { return true; } }, Custom
 vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, setTimeout, clearTimeout });
 (async () => { const started = Date.now() - 10000; await window.TrainingProgressStore.capture({ routineId: 'day1', state: { e1s1: false, __skippedExercises: { '1': true, '999': true }, __timing: { sessionStartedAt: started, warmup: { phase: 'done' } }, __performance: { '1': { e1s1: { reps: 10, load: 40 } } } } }); const data = await window.TrainingProgressStore.exportData(); const record = data.data.progress.find(item => item.routineId === 'day1'); const session = data.data.sessions.find(item => item.routineId === 'day1'); assert.strictEqual(record.doneSeries, 0); assert.strictEqual(record.completedExercises, 1); assert.strictEqual(record.skippedExercises, 1); assert.strictEqual(record.performance.length, 0); assert.strictEqual(session.completedSeries, 0); assert.strictEqual(session.skippedExercises, 1); console.log(JSON.stringify({ ok: true })); })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -761,7 +881,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -783,7 +903,7 @@ const context = { window, CustomEvent: window.CustomEvent, localStorage: window.
 vm.runInNewContext(source, context);
 const state = {
   e1s1: true, e1s2: true, e1s3: true,
-  __timing: { sessionStartedAt: 123, sessionEndedAt: 0 },
+  __timing: { sessionStartedAt: Date.now(), sessionEndedAt: 0 },
   __performance: { '1': {
     e1s1: { title: 'Jalón al pecho', reps: 12, load: '88.1849049', loadUnit: 'lb', durationMs: 24000, updatedAt: 124 },
     e1s2: { title: 'Jalón al pecho', reps: 9, load: null, loadUnit: 'kg', updatedAt: 125 },
@@ -804,7 +924,7 @@ window.TrainingProgressStore.capture({ routineId: 'day1', state }).then(() => wi
   console.log(JSON.stringify({ ok: true }));
 }).catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -843,7 +963,7 @@ Promise.all(checks.map(operation => assert.rejects(operation, /Instala Gymratik/
   console.log(JSON.stringify({ ok: true }));
 }).catch(error => { console.error(error); process.exit(1); });
 """
-        result = subprocess.run(
+        result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)

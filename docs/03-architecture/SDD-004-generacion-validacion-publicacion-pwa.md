@@ -1,10 +1,10 @@
 # SDD-004 — Generación, ejecución y publicación de la PWA
 
 **Estado:** `In progress`
-**Versión:** `0.3`
-**Fecha:** `2026-10-09`
+**Versión:** `0.4`
+**Fecha:** `2026-12-30`
 **TDD asociado:** [TDD-005](../05-quality/TDD-005-pwa-perfil-e2e.md)
-**Decisiones:** [ADR-013](adr/ADR-013-perfil-local-y-respaldo-pwa.md), [ADR-014](adr/ADR-014-progresion-e-horarios-locales-pwa.md), [ADR-015](adr/ADR-015-base-local-v3-exclusiva.md), [ADR-016](adr/ADR-016-actualizacion-segura-pwa.md), [ADR-017](adr/ADR-017-politica-de-actualizacion-y-cache-pwa.md)
+**Decisiones:** [ADR-013](adr/ADR-013-perfil-local-y-respaldo-pwa.md), [ADR-014](adr/ADR-014-progresion-e-horarios-locales-pwa.md), [ADR-015](adr/ADR-015-base-local-v3-exclusiva.md), [ADR-016](adr/ADR-016-actualizacion-segura-pwa.md), [ADR-017](adr/ADR-017-politica-de-actualizacion-y-cache-pwa.md), [ADR-028](adr/ADR-028-indexeddb-v4-session-persistence.md)
 
 ## 1. Propósito y alcance
 
@@ -12,27 +12,29 @@ Describe la PWA estática: portada, cuatro rutinas canónicas, progreso/perfil
 local, instalación/actualización y recursos offline. No define servicios ni
 integraciones externas.
 
-El alcance verificable es `FUN-PWA-001..010`, `FUN-PRO-001..017` y
-`FUN-TRN-010..012`. Los datos se guardan localmente y el único traslado manual
-de datos personales es el respaldo JSON v3 confirmado por el usuario.
+El alcance verificable es `FUN-PWA-001..015`, `FUN-PRO-001..025` y
+`FUN-TRN-010..027`. Los datos se guardan localmente y el único traslado manual
+de datos personales es el respaldo JSON v4 confirmado por el usuario; se acepta
+la importación compatible de respaldos v3.
 
 ## 2. Componentes y responsabilidades
 
 | Componente | Responsabilidad | Datos persistentes |
 |---|---|---|
 | `index.html` | Shell, splash, preferencias de red, perfil/estadísticas, navegación y avisos | No escribe directamente series |
-| HTML canónicos (Días 1–4) | Prescripción, calentamiento, temporización, una acción de serie y captura de rendimiento | Progreso legado de rutina y borradores; bloqueado fuera del modo instalado |
-| `progress-store.js` | API local, esquema IndexedDB v3, fallback, perfil, sesiones, actividad y respaldo | IndexedDB o fallback v3 de `localStorage` |
+| HTML canónicos (Días 1–4) | Prescripción, calentamiento, temporización, una acción de serie y captura de rendimiento | Publica y restaura estado por `progress-store.js`; no persiste snapshots operativos en `localStorage` |
+| `progress-store.js` | API local, esquema IndexedDB v4, perfil, sesiones, actividad, archivo, migración legacy y respaldo | IndexedDB; lee `localStorage` solo durante migración heredada |
 | `install-gate.js` | Identificar modo instalado; restringir lectura/escritura de perfil y progreso | Preferencia local de cierre de invitación |
 | `sw.js` | Instalar inventario, cache-first, progreso, versión completa, actualización diferida y limpieza acotada | Cachés `entrenamiento-pwa-*`, separadas del historial |
 | `scripts/build_pwa_service_worker.py` | Generar el inventario esencial reproducible | Reescribe únicamente el artefacto generado `sw.js` |
+| `scripts/build_optimized_media.py` | Crear derivados WebP con verificación de fidelidad y temporalidad | Solo añade sidecars aprobados; nunca modifica fuentes |
 
 ## 3. Flujos y estados
 
 ### 3.1 Inicio y red
 
 ```text
-Abrir shell ─┬─ inicializar IndexedDB/fallback y renderizar estado local
+Abrir shell ─┬─ migrar legacy si existe; inicializar IndexedDB v4 y renderizar estado local
              └─ consultar SW/versión ─ permiso de red ─ precache opcional
 ```
 
@@ -57,6 +59,26 @@ generado. Una instalación incompleta no sustituye la versión completa previa.
 La limpieza se limita a cachés de Gymratik; las reglas de inclusión de medios
 dependen del inventario actual.
 
+### 3.2.1 Derivados de medios
+
+`scripts/build_optimized_media.py` examina solo medios raster publicados en el
+`release-manifest.json`. Los PNG pueden convertirse a WebP lossless si las
+dimensiones, píxeles y canal alfa son idénticos; los GIF animados se recodifican
+a WebP con calidad 98 y método 3, y solo se aceptan cuando todos los fotogramas
+superan PSNR 42 dB, conservan dimensiones, orden, duración, bucle y canal alfa,
+y el resultado es menor. Los WebP estáticos se ensayan a calidad 100 y método
+3 bajo el mismo umbral; los WebP animados y formatos no cubiertos se preservan.
+
+El modo de prueba no escribe archivos. `--apply` crea un sidecar
+`<fuente>.<ext>.optimized.webp` después de validar el candidato, conserva la
+fuente y genera `media-optimization-manifest.json` con hashes, tamaños y
+metadatos comprobados. `scripts/apply_optimized_media_references.py` valida los
+hashes y cambia únicamente referencias respaldadas por ese manifiesto; la
+operación es idempotente. Los iconos de instalación quedan en PNG. El generador
+del Service Worker deriva el precache desde las referencias activas y valida
+que cada archivo exista; medios y fallback requeridos siguen offline. La suma
+de `size` del manifiesto se comprueba contra 50 000 000 bytes.
+
 ### 3.3 Entrenamiento y perfil
 
 Las cuatro fichas mantienen claves de series separadas por día. La acción única
@@ -66,10 +88,13 @@ hay segundo botón de salto. El slider de repeticiones se deriva del rango
 prescrito `rMin..rMax+4`; solo una serie completada puede generar registro de
 rendimiento.
 
-`progress-store.js` es la única frontera para perfil/historial/respaldos. Los
-recursos del Service Worker nunca actúan como copia de historial. Esquema y
-respaldo aceptados: v3. La pestaña no instalada puede consultar rutinas, pero no
-leer ni escribir el perfil o progreso.
+`progress-store.js` es la única frontera para perfil/historial/respaldos y
+snapshots de rutina. IndexedDB `entrenamiento-progress` v4 es el almacén
+operativo; los recursos del Service Worker nunca actúan como copia de historial.
+`localStorage` solo aporta claves legacy a la migración y estas se eliminan
+después del commit en IndexedDB. Se exporta respaldo esquema 4 y se importa
+esquema 3 compatible; el esquema del perfil sigue en v3. La pestaña no instalada
+puede consultar rutinas, pero no leer ni escribir perfil o progreso.
 
 ### 3.4 Renovación semanal y continuidad de sesión
 
@@ -82,21 +107,24 @@ captura se conserva; repetir la lectura no duplica la misma captura. El archivo
 no se confunde con el historial de sesiones completadas.
 
 La portada ejecuta la renovación antes de construir sus tarjetas y cada HTML
-canónico la ejecuta antes de publicar o migrar su snapshot. La operación es
-idempotente. Si una sesión comenzó hoy, su snapshot fechado prevalece sobre una
-clave semanal ausente y no se limpia al volver a portada, actualizar o reabrir.
-El CTA detecta `sessionStartedAt` de hoy aun cuando `doneSeries=0`, enlaza a esa
-rutina y usa la acción “Continuar”. Los registros terminados de semanas
-anteriores quedan consultables en historial/estadísticas; no incrementan el
-progreso operativo semanal.
+canónico restaura el estado mediante `progress-store.js`. La operación es
+idempotente. Si una sesión comenzó en la fecha local actual, su snapshot
+prevalece sobre una semana ausente y no se limpia al volver a portada, actualizar
+o reabrir. El CTA detecta `sessionStartedAt` de hoy aun cuando `doneSeries=0`,
+enlaza a esa rutina y usa la acción «Continuar». Al abrir en una fecha local
+posterior, la sesión se marca expirada, deja de ser reanudable y su snapshot
+permanece disponible en IndexedDB e incluido en el respaldo. Los registros
+terminados o expirados de semanas anteriores quedan consultables en
+historial/estadísticas; no incrementan el progreso operativo semanal.
 
-Instalar, actualizar y migrar no llama a las rutas manuales de borrado. IndexedDB
-reside bajo el origen y perfil del navegador; el fallback y los snapshots están
-en localStorage. La PWA no controla la limpieza manual del sitio, el cambio de
-origen/perfil ni todas las políticas de desinstalación del navegador o sistema
-operativo. `navigator.storage.persist()` es una solicitud al navegador, no una
-garantía de retención. El archivo transferible es JSON `gymratik-backup`, esquema
-3.
+Instalar y actualizar no llaman a las rutas manuales de borrado. La migración
+legacy retira cada clave de `localStorage` solo después de completar la
+transacción IndexedDB; si la escritura falla, la clave de origen permanece. La
+base reside bajo el origen y perfil del navegador. La PWA no controla la
+limpieza manual del sitio, el cambio de origen/perfil ni todas las políticas de
+desinstalación del navegador o sistema operativo. `navigator.storage.persist()`
+es una solicitud al navegador, no una garantía de retención. El archivo
+transferible es JSON `gymratik-backup`, esquema 4; se admite importar esquema 3.
 
 ## 4. Invariantes y límites
 
@@ -111,13 +139,17 @@ garantía de retención. El archivo transferible es JSON `gymratik-backup`, esqu
    unidad declarada cuando existe.
 4. La clave de progreso/identificador de rutina distingue Días 1–4; el retry de
    lectura o persistencia no duplica registros.
-5. Importación de respaldo valida formato y esquema v3 antes de reemplazar
-   datos. Importaciones v1/v2 y esquemas inválidos no mutan el estado. Una
-   actualización de la PWA no borra stores ni snapshots locales preexistentes.
+5. Importación de respaldo valida formato y esquema 4 o 3 compatible antes de
+   reemplazar datos. Esquemas JSON inválidos no mutan el estado. La actualización
+   de IndexedDB conserva stores/registros existentes; las claves legacy se
+   borran solo después del commit de la migración.
 6. Los avisos de entrenamiento son de primer plano; no se promete entrega con
    la PWA cerrada.
 7. No se persisten fotografías de usuario en esta PWA ni se sincroniza perfil,
    historial o series entre dispositivos.
+8. Una sesión se reanuda únicamente dentro de su fecha local de inicio. Al
+   cambiar el día queda expirada, conservada para consulta/respaldo y fuera del
+   CTA «Continuar».
 
 ## 5. Seguridad y evidencia
 

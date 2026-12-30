@@ -1,0 +1,2027 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "minimumPsnrDb": 42.0,
+    "animatedGifQuality": 98,
+    "animatedGifMethod": 3,
+    "staticWebpQuality": 100,
+    "staticWebpMethod": 3,
+    "sourcesPreserved": true
+  },
+  "resources": [
+    {
+      "source": "./assets/branding/gymratik-mascots-mark-v2.png",
+      "sourceSha256": "3b6a0e619bf345a83c92cb0323cd3168edfb15444f4a92cb26b7a5af95e005f2",
+      "sourceBytes": 338005,
+      "derivative": "./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp",
+      "derivativeSha256": "7a55ad75cd7e7f7d835585821c9894b412027bc893c69d5c17c26b75b1cca08d",
+      "derivativeBytes": 225840,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        512,
+        512
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-approval.png",
+      "sourceSha256": "beaf7a7cc4fd0439bd6a05f40c4aba89720d9cc6b825d9a4f9b8b239b17111fa",
+      "sourceBytes": 12379,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-approval.png.optimized.webp",
+      "derivativeSha256": "b882aefc77d312d6a3a22119062785458588811454893c194bbef53c35d2ca54",
+      "derivativeBytes": 8864,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-cardio.png",
+      "sourceSha256": "d947264ee890931350c4e8ce667e621c41ad3ee61780f4345653252619680d38",
+      "sourceBytes": 11048,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-cardio.png.optimized.webp",
+      "derivativeSha256": "66a3b12050df52d75235948437487d46af05d683fc8dfd3831d7f303aeb02440",
+      "derivativeBytes": 7996,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-idle.png",
+      "sourceSha256": "71af55eb7ab9747ea0c7f293ec105ec14eda542857a919fee0ec7fdcaabf43d3",
+      "sourceBytes": 14954,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-idle.png.optimized.webp",
+      "derivativeSha256": "7657d02a31b2b1e33ae125b101e34d177579da004ebb55d98dd779b975bc8b2c",
+      "derivativeBytes": 10670,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-mobility.png",
+      "sourceSha256": "45d825b25cfb51d29f54e3077680ac575cdf141836dbe0ee100e794def6fcd59",
+      "sourceBytes": 12969,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-mobility.png.optimized.webp",
+      "derivativeSha256": "ae55ad235e1a580b0fc610938f7f6948be57fd8775b67baa0f88f4b3c07609d9",
+      "derivativeBytes": 9058,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-pose-atlas.png",
+      "sourceSha256": "de470675b6052e954f21ab1e6e24b668ac84052c8c475b9563e9a959f8200d3f",
+      "sourceBytes": 1303568,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-pose-atlas.png.optimized.webp",
+      "derivativeSha256": "b65fcb75391afb0742d4f82458c2cdc4dc89f8cc2114dc4cae5949cc31d73204",
+      "derivativeBytes": 919364,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        1326,
+        1187
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-preparing.png",
+      "sourceSha256": "4e99f6d84cf19ade6112e53a5801ba3b0d4999bbb09b1a40d775b21c296aeac2",
+      "sourceBytes": 12541,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-preparing.png.optimized.webp",
+      "derivativeSha256": "22b30f6f517ffb1f935f2a43b6f498268cdabd49bc0a1c19e08399cbf4281759",
+      "derivativeBytes": 9090,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-ready.png",
+      "sourceSha256": "e34839e4719ee9b7b396a422e0293f6c54a85b038ae51e09f2cf1b1918b69463",
+      "sourceBytes": 12743,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-ready.png.optimized.webp",
+      "derivativeSha256": "3405329be3c1259cd85f516f81cf5ff24ee6ed9269881827950ee41571eb8b88",
+      "derivativeBytes": 9276,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-rest.png",
+      "sourceSha256": "fc8513a14a248be012018e3c2a61671e21a77164c45b2e62055fdb11b406a34d",
+      "sourceBytes": 14290,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-rest.png.optimized.webp",
+      "derivativeSha256": "3a9d35b63c9d057aa4487c05c7015e26a1cf704867953e5ec16cfddefba59ee8",
+      "derivativeBytes": 10120,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-strength.png",
+      "sourceSha256": "a37a5075a0c92bf68ec3e527dd3c57bb97e321f7c768a757f15257b713992ad4",
+      "sourceBytes": 12672,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-strength.png.optimized.webp",
+      "derivativeSha256": "5caab2a2b522a65a16fadcdd1571b0976d8ddc5f57099c07d83668e86c5286d1",
+      "derivativeBytes": 9210,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/female-warmup.png",
+      "sourceSha256": "dd21b26568bfada7eb02e43bcd1e62668defce8e122d9f07669df26a3821be15",
+      "sourceBytes": 12281,
+      "derivative": "./data/profile/mascot-motion/states-v1/female-warmup.png.optimized.webp",
+      "derivativeSha256": "485821d3c95500be62a5933d3846df1d8a9851ff893946e78426055bfd38c724",
+      "derivativeBytes": 8852,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-approval.png",
+      "sourceSha256": "584eb6e2963fb9ab139d770439ed88525438fb167590c669c63d11d373761609",
+      "sourceBytes": 11584,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-approval.png.optimized.webp",
+      "derivativeSha256": "4c8f01a84ff87c58917fd2861c37433c567a14277b830b3f3ff6ac78a27c313e",
+      "derivativeBytes": 8256,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-cardio.png",
+      "sourceSha256": "d0512ffe94eb31d458f93eda772fad82796c6c00b0bc6d805bbf6c6667ef1362",
+      "sourceBytes": 10969,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-cardio.png.optimized.webp",
+      "derivativeSha256": "22a7c02295da338b281f1f8d3d16d65ab50e52e7b97ebe6f89946e9633bb7909",
+      "derivativeBytes": 8048,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-idle.png",
+      "sourceSha256": "d7d190def1fb447ba05bb48b5153baf02c75e0492445c680350576927f7e3058",
+      "sourceBytes": 14778,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-idle.png.optimized.webp",
+      "derivativeSha256": "a775f1e493e80b44fadd9b2cb5c17f777d9beb1d1be5a4b9c19137cd83ed0bdd",
+      "derivativeBytes": 10714,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-mobility.png",
+      "sourceSha256": "98f6072bb303b7f5944f9441c067fec5181da60acfa1c350a4142d16a6ca9e91",
+      "sourceBytes": 11810,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-mobility.png.optimized.webp",
+      "derivativeSha256": "00a69bf51dfc37260b8932299c6134688dfabf0512f3c32ad3f488de803f12a2",
+      "derivativeBytes": 8270,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-pose-atlas.png",
+      "sourceSha256": "49140919965cf716d333466cd27889220cce73b5a7107e1deaea113415cf499e",
+      "sourceBytes": 1221840,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-pose-atlas.png.optimized.webp",
+      "derivativeSha256": "e6c51adfa9f01276fe2bad40e433ffa8bc685bc23fe76fbd94336b382ef91584",
+      "derivativeBytes": 869388,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        1326,
+        1187
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-preparing.png",
+      "sourceSha256": "daf2e215009c0c8b45d13c8dbeab83e315dbddb29557afbf1deb432d4df8e86d",
+      "sourceBytes": 12257,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-preparing.png.optimized.webp",
+      "derivativeSha256": "6f1e5a7cf9127af6207a8eecee32aeb65aefc02882cc7b012ebc74163ad0cf2b",
+      "derivativeBytes": 8952,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-ready.png",
+      "sourceSha256": "93302c38e8a03de681901807efc955183f875c5c6b5b2ddbaf4b28025f289a0d",
+      "sourceBytes": 11506,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-ready.png.optimized.webp",
+      "derivativeSha256": "7f28280711fc5af1cadf1686c34ff15a3635a045e39287524a6eadf3fc3ca400",
+      "derivativeBytes": 8508,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-rest.png",
+      "sourceSha256": "4cff118ad32c887db4c983a3b4a4c3e57ff9cdcc0d93f195ceabf7d153beff83",
+      "sourceBytes": 14082,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-rest.png.optimized.webp",
+      "derivativeSha256": "5e14bc50f2a2da6645944017d7374d5e49de65a1c8e5dcb684edc8ec9ddc469f",
+      "derivativeBytes": 10062,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-strength.png",
+      "sourceSha256": "00458084851d99e73cda1732b4636184408f269082ab8c44ce88d643b8c7d73e",
+      "sourceBytes": 11830,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-strength.png.optimized.webp",
+      "derivativeSha256": "01f8415cdcdb848cba883c22ac39a9d17a5ed09882215b13b9c25d5314ceb649",
+      "derivativeBytes": 8538,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/male-warmup.png",
+      "sourceSha256": "308691b1bdf51fdf34d90eb4574ec68aa53cf505f2dcc37844813434074963a8",
+      "sourceBytes": 10832,
+      "derivative": "./data/profile/mascot-motion/states-v1/male-warmup.png.optimized.webp",
+      "derivativeSha256": "8657f7917cbf31c82ca53a5009d2aa5dd11468338a1cb7c5921da9b0550d6dfd",
+      "derivativeBytes": 7902,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-approval.png",
+      "sourceSha256": "933ad57b8569eb2bdef8ef4219b283e46351aa4994fb4769986233a7d505f5ab",
+      "sourceBytes": 18563,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-approval.png.optimized.webp",
+      "derivativeSha256": "240e4c279ac91bc7cb789c2e89b4fb4bceb6d7f4f42b152ecd191cabc4cd13d3",
+      "derivativeBytes": 13698,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-cardio.png",
+      "sourceSha256": "48702267f2ff6f686b8c6a259ac2da841e3cf49d64e60eb361840aa7e99a2ed0",
+      "sourceBytes": 18699,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-cardio.png.optimized.webp",
+      "derivativeSha256": "475e187ff3ee84ed2dd854660dbf325bffbff1daea119b1201a0ce96cd426bd7",
+      "derivativeBytes": 13992,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-idle.png",
+      "sourceSha256": "60a6f045daad78a9903ca32268ed8614def84be9fa1d09d5c5321b663e688188",
+      "sourceBytes": 18404,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-idle.png.optimized.webp",
+      "derivativeSha256": "7f462ca71f2fc0df14bee86a7c5c5436f960eee2ccb864d36de499836ab1fdd0",
+      "derivativeBytes": 13792,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-mobility.png",
+      "sourceSha256": "0897102ce18e34a03e103d4e5d0cfe976f3755d912e703433aee632cf2019185",
+      "sourceBytes": 13156,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-mobility.png.optimized.webp",
+      "derivativeSha256": "e332f484d8fca3588f475760019dfe8f1f6d517576acd3ff8123b552bba357b8",
+      "derivativeBytes": 9568,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-preparing.png",
+      "sourceSha256": "da9ab1499874e59ef385b5b5b7faec571eefd91a0de633432af50c0e69472eae",
+      "sourceBytes": 15136,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-preparing.png.optimized.webp",
+      "derivativeSha256": "3c779ca1422994478dd7ae870044ff0c6d862bea5ae423617bcfa9da905114fe",
+      "derivativeBytes": 11364,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-ready.png",
+      "sourceSha256": "045bc67105abe032af75cde3e853e6817daf8db03d83cac35b72edde56276dce",
+      "sourceBytes": 15668,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-ready.png.optimized.webp",
+      "derivativeSha256": "25317d39ef2d792bcf1b6eed875369c1275c17540976b2edbd3dcd99e8de7f77",
+      "derivativeBytes": 11848,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-rest.png",
+      "sourceSha256": "80098dbe2cb4dff4dcbfc71e9b9491d76773d22a1ac9e855eacf5bff7dffa8ea",
+      "sourceBytes": 15545,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-rest.png.optimized.webp",
+      "derivativeSha256": "bed0c7913ea92daa38c93a7d61cc58eca99882cacfb5377190b28dd32cde57a2",
+      "derivativeBytes": 11388,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-strength.png",
+      "sourceSha256": "3c49f9018970b9aab5d8335c88c658b5dc852c62ac87f8e877cfdac8ca6a924d",
+      "sourceBytes": 19381,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-strength.png.optimized.webp",
+      "derivativeSha256": "34cd52ff1f657402ca9d86856b966f3e29ac8e3145a4fb6883ee1f17cf815570",
+      "derivativeBytes": 14380,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/profile/mascot-motion/states-v1/neutral-warmup.png",
+      "sourceSha256": "27e21ae8c5ea29f40fbd14aa75d86160809b8bd5e8b679fa3a18900165f56323",
+      "sourceBytes": 18144,
+      "derivative": "./data/profile/mascot-motion/states-v1/neutral-warmup.png.optimized.webp",
+      "derivativeSha256": "019a6f07475aa9b806b38834ce6aab9925be56c9bf2b9a3d0392c262d89b0f8b",
+      "derivativeBytes": 13386,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        128,
+        128
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": true,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/frases_fitness/retratos/dorian-yates-2016.png",
+      "sourceSha256": "b561223129db8f73a5af008bea1f9f9ba842c11b86cfa266f3a9bc2777796f3e",
+      "sourceBytes": 484330,
+      "derivative": "./data/rutinas_autocontenidas/frases_fitness/retratos/dorian-yates-2016.png.optimized.webp",
+      "derivativeSha256": "688030292143c2fb65ba9358b832fcbb194d6aaff0cc9fcadcb3a7dfaa9c5e7f",
+      "derivativeBytes": 208686,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        412,
+        643
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/images/0592-b6hQYMb-final.png",
+      "sourceSha256": "a69e3722bad1ccf8ef952e8eaab8942aa849199ba0ee5a75e1f793c0d4b88a03",
+      "sourceBytes": 9570,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/images/0592-b6hQYMb-final.png.optimized.webp",
+      "derivativeSha256": "12e26c9c522398a15c81cd35391c9fad30e71d66ed2fd2bed884141e1e1a09cb",
+      "derivativeBytes": 8892,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/images/0602-myfUsKf-final.png",
+      "sourceSha256": "ca0b0b2da6a9d2f558ee055ddc21192969501c8c76009ea1cd73136a66b30a98",
+      "sourceBytes": 20260,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/images/0602-myfUsKf-final.png.optimized.webp",
+      "derivativeSha256": "78d19b1a4ec8f562502ca19d61f9bed75a8189889b6b162e6a63cf29307ae556",
+      "derivativeBytes": 8656,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/images/1350-7I6LNUG-final.png",
+      "sourceSha256": "b1b716c7b35c69996b045e6d5b1a3ec7a61d946a83d9459925db8b7a325c356f",
+      "sourceBytes": 9585,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/images/1350-7I6LNUG-final.png.optimized.webp",
+      "derivativeSha256": "21decb327dea8d46bc5010d7440f53d4575c85dbc32584c4204de2370abe22d9",
+      "derivativeBytes": 8624,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0194-2IxROQ1.gif",
+      "sourceSha256": "1748e678127c693454649cd8daaebb31d38293200cc0e968e84577c1a0c31e97",
+      "sourceBytes": 61224,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0194-2IxROQ1.gif.optimized.webp",
+      "derivativeSha256": "0f16cb956e3867ce8e24de204d03f9303886b4c4dfe08cdc7b87e12b939c80f6",
+      "derivativeBytes": 47218,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 45.87998530534602,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0197-qdRxqCj.gif",
+      "sourceSha256": "1e1b07997a4bff8facfb5883d6d2be1a4476d79d5ae1d95d003b4e1b27580a0e",
+      "sourceBytes": 79512,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0197-qdRxqCj.gif.optimized.webp",
+      "derivativeSha256": "569b25502f953904678d1e5da1b82135d59b3d2815e74d1efdb378a22640d18d",
+      "derivativeBytes": 78006,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 43.98025822266351,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0200-dU605di.gif",
+      "sourceSha256": "ac55ffb3019c9c1eb2836bbc68b5065be75a3b46c56ad0c57b2930e8c1ec6940",
+      "sourceBytes": 79897,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0200-dU605di.gif.optimized.webp",
+      "derivativeSha256": "a0d7c556938db09f7314ec535a79b3a1d6ebaa099e1c7aaee93ea7b64be5c2c3",
+      "derivativeBytes": 55408,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 50.445918546950885,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0257-X7jbxra.gif",
+      "sourceSha256": "622da6d81d605fdac4daa1022dd0172c9e5ad5401bf6d1528e41c7839c100b25",
+      "sourceBytes": 73202,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0257-X7jbxra.gif.optimized.webp",
+      "derivativeSha256": "d234e119f88e0aeffbb8038d3861cb7ef96f1be6254d1adf3dd96a58667e7bec",
+      "derivativeBytes": 60566,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 44.39124543916691,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0575-q6y3OhV.gif",
+      "sourceSha256": "232031d3962306593d0784c9315098cca1224c02a25e2008e69e73765bbab0ab",
+      "sourceBytes": 151545,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0575-q6y3OhV.gif.optimized.webp",
+      "derivativeSha256": "ad1f20344b8fb7ba49963bf4f61ae21cc855025e040ab9c194539bfdf458e8f8",
+      "derivativeBytes": 104400,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 51.008048897523544,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0577-T0yTjgW.gif",
+      "sourceSha256": "f4dbdd9581cf1e51707d84ba94e9d94ed2b2284828b14194a2d13227c448fed2",
+      "sourceBytes": 128680,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0577-T0yTjgW.gif.optimized.webp",
+      "derivativeSha256": "d10b56a54935421ca0a1e0abde33da6026100c4b0319cfa1ad708ab8b27d0df2",
+      "derivativeBytes": 97882,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 46.4993647792329,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0584-dRTfGZT.gif",
+      "sourceSha256": "c34a68a34eb96b57fe588cd5067b8c06a646ec29bfaa92cd6983391dcc8b7c6e",
+      "sourceBytes": 146548,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0584-dRTfGZT.gif.optimized.webp",
+      "derivativeSha256": "628f8ce8ad71fc826803d8cd3591c51145ff979b0612d603ceadb5eaab92cfc1",
+      "derivativeBytes": 96682,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 48.308335631654195,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0585-my33uHU.gif",
+      "sourceSha256": "1ed256b94c0b445469cdc59d54a1beafc020b18a5666cf1f47492e560e92e00b",
+      "sourceBytes": 134615,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0585-my33uHU.gif.optimized.webp",
+      "derivativeSha256": "9a069fde39393423c9560537df5af4f599e3ef2205336a722fa1a765b9a5ebb3",
+      "derivativeBytes": 90218,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 47.522572389167614,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0586-17lJ1kr.gif",
+      "sourceSha256": "97b4df3fa35a3b87d1864ed29c2d773b08248e914e24a7765c10471ea232a45b",
+      "sourceBytes": 114778,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0586-17lJ1kr.gif.optimized.webp",
+      "derivativeSha256": "49008f5c80eefc275f258efac744a9e94ea0d607f8e2df28074835dca1b6464f",
+      "derivativeBytes": 84642,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 44.87712953963136,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0592-b6hQYMb.gif",
+      "sourceSha256": "121b5c6398ce40fc6a2a375c62af100c3be69796cb2df2d89820426f8696e8df",
+      "sourceBytes": 142830,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0592-b6hQYMb.gif.optimized.webp",
+      "derivativeSha256": "468cc086fceb2c3a7ff67b87c2b1795969e961449bf0a24c83270232e2deece6",
+      "derivativeBytes": 96048,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 47.845806530745556,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0594-bOOdeyc.gif",
+      "sourceSha256": "8f3b487983e6e7fc1431bd1d341556d4f25e693101f69eb46dc6a2cd0c65c2ba",
+      "sourceBytes": 108148,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0594-bOOdeyc.gif.optimized.webp",
+      "derivativeSha256": "767a3394127cf856612eaadd932e39aee99650bdf37781ad24857e3268295a92",
+      "derivativeBytes": 77494,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 47.05388946510717,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0596-v3xmPAR.gif",
+      "sourceSha256": "1f7303027b0c9130b9c41779fc469f0dd300af6ad7884d748eb0a7c27a0f16ec",
+      "sourceBytes": 115639,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0596-v3xmPAR.gif.optimized.webp",
+      "derivativeSha256": "ee686d271e564068771269897fe1c8ade3dff832399f39e6538cacc3bf382b56",
+      "derivativeBytes": 86914,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 46.458200202959034,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0597-CHpahtl.gif",
+      "sourceSha256": "f736cf937b8224e209c00d23acf002c74e6a0c94bea1bd7d321650d3a54f0cf5",
+      "sourceBytes": 178656,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0597-CHpahtl.gif.optimized.webp",
+      "derivativeSha256": "d974cf59659cd7b3c4b2984bd623615d9bf433f24e15b12e1dbbbadb8f4c7be6",
+      "derivativeBytes": 114744,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 49.550967620951326,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0598-oHsrypV.gif",
+      "sourceSha256": "bdaba331f3282ea7ba1cb6eafcf11b97fbc4e5aa3505e7f10161fce758d3c0ef",
+      "sourceBytes": 134395,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0598-oHsrypV.gif.optimized.webp",
+      "derivativeSha256": "d71842ebe2e54176ee5c1bf9e764223f16233e93378e7566af70b42866a2f2b7",
+      "derivativeBytes": 80528,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 47.18390378080094,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0599-Zg3XY7P.gif",
+      "sourceSha256": "c900707fd0e8c3a64aae83a97dd70baf6d541a3f85f3966b4ae4bc703e6d94bb",
+      "sourceBytes": 134618,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0599-Zg3XY7P.gif.optimized.webp",
+      "derivativeSha256": "4070c6ed9eafaaf9d79d4c3b982321b952535a4c54ba395be973ca0382a6c39f",
+      "derivativeBytes": 106388,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 46.16922520533613,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0600-PQ2AtC3.gif",
+      "sourceSha256": "1732dbcd2ec76f5f9d1ecf8bf8d26c4f571b024bb3a5cbd0cce1eef19940a87e",
+      "sourceBytes": 152450,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0600-PQ2AtC3.gif.optimized.webp",
+      "derivativeSha256": "274037cb237f10f3cfbf9034276d16c59cc273592e7bac097267e69ecb5409ba",
+      "derivativeBytes": 101780,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 45.527972830924206,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0602-myfUsKf.gif",
+      "sourceSha256": "67982491ac142252217ee9157cef9c3ed558149157b7a07a99de2b94a2bef8cf",
+      "sourceBytes": 137477,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0602-myfUsKf.gif.optimized.webp",
+      "derivativeSha256": "dd5d6d4f4cca27b82f7d3dd8d150abce23f8d0fae464410abeaba18d88a4622a",
+      "derivativeBytes": 96024,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 47.52811081929251,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0605-ykUOVze.gif",
+      "sourceSha256": "70b20b12d7d378a92236078f9ff56e664c0c094f10b3d9f4e452741d5f487e6e",
+      "sourceBytes": 106314,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0605-ykUOVze.gif.optimized.webp",
+      "derivativeSha256": "1f2c42729295c4730cc2ef3c1e0d7516f1a0f42085b53969e7edc5dbf6ffbffa",
+      "derivativeBytes": 79230,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 46.31188273770273,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0739-10Z2DXU.gif",
+      "sourceSha256": "f7ce40f589a5af635c41c5a92bf31277993e39808dcffffe5b4e6b5fdc234e92",
+      "sourceBytes": 111122,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0739-10Z2DXU.gif.optimized.webp",
+      "derivativeSha256": "c839469d66081462e175a25c96933e709eb1875b53599ed800d99fc1aa0ba354",
+      "derivativeBytes": 89794,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 46.73517066712777,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0743-Qa55kX1.gif",
+      "sourceSha256": "d8229085c2004c7d9a2f13bea2eac50c8cf0f31d1e18d32f6e0a9199dab75041",
+      "sourceBytes": 108943,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/0743-Qa55kX1.gif.optimized.webp",
+      "derivativeSha256": "4c9302245098709c788a971cb804f945fe7cd8e9aecc33e29c717aa3a5cc3851",
+      "derivativeBytes": 86544,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 46.23062260061324,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/1299-jHAnWmT.gif",
+      "sourceSha256": "08bd6ef43bd65830724c1ef260dc80536a3cb45bc388c8716b4ce7fde848e4e7",
+      "sourceBytes": 139906,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/1299-jHAnWmT.gif.optimized.webp",
+      "derivativeSha256": "97e6a58177a290ce3762eeeb1ca67633386173224f2f6a0e9ce6a7d8f402f863",
+      "derivativeBytes": 98654,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 47.26297736222057,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/1356-OIFMAp1.gif",
+      "sourceSha256": "c264afbfa633082f20a39329b288b74161a8d8ae70c49268be6ab3e7c7e7c502",
+      "sourceBytes": 125741,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/1356-OIFMAp1.gif.optimized.webp",
+      "derivativeSha256": "241fd43be86dadd0e995a63877953758b7384b1dc4c3aa0beacae0826b5dc81c",
+      "derivativeBytes": 98068,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 44.45809302734546,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/1425-WWD6FzI.gif",
+      "sourceSha256": "5ce05ffeaff2de4c4d78ad6228637929563f381c7ca4e6c4012e7d5fab020687",
+      "sourceBytes": 123412,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/1425-WWD6FzI.gif.optimized.webp",
+      "derivativeSha256": "b18e0f1ca26748bac4fe749ceb5295f502e7f656c664573ed6d42b613b3a730a",
+      "derivativeBytes": 88932,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 47.56381323762813,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/1512-qBcKorM.gif",
+      "sourceSha256": "25dccdbff76c890ab4382218d736979429d1256d8514e07035d2801dd7f7a708",
+      "sourceBytes": 86664,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/1512-qBcKorM.gif.optimized.webp",
+      "derivativeSha256": "e6c0c0090eb00ad19630f82fc37d9bdee388958b8a734327a98acd1bbe591264",
+      "derivativeBytes": 67750,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 44.55341035070445,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/2318-dNFYIU1.gif",
+      "sourceSha256": "cfcae891ac459ebb48e515618e487edf1054da27e3b3333898217d7c72961dc0",
+      "sourceBytes": 130298,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/ejercicios-compartido/videos/2318-dNFYIU1.gif.optimized.webp",
+      "derivativeSha256": "e61866ea46a33c84e0dfef7604b31be8b12b4c905d26da8ce75f02578455045f",
+      "derivativeBytes": 110678,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 12,
+      "durationsMs": [
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100,
+        1000,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 44.79328412114239,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia1_media_generated/0575-q6y3OhV-machine-reference.png",
+      "sourceSha256": "30808a2a4c42cf4ca71cefc933687abaada4f8d055e554472f71bb49cde8bed9",
+      "sourceBytes": 19668,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia1_media_generated/0575-q6y3OhV-machine-reference.png.optimized.webp",
+      "derivativeSha256": "aba0ffd37f2b961de66bdcffa41fc1b5360f0ce1697078bb42cde2a22c422232",
+      "derivativeBytes": 11942,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia2_media_generated/ankle_circles_real_mymichigan.gif",
+      "sourceSha256": "b833e69144bd656b017c676600bee111331c65e69a67e3b4e1efbb18d3e2986a",
+      "sourceBytes": 7123900,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia2_media_generated/ankle_circles_real_mymichigan.gif.optimized.webp",
+      "derivativeSha256": "fa421240b67a60ec2198792ac98747d026591f55653a244afa705986ae69e60a",
+      "derivativeBytes": 2537714,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        360,
+        360
+      ],
+      "frameCount": 95,
+      "durationsMs": [
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 45.02131903869896,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia2_media_generated/hip_thrust_machine_booty_builder_correct_form.gif",
+      "sourceSha256": "436bbd0a312c56a84c5dc554a03cb32a893f3c22951134dc093dd414ce03a984",
+      "sourceBytes": 4339552,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia2_media_generated/hip_thrust_machine_booty_builder_correct_form.gif.optimized.webp",
+      "derivativeSha256": "a73592a22bd0528dd13b3ccdc9d916832d39a0dd920bc07cf0c22d97e6a9a912",
+      "derivativeBytes": 2354798,
+      "sourceFormat": "GIF",
+      "dimensions": [
+        360,
+        180
+      ],
+      "frameCount": 128,
+      "durationsMs": [
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": 43.12070785647073,
+      "pixelExact": false,
+      "losslessPixels": false
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0586-17lJ1kr-machine-reference.png",
+      "sourceSha256": "1cb9909db7bf671cb67c8304aa72f65dd7eb050482f15d7059f15985ef578d5f",
+      "sourceBytes": 25631,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0586-17lJ1kr-machine-reference.png.optimized.webp",
+      "derivativeSha256": "ab6ae5108855149de35d4567a9737c74b6cbabf4eaceeec48b0700d942a6ec53",
+      "derivativeBytes": 11552,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0594-bOOdeyc-machine-reference.png",
+      "sourceSha256": "c50ea7234e49f9a1b33c629b932dfc23897c2424076f6b7c8928f01007f988dc",
+      "sourceBytes": 22527,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0594-bOOdeyc-machine-reference.png.optimized.webp",
+      "derivativeSha256": "ff3043de36d2e3e9f433ca7c40c3062d2583106250aa966ca9db1ad6e057cfe3",
+      "derivativeBytes": 9980,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0597-CHpahtl-machine-reference.png",
+      "sourceSha256": "27e5654aeef184c924e2884f3f0627ee847e0cc1fe8d38cb9fd6cc8fc4b1c6dc",
+      "sourceBytes": 33652,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0597-CHpahtl-machine-reference.png.optimized.webp",
+      "derivativeSha256": "a5b971331a64fac7f84f83159b3c30ef70cedee71aad8c4b151e3ade39abd084",
+      "derivativeBytes": 14894,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0598-oHsrypV-machine-reference.png",
+      "sourceSha256": "e82e3753dad1fed3f4943dbd9032d61b936e9f2269a4e481a71e341b0a321a90",
+      "sourceBytes": 24288,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0598-oHsrypV-machine-reference.png.optimized.webp",
+      "derivativeSha256": "a92fcfef6cc31ad32a0055d737789ee789d3937c567f033af47228ae88fa23ad",
+      "derivativeBytes": 10920,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0600-PQ2AtC3-machine-reference.png",
+      "sourceSha256": "23a268bfc5dcca0a6d713d60b2e7bc52b13fef3b3d3a432a8357e8a2fd00e31d",
+      "sourceBytes": 29377,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/0600-PQ2AtC3-machine-reference.png.optimized.webp",
+      "derivativeSha256": "d24b1b68596649af57ca5e751335af6feddbfd40166c7f0536f4a748fd0afa95",
+      "derivativeBytes": 12490,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/1425-WWD6FzI-machine-reference.png",
+      "sourceSha256": "510b563247532d55e0259320880062277f6d59496aee3d7e1d4d2ba76d033745",
+      "sourceBytes": 26228,
+      "derivative": "./data/rutinas_autocontenidas/medios_publicados/rutinas_autocontenidas/dia4_media_generated/1425-WWD6FzI-machine-reference.png.optimized.webp",
+      "derivativeSha256": "e58bcc584c7f472722aa0359214d90214792b2f2a800433a3b1ec3cd8066f25a",
+      "derivativeBytes": 11496,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        180,
+        180
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    },
+    {
+      "source": "./data/rutinas_autocontenidas/recursos_embebidos/b963bc266356a83bea4fe9909f0516c0c3a1543c06c8a17d24ca9d674fe3c759.png",
+      "sourceSha256": "c70109e1353a3aa5c89cb63242ce8a81f07a62e1cd20c04fbe838cf01da41493",
+      "sourceBytes": 36398,
+      "derivative": "./data/rutinas_autocontenidas/recursos_embebidos/b963bc266356a83bea4fe9909f0516c0c3a1543c06c8a17d24ca9d674fe3c759.png.optimized.webp",
+      "derivativeSha256": "f750fb34a96b72768194f3297783eddcce161a3dffde1b954c8be4ba00cdc251",
+      "derivativeBytes": 23234,
+      "sourceFormat": "PNG",
+      "dimensions": [
+        138,
+        201
+      ],
+      "frameCount": 1,
+      "durationsMs": [
+        0
+      ],
+      "loop": 0,
+      "hasTransparency": false,
+      "minimumPsnrDb": null,
+      "pixelExact": true,
+      "losslessPixels": true
+    }
+  ]
+}

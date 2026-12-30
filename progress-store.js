@@ -2,16 +2,24 @@
   'use strict';
 
   const DB_NAME = 'entrenamiento-progress';
-  const DB_VERSION = 3;
+  const DB_VERSION = 4;
   const PROGRESS_STORE = 'routineProgress';
   const SESSION_STORE = 'sessions';
   const ACTIVITY_STORE = 'activity';
   const PROFILE_STORE = 'profiles';
   const META_STORE = 'meta';
+  const ROUTINE_ARCHIVE_STORE = 'routineArchive';
   const DEFAULT_PROFILE_ID = 'local-default';
   const PROFILE_SCHEMA_VERSION = 3;
-  const FALLBACK_KEY = 'entrenamiento-progress-fallback-v3';
+  const BACKUP_SCHEMA_VERSION = 4;
+  const MAX_SNAPSHOT_BYTES = 1024 * 1024;
+  const LEGACY_FALLBACK_KEYS = [
+    'entrenamiento-progress-fallback-v1',
+    'entrenamiento-progress-fallback-v2',
+    'entrenamiento-progress-fallback-v3',
+  ];
   const LEGACY_PROGRESS_ARCHIVE_KEY = 'gymratik-legacy-progress-archive-v1';
+  const LEGACY_STORAGE_MIGRATION_KEY = 'routine-snapshot-storage-v1';
   const ROUTINES = {
     day1: { label: 'Día 1 · Espalda, bíceps y deltoides posteriores', totalExercises: 7, totalSeries: 23 },
     day2: { label: 'Día 2 · Cuádriceps, glúteos e isquiosurales', totalExercises: 7, totalSeries: 23 },
@@ -107,7 +115,12 @@
     return 'other-day';
   }
 
+  function sameLocalDay(timestamp, referenceTimestamp = Date.now()) {
+    return Boolean(timestamp) && timeKeys(timestamp).dayKey === timeKeys(referenceTimestamp).dayKey;
+  }
+
   let databasePromise;
+  let legacyMigrationPromise;
   const writeQueues = new Map();
 
   const emit = (name, detail = {}) => {
@@ -147,6 +160,17 @@
         if (!db.objectStoreNames.contains(META_STORE)) {
           db.createObjectStore(META_STORE, { keyPath: 'key' });
         }
+        if (!db.objectStoreNames.contains(ROUTINE_ARCHIVE_STORE)) {
+          const store = db.createObjectStore(ROUTINE_ARCHIVE_STORE, { keyPath: 'archiveId' });
+          store.createIndex('routineId', 'routineId');
+          store.createIndex('recordedWeek', 'recordedWeek');
+          store.createIndex('archivedAt', 'archivedAt');
+        }
+        const archiveStore = request.transaction.objectStore(ROUTINE_ARCHIVE_STORE);
+        if (!archiveStore.indexNames.contains('profileId')) archiveStore.createIndex('profileId', 'profileId');
+        if (!archiveStore.indexNames.contains('routineId')) archiveStore.createIndex('routineId', 'routineId');
+        if (!archiveStore.indexNames.contains('recordedWeek')) archiveStore.createIndex('recordedWeek', 'recordedWeek');
+        if (!archiveStore.indexNames.contains('archivedAt')) archiveStore.createIndex('archivedAt', 'archivedAt');
         const stores = [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE];
         stores.forEach((storeName) => {
           const store = request.transaction.objectStore(storeName);
@@ -216,49 +240,6 @@
     return next;
   }
 
-  function readFallback() {
-    try {
-      const value = JSON.parse(window.localStorage.getItem(FALLBACK_KEY) || '{}');
-      return {
-        progress: value.progress && typeof value.progress === 'object' ? value.progress : {},
-        sessions: value.sessions && typeof value.sessions === 'object' ? value.sessions : {},
-        activity: value.activity && typeof value.activity === 'object' ? value.activity : {},
-        profiles: value.profiles && typeof value.profiles === 'object' ? value.profiles : {},
-      };
-    } catch (_) {
-      return { progress: {}, sessions: {}, activity: {}, profiles: {} };
-    }
-  }
-
-  function writeFallback(record) {
-    try {
-      const fallback = readFallback();
-      fallback.progress[record.routineId] = record;
-      if (record.sessionId) {
-        fallback.sessions[record.sessionId] = toSession(record);
-      }
-      if (record.warmupCompleted && record.doneSeries > 0) fallback.activity[record.activityKey] = toActivity(record);
-      window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(fallback));
-    } catch (error) {
-      emit('training-storage-error', { error });
-    }
-  }
-
-  function writeFallbackProfile(profile) {
-    const fallback = readFallback();
-    fallback.profiles[DEFAULT_PROFILE_ID] = profile;
-    window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(fallback));
-  }
-
-  function fallbackData() {
-    const fallback = readFallback();
-    return {
-      progress: Object.values(fallback.progress).map((record) => ({ ...record, profileId: record.profileId || DEFAULT_PROFILE_ID })),
-      sessions: Object.values(fallback.sessions).map((session) => ({ ...session, profileId: session.profileId || DEFAULT_PROFILE_ID })),
-      activity: Object.values(fallback.activity).map((item) => ({ ...item, profileId: item.profileId || DEFAULT_PROFILE_ID })),
-    };
-  }
-
   function stateMetrics(state, routine) {
     const seriesKeys = Object.keys(state || {}).filter((key) => /^e\d+s\d+$/.test(key));
     const byExercise = new Map();
@@ -283,7 +264,12 @@
     const warmupCompleted = timing.warmup?.phase === 'done';
     const sessionStartedAt = Number.isFinite(Number(timing.sessionStartedAt)) ? Number(timing.sessionStartedAt) : 0;
     const sessionEndedAt = Number.isFinite(Number(timing.sessionEndedAt)) ? Number(timing.sessionEndedAt) : 0;
-    const sessionEndReason = sessionEndedAt && timing.sessionEndReason === 'partial' ? 'partial' : (sessionEndedAt ? 'complete' : 'active');
+    const sessionEndReason = timing.sessionEndReason === 'expired'
+      ? 'expired'
+      : sessionEndedAt && timing.sessionEndReason === 'partial'
+        ? 'partial'
+        : sessionEndedAt ? 'complete' : 'active';
+    const sessionExpiredAt = nonNegativeNumber(timing.sessionExpiredAt);
     return {
       totalExercises: routine.totalExercises,
       totalSeries: routine.totalSeries,
@@ -294,8 +280,18 @@
       sessionStartedAt,
       sessionEndedAt,
       sessionEndReason,
+      sessionExpiredAt,
       sessionId: sessionStartedAt ? `${routine.id}:${sessionStartedAt}` : null,
     };
+  }
+
+  function cloneRoutineSnapshot(state) {
+    if (!state || typeof state !== 'object' || Array.isArray(state)) return {};
+    const serialized = JSON.stringify(state);
+    if (typeof serialized !== 'string' || serialized.length > MAX_SNAPSHOT_BYTES) {
+      throw new Error('El estado de la rutina excede el tamaño permitido para IndexedDB');
+    }
+    return JSON.parse(serialized);
   }
 
   function normalizeWarmupPerformance(records, fallbackUpdatedAt = Date.now(), strict = false) {
@@ -348,7 +344,9 @@
       sessionStartedAt: metrics.sessionStartedAt,
       sessionEndedAt: metrics.sessionEndedAt,
       sessionEndReason: metrics.sessionEndReason,
+      sessionExpiredAt: metrics.sessionExpiredAt,
       sessionId,
+      snapshot: cloneRoutineSnapshot(state),
       weekKey: trainingWeekKey(metrics.sessionStartedAt || capturedAt),
       performance: Object.entries(state?.__performance || {}).flatMap(([exerciseId, sets]) =>
         Object.entries(sets || {}).filter(([setKey, value]) => /^e\d+s\d+$/.test(setKey) && state[setKey] === true && value && Number.isFinite(Number(value.reps)) && Number(value.reps) >= 1)
@@ -376,8 +374,9 @@
       label: record.label,
       startedAt: record.sessionStartedAt,
       endedAt: record.sessionEndedAt || 0,
-      status: record.sessionEndedAt ? 'completed' : 'active',
-      completionKind: record.sessionEndReason === 'partial' ? 'partial' : (record.sessionEndedAt ? 'complete' : 'active'),
+      expiredAt: nonNegativeNumber(record.sessionExpiredAt),
+      status: record.sessionEndReason === 'expired' ? 'expired' : record.sessionEndedAt ? 'completed' : 'active',
+      completionKind: record.sessionEndReason === 'expired' ? 'expired' : record.sessionEndReason === 'partial' ? 'partial' : (record.sessionEndedAt ? 'complete' : 'active'),
       completedSeries: nonNegativeNumber(record.doneSeries ?? record.completedSeries),
       warmupCompleted: record.warmupCompleted === true,
       completedExercises: nonNegativeNumber(record.completedExercises),
@@ -418,71 +417,305 @@
     };
   }
 
+  function legacyRoutineHasProgress(state) {
+    return Object.entries(state || {}).some(([key, value]) => (/^e\d+s\d+$/.test(key) || /^w\d+$/.test(key)) && value === true)
+      || Object.values(state?.__skippedExercises || {}).some(value => value === true)
+      || Boolean(state?.__timing?.warmup?.phase === 'done' || Number(state?.__timing?.sessionStartedAt) > 0);
+  }
+
+  function stableHash(value) {
+    let hash = 2166136261;
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36);
+  }
+
+  function readLegacyStorage() {
+    const values = new Map();
+    for (const routineId of Object.keys(ROUTINES)) {
+      const key = `fitlovers-${routineId}-series-v1`;
+      const value = window.localStorage.getItem(key);
+      if (value !== null) values.set(key, value);
+    }
+    for (const key of [...LEGACY_FALLBACK_KEYS, LEGACY_PROGRESS_ARCHIVE_KEY]) {
+      const value = window.localStorage.getItem(key);
+      if (value !== null) values.set(key, value);
+    }
+    return values;
+  }
+
+  function makeArchiveRecord(routineId, snapshot, sourceKey, index = 0, archivedAt = Date.now(), recordedWeek = '') {
+    const serialized = JSON.stringify(snapshot);
+    const timestamp = Number(archivedAt) || Date.now();
+    return {
+      archiveId: `${routineId || 'legacy'}:${timestamp}:${stableHash(`${sourceKey}:${index}:${serialized}`)}`,
+      profileId: DEFAULT_PROFILE_ID,
+      routineId: ROUTINES[routineId] ? routineId : 'legacy',
+      sourceKey,
+      recordedWeek: typeof recordedWeek === 'string' ? recordedWeek : '',
+      archivedAt: timestamp,
+      snapshot: cloneRoutineSnapshot(snapshot),
+    };
+  }
+
+  function collectLegacyMigration(values) {
+    const progress = [];
+    const sessions = [];
+    const activity = [];
+    const profiles = [];
+    const archives = [];
+    const now = Date.now();
+
+    Object.keys(ROUTINES).forEach((routineId) => {
+      const key = `fitlovers-${routineId}-series-v1`;
+      const raw = values.get(key);
+      if (raw === undefined) return;
+      let state;
+      try { state = JSON.parse(raw); } catch (_) {
+        archives.push({ archiveId: `legacy-raw:${stableHash(`${key}:${raw}`)}`, profileId: DEFAULT_PROFILE_ID, routineId, sourceKey: key, recordedWeek: '', archivedAt: now, rawValue: raw });
+        return;
+      }
+      if (!state || typeof state !== 'object' || Array.isArray(state) || !legacyRoutineHasProgress(state)) return;
+      const startedAt = nonNegativeNumber(state.__timing?.sessionStartedAt);
+      const endedAt = nonNegativeNumber(state.__timing?.sessionEndedAt);
+      const recordedWeek = startedAt ? trainingWeekKey(startedAt) : (typeof state.__routineWeek === 'string' ? state.__routineWeek : '');
+      const activeSession = startedAt > 0 && endedAt === 0;
+      if (!startedAt || !sameLocalDay(startedAt, now)) {
+        archives.push(makeArchiveRecord(routineId, state, key, 0, nonNegativeNumber(state.__progressUpdatedAt) || startedAt || now, recordedWeek));
+        const expiredRecord = normalizeSnapshot({ routineId, state });
+        if (expiredRecord.sessionId && activeSession) {
+          expiredRecord.sessionEndReason = 'expired';
+          expiredRecord.sessionExpiredAt = now;
+          sessions.push(toSession(expiredRecord));
+        }
+        return;
+      }
+      const record = normalizeSnapshot({ routineId, state });
+      const stateTimestamp = nonNegativeNumber(state.__progressUpdatedAt) || startedAt || 0;
+      if (stateTimestamp) {
+        record.stateUpdatedAt = stateTimestamp;
+        record.updatedAt = stateTimestamp;
+      }
+      progress.push(record);
+      if (record.sessionId) sessions.push(toSession(record));
+      if (record.warmupCompleted && record.doneSeries > 0) activity.push(toActivity(record));
+    });
+
+    LEGACY_FALLBACK_KEYS.forEach((key) => {
+      const raw = values.get(key);
+      if (raw === undefined) return;
+      let legacy;
+      try { legacy = JSON.parse(raw); } catch (_) {
+        archives.push({ archiveId: `legacy-raw:${stableHash(`${key}:${raw}`)}`, profileId: DEFAULT_PROFILE_ID, routineId: 'legacy', sourceKey: key, recordedWeek: '', archivedAt: now, rawValue: raw });
+        return;
+      }
+      if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) return;
+      const progressRows = Array.isArray(legacy.progress) ? legacy.progress : Object.entries(legacy.progress || {}).map(([routineId, record]) => ({ ...record, routineId: record?.routineId || routineId }));
+      progressRows.filter(record => record && ROUTINES[record.routineId]).forEach((record, index) => {
+        const startedAt = nonNegativeNumber(record.sessionStartedAt);
+        const hasCredibleDate = startedAt > 0 || Boolean(record.weekKey) || nonNegativeNumber(record.updatedAt) > 0;
+        if (!hasCredibleDate) {
+          archives.push(makeArchiveRecord(record.routineId, record, key, index, now, ''));
+          return;
+        }
+        progress.push({ ...record, profileId: DEFAULT_PROFILE_ID });
+      });
+      const sessionRows = Array.isArray(legacy.sessions) ? legacy.sessions : Object.values(legacy.sessions || {});
+      sessionRows.filter(session => session && typeof session.sessionId === 'string' && ROUTINES[session.routineId]).forEach(session => sessions.push({ ...session, profileId: DEFAULT_PROFILE_ID }));
+      const activityRows = Array.isArray(legacy.activity) ? legacy.activity : Object.values(legacy.activity || {});
+      activityRows.filter(item => item && typeof item.activityKey === 'string' && ROUTINES[item.routineId]).forEach(item => activity.push({ ...item, profileId: DEFAULT_PROFILE_ID }));
+      const profile = Array.isArray(legacy.profiles) ? legacy.profiles.find(item => item?.profileId === DEFAULT_PROFILE_ID) : legacy.profiles?.[DEFAULT_PROFILE_ID];
+      if (profile) profiles.push(normalizeProfile(profile));
+    });
+
+    const archiveRaw = values.get(LEGACY_PROGRESS_ARCHIVE_KEY);
+    if (archiveRaw !== undefined) {
+      let legacyArchive;
+      try { legacyArchive = JSON.parse(archiveRaw); } catch (_) {
+        archives.push({ archiveId: `legacy-raw:${stableHash(`${LEGACY_PROGRESS_ARCHIVE_KEY}:${archiveRaw}`)}`, profileId: DEFAULT_PROFILE_ID, routineId: 'legacy', sourceKey: LEGACY_PROGRESS_ARCHIVE_KEY, recordedWeek: '', archivedAt: now, rawValue: archiveRaw });
+      }
+      if (legacyArchive && typeof legacyArchive === 'object' && !Array.isArray(legacyArchive)) {
+        Object.entries(legacyArchive).forEach(([routineId, bucket]) => {
+          if (!ROUTINES[routineId] || !bucket || typeof bucket !== 'object') return;
+          const entries = [
+            ...(bucket.snapshot ? [{ snapshot: bucket.snapshot, archivedAt: bucket.archivedAt, recordedWeek: bucket.recordedWeek }] : []),
+            ...(Array.isArray(bucket.entries) ? bucket.entries : []),
+          ];
+          entries.forEach((entry, index) => {
+            if (entry?.snapshot && typeof entry.snapshot === 'object' && !Array.isArray(entry.snapshot)) {
+              archives.push(makeArchiveRecord(routineId, entry.snapshot, LEGACY_PROGRESS_ARCHIVE_KEY, index, entry.archivedAt || bucket.archivedAt || now, entry.recordedWeek || bucket.recordedWeek || ''));
+            }
+          });
+        });
+      }
+    }
+    return { progress, sessions, activity, profiles, archives };
+  }
+
+  async function migrateLegacyProgressToDatabase() {
+    if (legacyMigrationPromise) return legacyMigrationPromise;
+    legacyMigrationPromise = (async () => {
+      const values = readLegacyStorage();
+      if (!values.size) return { migrated: false, count: 0 };
+      const legacy = collectLegacyMigration(values);
+      const db = await openDatabase();
+      await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, PROFILE_STORE, ROUTINE_ARCHIVE_STORE, META_STORE], 'readwrite', (tx) => {
+        const progressStore = tx.objectStore(PROGRESS_STORE);
+        const progressRequest = progressStore.getAll();
+        progressRequest.onsuccess = () => {
+          const existing = new Map((progressRequest.result || []).map(record => [record.routineId, record]));
+          legacy.progress.forEach((record) => {
+            const previous = existing.get(record.routineId);
+            const candidateTime = nonNegativeNumber(record.stateUpdatedAt) || nonNegativeNumber(record.updatedAt);
+            const previousTime = nonNegativeNumber(previous?.stateUpdatedAt) || nonNegativeNumber(previous?.updatedAt);
+            const hasComparableSession = record.sessionId && previous?.sessionId && record.sessionId === previous.sessionId;
+            const shouldUse = !previous
+              || !previous.snapshot
+              || (Boolean(record.snapshot) && !Boolean(previous.snapshot))
+              || (Boolean(record.snapshot) === Boolean(previous.snapshot)
+                && ((hasComparableSession && candidateTime >= previousTime)
+                  || (!hasComparableSession && candidateTime > previousTime)));
+            if (shouldUse) {
+              progressStore.put(record);
+              existing.set(record.routineId, record);
+            }
+          });
+        };
+        const sessionStore = tx.objectStore(SESSION_STORE);
+        const sessionRequest = sessionStore.getAll();
+        sessionRequest.onsuccess = () => {
+          const existing = new Map((sessionRequest.result || []).map(session => [session.sessionId, session]));
+          legacy.sessions.forEach(session => {
+            const previous = existing.get(session.sessionId);
+            if (!previous || nonNegativeNumber(session.updatedAt) >= nonNegativeNumber(previous.updatedAt)) sessionStore.put(session);
+          });
+        };
+        const activityStore = tx.objectStore(ACTIVITY_STORE);
+        const activityRequest = activityStore.getAll();
+        activityRequest.onsuccess = () => {
+          const existing = new Map((activityRequest.result || []).map(item => [item.activityKey, item]));
+          legacy.activity.forEach(item => {
+            const previous = existing.get(item.activityKey);
+            if (!previous || nonNegativeNumber(item.updatedAt) >= nonNegativeNumber(previous.updatedAt)) activityStore.put(item);
+          });
+        };
+        const profileStore = tx.objectStore(PROFILE_STORE);
+        legacy.profiles.forEach(profile => profileStore.put(profile));
+        const archiveStore = tx.objectStore(ROUTINE_ARCHIVE_STORE);
+        legacy.archives.forEach(record => archiveStore.put(record));
+        tx.objectStore(META_STORE).put({ key: LEGACY_STORAGE_MIGRATION_KEY, value: true, migratedAt: Date.now(), sourceKeys: [...values.keys()] });
+      });
+      for (const [key, migratedValue] of values) {
+        try {
+          if (window.localStorage.getItem(key) === migratedValue) window.localStorage.removeItem(key);
+        } catch (error) {
+          emit('training-storage-error', { error, source: 'legacy-cleanup', key });
+        }
+      }
+      emit('training-progress-migrated', { source: 'indexeddb', snapshots: legacy.progress.length, archives: legacy.archives.length });
+      return { migrated: true, count: legacy.progress.length + legacy.archives.length };
+    })().finally(() => { legacyMigrationPromise = undefined; });
+    return legacyMigrationPromise;
+  }
+
   async function capture(payload) {
     requireInstalledApp();
+    await migrateLegacyProgressToDatabase();
     const record = normalizeSnapshot(payload);
+    if (record.sessionStartedAt && !record.sessionEndedAt && record.sessionEndReason === 'active' && !sameLocalDay(record.sessionStartedAt)) {
+      throw new Error('La sesión quedó guardada al cambiar la fecha. Inicia una sesión nueva para este día.');
+    }
     return enqueueWrite(record.routineId, async () => {
-      try {
-        const db = await openDatabase();
-        await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE], 'readwrite', (tx) => {
-          tx.objectStore(PROGRESS_STORE).put(record);
-          if (record.sessionId) tx.objectStore(SESSION_STORE).put(toSession(record));
-          if (record.warmupCompleted && record.doneSeries > 0) tx.objectStore(ACTIVITY_STORE).put(toActivity(record));
-        });
-        emit('training-progress-updated', { source: 'indexeddb', record });
-        return { source: 'indexeddb', record };
-      } catch (error) {
-        writeFallback(record);
-        emit('training-storage-error', { error, fallback: true });
-        emit('training-progress-updated', { source: 'localstorage', record });
-        return { source: 'localstorage', record };
-      }
+      const db = await openDatabase();
+      await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
+        const progressStore = tx.objectStore(PROGRESS_STORE);
+        const existingRequest = progressStore.get(record.routineId);
+        existingRequest.onsuccess = () => {
+          const previous = existingRequest.result;
+          if (previous?.snapshot && previous.sessionId && record.sessionId && previous.sessionId !== record.sessionId) {
+            const archive = makeArchiveRecord(previous.routineId, previous.snapshot, 'indexeddb-session-replaced', 0, previous.updatedAt, previous.weekKey);
+            tx.objectStore(ROUTINE_ARCHIVE_STORE).put(archive);
+          }
+          progressStore.put(record);
+        };
+        if (record.sessionId) tx.objectStore(SESSION_STORE).put(toSession(record));
+        if (record.warmupCompleted && record.doneSeries > 0) tx.objectStore(ACTIVITY_STORE).put(toActivity(record));
+      });
+      emit('training-progress-updated', { source: 'indexeddb', record });
+      return { source: 'indexeddb', record };
+    });
+  }
+
+  async function archiveAndResetRoutine(payload) {
+    requireInstalledApp();
+    const routineId = String(payload?.routineId || '');
+    if (!ROUTINES[routineId]) throw new Error(`Rutina no reconocida: ${routineId}`);
+    await migrateLegacyProgressToDatabase();
+    const state = cloneRoutineSnapshot(payload?.state);
+    const hasProgress = legacyRoutineHasProgress(state);
+    const now = Date.now();
+    if (hasProgress) {
+      state.__timing = state.__timing && typeof state.__timing === 'object' ? state.__timing : {};
+      if (!nonNegativeNumber(state.__timing.sessionStartedAt)) state.__timing.sessionStartedAt = now;
+      state.__timing.sessionEndedAt = now;
+      state.__timing.sessionEndReason = 'partial';
+      state.__timing.interExerciseRest = null;
+      Object.values(state.__timing.exercises || {}).forEach((timing) => {
+        if (!timing || typeof timing !== 'object') return;
+        timing.preparationEndsAt = 0;
+        timing.preparationKind = '';
+        timing.seriesStartedAt = 0;
+        timing.restStartedAt = 0;
+        timing.restNotifiedAt = 0;
+        timing.restReminderNotifiedAt = 0;
+      });
+      if (state.__timing.warmup?.phase === 'preparing') state.__timing.warmup.phase = 'paused';
+    }
+    const record = normalizeSnapshot({ routineId, state });
+    const archive = hasProgress
+      ? makeArchiveRecord(routineId, state, 'user-reset', 0, now, record.weekKey)
+      : null;
+    return enqueueWrite(routineId, async () => {
+      const db = await openDatabase();
+      await transaction(db, [PROGRESS_STORE, SESSION_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
+        tx.objectStore(PROGRESS_STORE).delete(routineId);
+        if (record.sessionId) tx.objectStore(SESSION_STORE).put(toSession(record));
+        if (archive) tx.objectStore(ROUTINE_ARCHIVE_STORE).put(archive);
+      });
+      emit('training-progress-updated', { source: 'indexeddb', routineId, reset: true, archived: Boolean(archive) });
+      return { source: 'indexeddb', routineId, archived: Boolean(archive), session: record.sessionId ? toSession(record) : null };
     });
   }
 
   async function getProfile() {
     requireInstalledApp();
-    const fallbackProfile = readFallback().profiles[DEFAULT_PROFILE_ID];
-    let databaseProfile;
-    try {
-      const db = await openDatabase();
-      databaseProfile = await transaction(db, [PROFILE_STORE], 'readonly', (tx) => {
-        const request = tx.objectStore(PROFILE_STORE).get(DEFAULT_PROFILE_ID);
-        return request;
-      }).then((request) => request.result);
-    } catch (_) {
-      databaseProfile = undefined;
-    }
-    const selected = [fallbackProfile, databaseProfile]
-      .filter(Boolean)
-      .sort((left, right) => Number(right.updatedAt || 0) - Number(left.updatedAt || 0))[0];
-    return normalizeProfile(selected || defaultProfile());
+    await migrateLegacyProgressToDatabase();
+    const db = await openDatabase();
+    const request = await transaction(db, [PROFILE_STORE], 'readonly', (tx) => tx.objectStore(PROFILE_STORE).get(DEFAULT_PROFILE_ID));
+    return normalizeProfile(request.result || defaultProfile());
   }
 
   async function saveProfile(input) {
     requireInstalledApp();
     const profile = normalizeProfile(input);
     return enqueueWrite('__profile__', async () => {
-      try {
-        const db = await openDatabase();
-        await transaction(db, [PROFILE_STORE, META_STORE], 'readwrite', (tx) => {
-          tx.objectStore(PROFILE_STORE).put(profile);
-          tx.objectStore(META_STORE).put({ key: 'activeProfileId', value: DEFAULT_PROFILE_ID, updatedAt: profile.updatedAt });
-        });
-        try { writeFallbackProfile(profile); } catch (fallbackError) { emit('training-storage-error', { error: fallbackError, source: 'fallback-mirror' }); }
-        emit('training-profile-updated', { source: 'indexeddb', profile });
-        return { source: 'indexeddb', profile };
-      } catch (error) {
-        try { writeFallbackProfile(profile); } catch (fallbackError) { emit('training-storage-error', { error: fallbackError }); throw fallbackError; }
-        emit('training-storage-error', { error, fallback: true });
-        emit('training-profile-updated', { source: 'localstorage', profile });
-        return { source: 'localstorage', profile };
-      }
+      await migrateLegacyProgressToDatabase();
+      const db = await openDatabase();
+      await transaction(db, [PROFILE_STORE, META_STORE], 'readwrite', (tx) => {
+        tx.objectStore(PROFILE_STORE).put(profile);
+        tx.objectStore(META_STORE).put({ key: 'activeProfileId', value: DEFAULT_PROFILE_ID, updatedAt: profile.updatedAt });
+      });
+      emit('training-profile-updated', { source: 'indexeddb', profile });
+      return { source: 'indexeddb', profile };
     });
   }
 
   async function getHistory(limit = 12) {
     requireInstalledApp();
+    await migrateLegacyProgressToDatabase();
+    await expireStaleActiveSessions();
     const data = await readDatabase();
     return data.sessions
       .filter((session) => session && session.sessionId)
@@ -493,16 +726,20 @@
   async function getRoutineState(routineId) {
     requireInstalledApp();
     if (!ROUTINES[routineId]) throw new Error(`Rutina no reconocida: ${routineId}`);
+    await migrateLegacyProgressToDatabase();
+    await expireStaleActiveSessions();
     const data = await readDatabase();
     const record = data.progress
       .filter((item) => item?.routineId === routineId)
       .sort((left, right) => nonNegativeNumber(right.updatedAt) - nonNegativeNumber(left.updatedAt))[0];
     if (!record) return null;
     const startedAt = nonNegativeNumber(record.sessionStartedAt);
+    const resumeAnchor = startedAt || nonNegativeNumber(record.updatedAt) || nonNegativeNumber(record.capturedAt);
     const currentWeek = trainingWeekKey();
     const recordedWeek = startedAt ? trainingWeekKey(startedAt) : (record.weekKey || trainingWeekKey(record.updatedAt));
-    if (recordedWeek !== currentWeek) return null;
-
+    const activeSession = startedAt > 0 && sameLocalDay(startedAt) && !nonNegativeNumber(record.sessionEndedAt) && record.sessionEndReason !== 'partial';
+    if (resumeAnchor > 0 && !sameLocalDay(resumeAnchor)) return null;
+    if (recordedWeek !== currentWeek && !activeSession) return null;
     const seriesKeyPattern = /^e([1-9]\d*)s([1-9]\d*)$/;
     const persistedSeriesKeys = Array.isArray(record.completedSeriesKeys) ? record.completedSeriesKeys : [];
     const performanceSeriesKeys = Array.isArray(record.performance) ? record.performance.map((item) => item?.setKey) : [];
@@ -553,7 +790,7 @@
     if (!Object.keys(exerciseTiming).length && startedAt && record.warmupCompleted === true) {
       exerciseTiming['1'] = { startedAt, endedAt: 0, seriesTimes: [], restTimes: [] };
     }
-    return {
+    const reconstructed = {
       ...Object.fromEntries(completedSeriesKeys.map((key) => [key, true])),
       __routineWeek: recordedWeek,
       __progressUpdatedAt: nonNegativeNumber(record.stateUpdatedAt) || nonNegativeNumber(record.updatedAt),
@@ -568,29 +805,37 @@
         exercises: exerciseTiming,
       },
     };
+    if (!record.snapshot || typeof record.snapshot !== 'object' || Array.isArray(record.snapshot)) return reconstructed;
+    const snapshot = cloneRoutineSnapshot(record.snapshot);
+    return {
+      ...reconstructed,
+      ...snapshot,
+      __timing: {
+        ...reconstructed.__timing,
+        ...(snapshot.__timing && typeof snapshot.__timing === 'object' ? snapshot.__timing : {}),
+        exercises: {
+          ...reconstructed.__timing.exercises,
+          ...(snapshot.__timing?.exercises && typeof snapshot.__timing.exercises === 'object' ? snapshot.__timing.exercises : {}),
+        },
+      },
+    };
   }
 
-  function exportFallbackData(profile, data) {
-    const fallback = readFallback();
-    fallback.profiles[DEFAULT_PROFILE_ID] = profile;
-    fallback.progress = Object.fromEntries(data.progress.map((record) => [record.routineId, record]));
-    fallback.sessions = Object.fromEntries(data.sessions.map((session) => [session.sessionId, session]));
-    fallback.activity = Object.fromEntries(data.activity.map((item) => [item.activityKey, item]));
-    window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(fallback));
-  }
-
-  function clearRoutineSnapshots() {
+  function clearLegacyRoutineData() {
     Object.keys(ROUTINES).forEach((routineId) => window.localStorage.removeItem(`fitlovers-${routineId}-series-v1`));
+    LEGACY_FALLBACK_KEYS.forEach(key => window.localStorage.removeItem(key));
     window.localStorage.removeItem(LEGACY_PROGRESS_ARCHIVE_KEY);
   }
 
   async function exportData() {
     requireInstalledApp();
+    await migrateLegacyProgressToDatabase();
+    await expireStaleActiveSessions();
     const profile = await getProfile();
     const data = await readDatabase();
     return {
       format: 'gymratik-backup',
-      schemaVersion: 3,
+      schemaVersion: BACKUP_SCHEMA_VERSION,
       exportedAt: Date.now(),
       profile,
       data,
@@ -598,11 +843,15 @@
   }
 
   function normalizeImport(payload) {
-    if (!payload || payload.format !== 'gymratik-backup' || payload.schemaVersion !== 3 || payload.profile?.schemaVersion !== 3) throw new Error('El archivo no es un respaldo Gymratik compatible con el esquema 3');
+    if (!payload || payload.format !== 'gymratik-backup' || ![3, BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion) || payload.profile?.schemaVersion !== 3) throw new Error(`El archivo no es un respaldo Gymratik compatible con los esquemas 3 o ${BACKUP_SCHEMA_VERSION}`);
     const data = payload.data && typeof payload.data === 'object' ? payload.data : {};
     const arrays = ['progress', 'sessions', 'activity'];
     arrays.forEach((name) => { if (!Array.isArray(data[name]) || data[name].length > 10000) throw new Error(`El respaldo tiene una colección inválida: ${name}`); });
-    const progress = data.progress.filter((record) => record && ROUTINES[record.routineId]).map((record) => ({ ...record, profileId: DEFAULT_PROFILE_ID }));
+    const progress = data.progress.filter((record) => record && ROUTINES[record.routineId]).map((record) => ({
+      ...record,
+      ...(record.snapshot === undefined ? {} : { snapshot: cloneRoutineSnapshot(record.snapshot) }),
+      profileId: DEFAULT_PROFILE_ID,
+    }));
     const sessions = data.sessions.filter((session) => session && typeof session.sessionId === 'string' && ROUTINES[session.routineId]).map((session) => {
       const performance = session.performance === undefined ? [] : session.performance;
       if (!Array.isArray(performance) || performance.length > 100) throw new Error('El respaldo contiene un registro de series inválido');
@@ -619,69 +868,55 @@
       return { ...session, performance: cleanPerformance, warmupPerformance: normalizeWarmupPerformance(warmupPerformance, Number(session.updatedAt) || Date.now(), true), profileId: DEFAULT_PROFILE_ID };
     });
     const activity = data.activity.filter((item) => item && typeof item.activityKey === 'string' && ROUTINES[item.routineId]).map((item) => ({ ...item, profileId: DEFAULT_PROFILE_ID }));
-    return { profile: normalizeProfile(payload.profile), data: { progress, sessions, activity } };
+    const archives = Array.isArray(data.archives)
+      ? data.archives.filter(record => record && (ROUTINES[record.routineId] || record.routineId === 'legacy') && record.archiveId).map(record => ({
+        ...record,
+        ...(record.snapshot === undefined ? {} : { snapshot: cloneRoutineSnapshot(record.snapshot) }),
+        profileId: DEFAULT_PROFILE_ID,
+      }))
+      : [];
+    if (archives.length > 10000) throw new Error('El respaldo contiene demasiados snapshots archivados');
+    return { profile: normalizeProfile(payload.profile), data: { progress, sessions, activity, archives } };
   }
 
   async function importData(payload) {
     requireInstalledApp();
     const imported = normalizeImport(payload);
+    await migrateLegacyProgressToDatabase();
     await Promise.all([...writeQueues.values()].map((queue) => queue.catch(() => {})));
-    try {
-      const db = await openDatabase();
-      await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, PROFILE_STORE, META_STORE], 'readwrite', (tx) => {
-        tx.objectStore(PROGRESS_STORE).clear();
-        tx.objectStore(SESSION_STORE).clear();
-        tx.objectStore(ACTIVITY_STORE).clear();
-        imported.data.progress.forEach((record) => tx.objectStore(PROGRESS_STORE).put(record));
-        imported.data.sessions.forEach((session) => tx.objectStore(SESSION_STORE).put(session));
-        imported.data.activity.forEach((item) => tx.objectStore(ACTIVITY_STORE).put(item));
-        tx.objectStore(PROFILE_STORE).put(imported.profile);
-        tx.objectStore(META_STORE).put({ key: 'activeProfileId', value: DEFAULT_PROFILE_ID, updatedAt: Date.now() });
-      });
-      try { clearRoutineSnapshots(); } catch (error) { emit('training-storage-error', { error, source: 'snapshot-replacement' }); }
-      try { exportFallbackData(imported.profile, imported.data); } catch (fallbackError) { emit('training-storage-error', { error: fallbackError, source: 'fallback-mirror' }); }
-      emit('training-progress-updated', { source: 'indexeddb', imported: true });
-      emit('training-profile-updated', { source: 'indexeddb', profile: imported.profile });
-      return { source: 'indexeddb', imported: true, profile: imported.profile, counts: { progress: imported.data.progress.length, sessions: imported.data.sessions.length, activity: imported.data.activity.length } };
-    } catch (error) {
-      exportFallbackData(imported.profile, imported.data);
-      try { clearRoutineSnapshots(); } catch (snapshotError) { emit('training-storage-error', { error: snapshotError, source: 'snapshot-replacement' }); }
-      emit('training-storage-error', { error, fallback: true });
-      emit('training-progress-updated', { source: 'localstorage', imported: true });
-      emit('training-profile-updated', { source: 'localstorage', profile: imported.profile });
-      return { source: 'localstorage', imported: true, profile: imported.profile, counts: { progress: imported.data.progress.length, sessions: imported.data.sessions.length, activity: imported.data.activity.length } };
-    }
+    const db = await openDatabase();
+    await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, PROFILE_STORE, ROUTINE_ARCHIVE_STORE, META_STORE], 'readwrite', (tx) => {
+      tx.objectStore(PROGRESS_STORE).clear();
+      tx.objectStore(SESSION_STORE).clear();
+      tx.objectStore(ACTIVITY_STORE).clear();
+      tx.objectStore(ROUTINE_ARCHIVE_STORE).clear();
+      imported.data.progress.forEach((record) => tx.objectStore(PROGRESS_STORE).put(record));
+      imported.data.sessions.forEach((session) => tx.objectStore(SESSION_STORE).put(session));
+      imported.data.activity.forEach((item) => tx.objectStore(ACTIVITY_STORE).put(item));
+      imported.data.archives.forEach((record) => tx.objectStore(ROUTINE_ARCHIVE_STORE).put(record));
+      tx.objectStore(PROFILE_STORE).put(imported.profile);
+      tx.objectStore(META_STORE).put({ key: 'activeProfileId', value: DEFAULT_PROFILE_ID, updatedAt: Date.now() });
+    });
+    clearLegacyRoutineData();
+    emit('training-progress-updated', { source: 'indexeddb', imported: true });
+    emit('training-profile-updated', { source: 'indexeddb', profile: imported.profile });
+    return { source: 'indexeddb', imported: true, profile: imported.profile, counts: { progress: imported.data.progress.length, sessions: imported.data.sessions.length, activity: imported.data.activity.length, archives: imported.data.archives.length } };
   }
 
   async function clearAll() {
     requireInstalledApp();
+    await migrateLegacyProgressToDatabase();
     await Promise.all([...writeQueues.values()].map((queue) => queue.catch(() => {})));
-    let source = 'indexeddb';
-    let databaseError;
-    if ('indexedDB' in window) {
-      try {
-        const db = await openDatabase();
-        await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE], 'readwrite', (tx) => {
-          tx.objectStore(PROGRESS_STORE).clear();
-          tx.objectStore(SESSION_STORE).clear();
-          tx.objectStore(ACTIVITY_STORE).clear();
-        });
-      } catch (error) {
-        databaseError = error;
-        source = 'localstorage';
-        emit('training-storage-error', { error, fallback: true });
-      }
-    }
-    try {
-      window.localStorage.removeItem(FALLBACK_KEY);
-      clearRoutineSnapshots();
-    } catch (error) {
-      emit('training-storage-error', { error });
-      throw error;
-    }
-    if (databaseError) throw databaseError;
-    emit('training-progress-updated', { source, cleared: true });
-    return { source, cleared: true };
+    const db = await openDatabase();
+    await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
+      tx.objectStore(PROGRESS_STORE).clear();
+      tx.objectStore(SESSION_STORE).clear();
+      tx.objectStore(ACTIVITY_STORE).clear();
+      tx.objectStore(ROUTINE_ARCHIVE_STORE).clear();
+    });
+    clearLegacyRoutineData();
+    emit('training-progress-updated', { source: 'indexeddb', cleared: true });
+    return { source: 'indexeddb', cleared: true };
   }
 
   function deleteByRoutine(tx, storeName, routineId) {
@@ -699,73 +934,63 @@
     requireInstalledApp();
     if (!ROUTINES[routineId]) throw new Error(`Rutina no reconocida: ${routineId}`);
     if (!window.confirm(`¿Borrar los registros y el snapshot archivado de ${ROUTINES[routineId].label}?`)) return { routineId, cleared: false, cancelled: true };
+    await migrateLegacyProgressToDatabase();
     await (writeQueues.get(routineId) || Promise.resolve()).catch(() => {});
-    let databaseError;
-    if ('indexedDB' in window) {
-      try {
-        const db = await openDatabase();
-        await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE], 'readwrite', (tx) => {
-          tx.objectStore(PROGRESS_STORE).delete(routineId);
-          deleteByRoutine(tx, SESSION_STORE, routineId);
-          deleteByRoutine(tx, ACTIVITY_STORE, routineId);
-        });
-      } catch (error) {
-        databaseError = error;
-        emit('training-storage-error', { error, fallback: true });
-      }
-    }
-    try {
-      const fallback = readFallback();
-      delete fallback.progress[routineId];
-      Object.keys(fallback.sessions).forEach((key) => { if (fallback.sessions[key]?.routineId === routineId) delete fallback.sessions[key]; });
-      Object.keys(fallback.activity).forEach((key) => { if (fallback.activity[key]?.routineId === routineId) delete fallback.activity[key]; });
-      window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(fallback));
-      window.localStorage.removeItem(`fitlovers-${routineId}-series-v1`);
-      const archive = JSON.parse(window.localStorage.getItem(LEGACY_PROGRESS_ARCHIVE_KEY) || '{}');
-      delete archive[routineId];
-      window.localStorage.setItem(LEGACY_PROGRESS_ARCHIVE_KEY, JSON.stringify(archive));
-    } catch (error) {
-      emit('training-storage-error', { error });
-      throw error;
-    }
-    if (databaseError) throw databaseError;
+    const db = await openDatabase();
+    await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readwrite', (tx) => {
+      tx.objectStore(PROGRESS_STORE).delete(routineId);
+      deleteByRoutine(tx, SESSION_STORE, routineId);
+      deleteByRoutine(tx, ACTIVITY_STORE, routineId);
+      deleteByRoutine(tx, ROUTINE_ARCHIVE_STORE, routineId);
+    });
+    window.localStorage.removeItem(`fitlovers-${routineId}-series-v1`);
+    window.localStorage.removeItem(LEGACY_PROGRESS_ARCHIVE_KEY);
+    LEGACY_FALLBACK_KEYS.forEach(key => window.localStorage.removeItem(key));
     emit('training-progress-updated', { routineId, cleared: true });
     return { routineId, cleared: true };
   }
 
   async function readDatabase() {
-    try {
-      const db = await openDatabase();
-      const databaseData = await transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE], 'readonly', (tx) => {
-        const progressRequest = tx.objectStore(PROGRESS_STORE).getAll();
-        const sessionsRequest = tx.objectStore(SESSION_STORE).getAll();
-        const activityRequest = tx.objectStore(ACTIVITY_STORE).getAll();
-        return { progressRequest, sessionsRequest, activityRequest };
-      }).then(({ progressRequest, sessionsRequest, activityRequest }) => ({
-        progress: progressRequest.result || [],
-        sessions: sessionsRequest.result || [],
-        activity: activityRequest.result || [],
-      }));
-      const fallback = readFallback();
-      const progress = new Map();
-      [...Object.values(fallback.progress), ...databaseData.progress].forEach((record) => {
-        const current = progress.get(record.routineId);
-        if (!current || (record.updatedAt || 0) >= (current.updatedAt || 0)) progress.set(record.routineId, record);
-      });
-      const sessions = new Map();
-      [...Object.values(fallback.sessions), ...databaseData.sessions].forEach((session) => {
-        const current = sessions.get(session.sessionId);
-        if (!current || (session.updatedAt || 0) >= (current.updatedAt || 0)) sessions.set(session.sessionId, session);
-      });
-      const activity = new Map();
-      [...Object.values(fallback.activity), ...databaseData.activity].forEach((item) => {
-        const current = activity.get(item.activityKey);
-        if (!current || (item.updatedAt || 0) >= (current.updatedAt || 0)) activity.set(item.activityKey, item);
-      });
-      return { progress: [...progress.values()], sessions: [...sessions.values()], activity: [...activity.values()] };
-    } catch (_) {
-      return fallbackData();
-    }
+    const db = await openDatabase();
+    return transaction(db, [PROGRESS_STORE, SESSION_STORE, ACTIVITY_STORE, ROUTINE_ARCHIVE_STORE], 'readonly', (tx) => {
+      const progressRequest = tx.objectStore(PROGRESS_STORE).getAll();
+      const sessionsRequest = tx.objectStore(SESSION_STORE).getAll();
+      const activityRequest = tx.objectStore(ACTIVITY_STORE).getAll();
+      const archivesRequest = tx.objectStore(ROUTINE_ARCHIVE_STORE).getAll();
+      return { progressRequest, sessionsRequest, activityRequest, archivesRequest };
+    }).then(({ progressRequest, sessionsRequest, activityRequest, archivesRequest }) => ({
+      progress: progressRequest.result || [],
+      sessions: sessionsRequest.result || [],
+      activity: activityRequest.result || [],
+      archives: archivesRequest.result || [],
+    }));
+  }
+
+  async function expireStaleActiveSessions() {
+    const today = timeKeys().dayKey;
+    const now = Date.now();
+    const db = await openDatabase();
+    await transaction(db, [PROGRESS_STORE, SESSION_STORE], 'readwrite', (tx) => {
+      const progressStore = tx.objectStore(PROGRESS_STORE);
+      const request = progressStore.getAll();
+      request.onsuccess = () => {
+        request.result.forEach((record) => {
+          const startedAt = nonNegativeNumber(record.sessionStartedAt);
+          const active = startedAt > 0 && !nonNegativeNumber(record.sessionEndedAt) && record.sessionEndReason !== 'partial' && record.sessionEndReason !== 'expired';
+          if (!active || timeKeys(startedAt).dayKey === today) return;
+          record.sessionEndReason = 'expired';
+          record.sessionExpiredAt = now;
+          record.updatedAt = now;
+          if (record.snapshot && typeof record.snapshot === 'object') {
+            record.snapshot.__timing = record.snapshot.__timing && typeof record.snapshot.__timing === 'object' ? record.snapshot.__timing : {};
+            record.snapshot.__timing.sessionEndReason = 'expired';
+            record.snapshot.__timing.sessionExpiredAt = now;
+          }
+          progressStore.put(record);
+          if (record.sessionId) tx.objectStore(SESSION_STORE).put(toSession(record));
+        });
+      };
+    });
   }
 
   async function backfillActivity(data) {
@@ -781,11 +1006,8 @@
         missing.forEach((item) => tx.objectStore(ACTIVITY_STORE).put(item));
       });
     } catch (error) {
-      missing.forEach((item) => {
-        const fallback = readFallback();
-        fallback.activity[item.activityKey] = item;
-        try { window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(fallback)); } catch (error) { emit('training-storage-error', { error }); }
-      });
+      emit('training-storage-error', { error, source: 'activity-backfill' });
+      throw error;
     }
     data.activity.push(...missing);
     return data;
@@ -800,8 +1022,11 @@
       const recordedWeek = sessionStartedAt > 0
         ? trainingWeekKey(sessionStartedAt)
         : (record.weekKey || trainingWeekKey(record.updatedAt));
-      const belongsToCurrentWeek = recordedWeek === currentWeek;
-      return belongsToCurrentWeek;
+      const activeToday = sessionStartedAt > 0
+        && sameLocalDay(sessionStartedAt)
+        && !nonNegativeNumber(record.sessionEndedAt)
+        && record.sessionEndReason !== 'partial';
+      return recordedWeek === currentWeek && (!sessionStartedAt || sameLocalDay(sessionStartedAt)) || activeToday;
     });
     const progressByRoutine = new Map(currentWeekProgress.map((record) => [record.routineId, record]));
     const sessionsById = new Map(data.sessions.map((session) => [session.sessionId, session]));
@@ -874,101 +1099,10 @@
     };
   }
 
-  function archiveRoutineSnapshot(routineId, snapshot, recordedWeek) {
-    const archive = JSON.parse(window.localStorage.getItem(LEGACY_PROGRESS_ARCHIVE_KEY) || '{}');
-    const current = archive[routineId] && typeof archive[routineId] === 'object'
-      ? archive[routineId]
-      : {};
-    const entries = Array.isArray(current.entries) ? current.entries.slice() : [];
-    if (current.snapshot && !entries.some(entry => JSON.stringify(entry.snapshot) === JSON.stringify(current.snapshot))) {
-      entries.push({ archivedAt: Number(current.archivedAt) || Date.now(), recordedWeek: '', snapshot: current.snapshot });
-    }
-    const signature = JSON.stringify(snapshot);
-    if (!entries.some(entry => JSON.stringify(entry.snapshot) === signature)) {
-      entries.push({ archivedAt: Date.now(), recordedWeek: recordedWeek || '', snapshot });
-    }
-    archive[routineId] = { archivedAt: Date.now(), recordedWeek: recordedWeek || '', snapshot, entries };
-    window.localStorage.setItem(LEGACY_PROGRESS_ARCHIVE_KEY, JSON.stringify(archive));
-  }
-
-  async function rolloverStaleRoutineSnapshots() {
-    requireInstalledApp();
-    const currentWeek = trainingWeekKey();
-    let resetCount = 0;
-    for (const routineId of Object.keys(ROUTINES)) {
-      const storageKey = `fitlovers-${routineId}-series-v1`;
-      let state;
-      try {
-        state = JSON.parse(window.localStorage.getItem(storageKey) || 'null');
-      } catch (_) {
-        state = null;
-      }
-      if (!state || typeof state !== 'object' || Array.isArray(state)) continue;
-      const startedAt = Number(state.__timing?.sessionStartedAt) || 0;
-      const recordedWeek = startedAt > 0
-        ? trainingWeekKey(startedAt)
-        : (typeof state.__routineWeek === 'string' ? state.__routineWeek : '');
-      const hasProgress = Object.entries(state).some(([key, value]) => (/^e\d+s\d+$/.test(key) || /^w\d+$/.test(key)) && value === true)
-        || Object.keys(state.__skippedExercises || {}).length > 0
-        || Boolean(state.__timing?.warmup?.phase === 'done' || startedAt);
-      // A snapshot outside the current week is not current progress. Preserve
-      // every version in the archive before refreshing the operational view.
-      if (!hasProgress || (recordedWeek && recordedWeek >= currentWeek)) continue;
-      try {
-        archiveRoutineSnapshot(routineId, state, recordedWeek);
-        window.localStorage.setItem(storageKey, JSON.stringify({}));
-      } catch (error) {
-        emit('training-storage-error', { error });
-        continue;
-      }
-      // Replace only the current-progress snapshot. Session/activity history
-      // remains untouched; a session started this week is never reset here.
-      await capture({ routineId, state: {} });
-      resetCount += 1;
-    }
-    return resetCount;
-  }
-
-  async function reconcileLocalRoutineProgress() {
-    requireInstalledApp();
-    const existing = await readDatabase();
-    const progressByRoutine = new Map(existing.progress.map((record) => [record?.routineId, record]));
-    const currentWeek = trainingWeekKey();
-    let reconciled = 0;
-    for (const routineId of Object.keys(ROUTINES)) {
-      let state;
-      try {
-        state = JSON.parse(window.localStorage.getItem(`fitlovers-${routineId}-series-v1`) || 'null');
-      } catch (_) {
-        state = null;
-      }
-      if (!state || typeof state !== 'object' || Array.isArray(state)) continue;
-      const metrics = stateMetrics(state, ROUTINES[routineId]);
-      const hasSavedProgress = metrics.doneSeries > 0 || metrics.sessionStartedAt > 0
-        || Number(state.__timing?.warmup?.preparationEndsAt) > 0;
-      if (!hasSavedProgress) continue;
-      const localWeek = metrics.sessionStartedAt > 0
-        ? trainingWeekKey(metrics.sessionStartedAt)
-        : (typeof state.__routineWeek === 'string' ? state.__routineWeek : '');
-      if (localWeek !== currentWeek) continue;
-      const previous = progressByRoutine.get(routineId);
-      const needsReconcile = !previous
-        || Number(previous.sessionStartedAt) !== metrics.sessionStartedAt
-        || nonNegativeNumber(previous.doneSeries) !== metrics.doneSeries
-        || nonNegativeNumber(previous.completedExercises) !== metrics.completedExercises
-        || nonNegativeNumber(previous.sessionEndedAt) !== metrics.sessionEndedAt
-        || previous.weekKey !== currentWeek;
-      if (!needsReconcile) continue;
-      await capture({ routineId, state });
-      reconciled += 1;
-    }
-    return reconciled;
-  }
-
   async function getDashboard() {
     requireInstalledApp();
-    await rolloverStaleRoutineSnapshots();
-    await reconcileLocalRoutineProgress();
+    await migrateLegacyProgressToDatabase();
+    await expireStaleActiveSessions();
     const data = await backfillActivity(await readDatabase());
     return dashboardFrom(data);
   }
@@ -1004,5 +1138,5 @@
     return { indexedDB: true };
   }
 
-  window.TrainingProgressStore = Object.freeze({ capture, clearAll, clearRoutine, getDashboard, getProfile, saveProfile, getHistory, getRoutineState, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
+  window.TrainingProgressStore = Object.freeze({ capture, archiveAndResetRoutine, clearAll, clearRoutine, getDashboard, getProfile, saveProfile, getHistory, getRoutineState, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
 })();

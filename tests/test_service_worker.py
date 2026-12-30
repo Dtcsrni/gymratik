@@ -64,7 +64,7 @@ class ServiceWorkerContractTests(unittest.TestCase):
             self.assertIn(f"data/profile/{asset}", self.generator)
 
     def test_page_brand_mark_is_precached_but_pwa_icons_are_manifest_owned(self):
-        page_asset = "assets/branding/gymratik-mascots-mark-v2.png"
+        page_asset = "assets/branding/gymratik-mascots-mark-v2.png.optimized.webp"
         self.assertIn(f"./{page_asset}", homepage_resources())
         self.assertIn(f"./{page_asset}", set(build_precache()))
         self.assertIn("manifest_icon_resources(manifest)", self.generator)
@@ -181,7 +181,11 @@ class ServiceWorkerContractTests(unittest.TestCase):
 
     def test_exercise_gifs_and_session_mascots_are_precached(self):
         resources = build_precache()
-        exercise_gifs = [resource for resource in resources if "/videos/" in resource and resource.lower().endswith(".gif")]
+        exercise_gifs = [
+            resource
+            for resource in resources
+            if "/videos/" in resource and resource.lower().endswith((".gif", ".gif.optimized.webp"))
+        ]
         # El peso muerto en Smith usa actualmente fotogramas SVG estáticos, no un GIF.
         self.assertGreaterEqual(len(exercise_gifs), 31)
         self.assertTrue(all((ROOT / resource.removeprefix("./")).is_file() for resource in exercise_gifs))
@@ -199,16 +203,18 @@ class ServiceWorkerContractTests(unittest.TestCase):
                     self.assertTrue((ROOT / path.removeprefix("./")).is_file())
                     self.assertIn(path, self.service_worker)
         for variant in ("female", "male"):
-            atlas = f"./data/profile/mascot-motion/states-v1/{variant}-pose-atlas.png"
+            atlas = f"./data/profile/mascot-motion/states-v1/{variant}-pose-atlas.png.optimized.webp"
             with self.subTest(atlas=atlas):
                 self.assertIn(atlas, build_precache())
                 self.assertTrue((ROOT / atlas.removeprefix("./")).is_file())
+                self.assertTrue((ROOT / atlas.removeprefix("./").removesuffix(".optimized.webp")).is_file())
                 self.assertIn(atlas, self.service_worker)
         for pose in ("idle", "ready", "preparing", "warmup", "strength", "cardio", "mobility", "rest", "approval"):
-            path = f"./data/profile/mascot-motion/states-v1/neutral-{pose}.png"
+            path = f"./data/profile/mascot-motion/states-v1/neutral-{pose}.png.optimized.webp"
             with self.subTest(neutral_pose=pose):
                 self.assertIn(path, build_precache())
                 self.assertTrue((ROOT / path.removeprefix("./")).is_file())
+                self.assertTrue((ROOT / path.removeprefix("./").removesuffix(".optimized.webp")).is_file())
 
     def test_every_warmup_choice_gif_and_poster_is_in_the_offline_precache(self):
         resources = set(build_precache())

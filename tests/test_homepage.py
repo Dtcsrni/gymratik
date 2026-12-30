@@ -29,7 +29,7 @@ class HomepageContractTests(unittest.TestCase):
         version = json.loads((ROOT / "app-version.json").read_text(encoding="utf-8"))["version"]
         self.assertIn(f'aria-label="Gymratik v{version}, inicio"', self.html)
         self.assertIn(f'class="brand-version" aria-label="Versión {version}">v{version}', self.html)
-        self.assertIn('<span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png" alt=""></span>', self.html)
+        self.assertIn('<span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span>', self.html)
         self.assertIn("background:rgba(11,16,23,.72)", self.html)
         self.assertIn(".hero-strength-stage", self.html)
         self.assertNotIn("levantamientos de halterofilia", self.html)
@@ -232,6 +232,38 @@ assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster
         self.assertIn('id="nextSessionTitle"', self.html)
         self.assertIn('href="#routines">Ver plan completo</a>', self.html)
 
+    def test_homepage_fallback_counts_match_catalog_and_canonical_routines(self):
+        catalog = re.search(r"const routineCatalog = \[([\s\S]*?)\n    \];", self.html).group(1)
+        entries = {
+            int(day): (int(exercises), int(series))
+            for day, exercises, series in re.findall(
+                r"routineId: 'day(\d)'.*?totalExercises: (\d+), totalSeries: (\d+)", catalog
+            )
+        }
+        self.assertEqual(set(entries), {1, 2, 3, 4})
+        initial_meta = re.search(r'id="nextSessionMeta">(\d+) ejercicios · (\d+) series', self.html)
+        self.assertIsNotNone(initial_meta)
+        self.assertEqual(tuple(map(int, initial_meta.groups())), entries[1])
+        card_meta = [tuple(map(int, value)) for value in re.findall(r'class="routine-status">(\d+) ejercicios · (\d+) series', self.html)]
+        self.assertEqual(card_meta, [entries[day] for day in range(1, 5)])
+        for day in range(1, 5):
+            page = next(CANONICAL.glob(f"Rutina_Dia_{day}_*_V1.html")).read_text(encoding="utf-8")
+            trackers = re.findall(r'<div class="exerciseTracker"[^>]*data-series-keys="([^"]+)"', page)
+            self.assertEqual(entries[day], (len(trackers), sum(len(keys.split()) for keys in trackers)))
+
+    def test_mobile_navigation_keeps_core_home_destinations_reachable(self):
+        nav = re.search(r'<nav class="mobile-primary-nav" aria-label="Navegación principal">([\s\S]*?)</nav>', self.html)
+        self.assertIsNotNone(nav)
+        body = nav.group(1)
+        for destination in ('href="./"', 'href="#routines"', 'href="#progress"', 'href="./records.html"', 'href="#profile"'):
+            self.assertIn(destination, body)
+        self.assertIn('aria-current="page"', body)
+        self.assertIn('href="./app-navigation.css"', self.html)
+        navigation_css = (ROOT / "app-navigation.css").read_text(encoding="utf-8")
+        self.assertIn("@media (max-width: 560px)", navigation_css)
+        self.assertIn("env(safe-area-inset-bottom", navigation_css)
+        self.assertIn("min-height: 50px", navigation_css)
+
     def test_homepage_uses_four_local_visual_references(self):
         image_paths = tuple(f"./assets/branding/routine-covers/day{day}.webp" for day in range(1, 5))
         for day, path in enumerate(image_paths, start=1):
@@ -305,7 +337,7 @@ assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster
         self.assertEqual(declared_sizes["any"], {(192, 192), (512, 512)})
         self.assertEqual(declared_sizes["maskable"], {(192, 192), (512, 512)})
         self.assertIn('href="./assets/branding/gymratik-pwa-icon-v8-192.png"', self.html)
-        self.assertIn('href="./assets/branding/gymratik-mascots-mark-v2.png"', self.html)
+        self.assertIn('href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp"', self.html)
 
     def test_pwa_precache_derives_installed_icons_from_manifest(self):
         from scripts.build_pwa_service_worker import build_precache
@@ -618,8 +650,9 @@ assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster
 
     def test_homepage_selects_active_session_or_next_routine_from_latest_activity(self):
         next_session = self.html.split('function renderNextSession', 1)[1].split('function renderProgress', 1)[0]
-        self.assertIn('activeToday', next_session)
-        self.assertIn('activeProgressToday', next_session)
+        self.assertIn('activeSession', next_session)
+        self.assertIn('activeProgress', next_session)
+        self.assertIn('sameLocalDay(Number(session.startedAt))', next_session)
         self.assertIn('recommendedRoutineForWeek(history, now, dashboard.routines)', next_session)
         self.assertIn('const dashboard = await window.TrainingProgressStore.getDashboard();', self.html)
         self.assertIn('const history = await window.TrainingProgressStore.getHistory(100);', self.html)
@@ -1012,11 +1045,10 @@ console.log(JSON.stringify({ok:true,weekSessions:week.length,recommendations:['d
     def test_homepage_discloses_local_data_location_and_formats(self):
         self.assertIn('id="localDataBackupNotice"', self.html)
         self.assertIn('este origen y perfil del navegador', self.html)
-        self.assertIn('IndexedDB «entrenamiento-progress» v3', self.html)
-        self.assertIn('localStorage «entrenamiento-progress-fallback-v3»', self.html)
-        self.assertIn('snapshots JSON «fitlovers-dayN-series-v1»', self.html)
-        self.assertIn('«gymratik-legacy-progress-archive-v1»', self.html)
-        self.assertIn('JSON «gymratik-backup», esquema 3', self.html)
+        self.assertIn('IndexedDB «entrenamiento-progress» v4', self.html)
+        self.assertIn('separados de la caché y localStorage', self.html)
+        self.assertIn('al cambiar el día, su estado se conserva como historial no reanudable', self.html)
+        self.assertIn('JSON «gymratik-backup», esquema 4', self.html)
 
     def test_homepage_reloads_after_service_worker_controller_change(self):
         client = (ROOT / "page-update-client.js").read_text(encoding="utf-8")
@@ -1080,7 +1112,9 @@ console.log(JSON.stringify({reloads,activationPending:values.get('gymratik-updat
             self.assertIn('src="../../../install-gate.js"', source)
             self.assertIn('TrainingProgressStore?.capture', source)
             self.assertIn("if (!window.GymratikInstallGate?.isInstalled()) return;", source)
-            self.assertIn("const saved = window.GymratikInstallGate?.isInstalled() ?", source)
+            self.assertIn("window.TrainingProgressStore.getRoutineState(routineId)", source)
+            self.assertNotIn("localStorage.getItem(storageKey)", source)
+            self.assertNotIn("localStorage.setItem(storageKey", source)
             self.assertIn("if (window.GymratikInstallGate?.isInstalled() && window.TrainingProgressStore?.getHistory)", source)
 
     def test_routine_performance_uses_clear_sliders_and_preserves_pound_reference(self):

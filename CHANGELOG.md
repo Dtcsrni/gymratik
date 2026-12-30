@@ -4,6 +4,25 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-30
+
+### Added
+
+- Navegación móvil persistente entre portada, plan, avance, historial y perfil.
+- Registro operativo y sesiones en IndexedDB v4, con importación de respaldos v3.
+- Derivados WebP verificados para medios aprobados, con fuentes originales conservadas.
+
+### Changed
+
+- La espera del paquete offline reintenta al recuperar conexión o volver al primer plano, con espera escalonada y sin temporizador activo en segundo plano.
+- Las animaciones CSS se pausan al ocultar las vistas principales.
+- El selector de discos conserva un fondo oscuro sin desenfoque, para reducir composición gráfica.
+- Los medios activos optimizados y originales restantes permanecen disponibles offline; el paquete medido queda bajo 50 MB.
+
+### Fixed
+
+- El conteo inicial de la siguiente rutina ahora coincide con el catálogo y el plan canónico.
+
 ## [0.14.0] - 2026-12-29
 
 ### Added

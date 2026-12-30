@@ -23,7 +23,7 @@ La persona necesita abrir sus cuatro rutinas canónicas, registrar el avance des
 - Portada, instalación, actualización y recursos offline de la PWA.
 - Cuatro rutinas canónicas con calentamiento, series, descanso y estado local.
 - Perfil, historial y estadísticas locales disponibles en modo instalado.
-- Exportación e importación manual de respaldo JSON v3.
+- Exportación e importación manual de respaldo JSON v4, con importación compatible v3.
 - Privacidad, seguridad, validación y operación limitadas a este origen PWA.
 
 ## Fuera del alcance actual

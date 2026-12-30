@@ -1,8 +1,8 @@
 # Auditoría de batería y optimización visual de Gymratik PWA
 
-- **Fecha de revisión:** 2026-12-29
+- **Fecha de revisión:** 2026-12-30
 - **Alcance:** portada, rutinas canónicas, historial, recursos offline y modo de pantalla.
-- **Estado:** auditoría estática; no se midió consumo en un teléfono físico.
+- **Estado:** auditoría estática y E2E local; no se midió consumo en un teléfono físico.
 
 ## Hallazgos verificados
 
@@ -11,9 +11,12 @@
 | Paleta OLED | Fondo negro y superficies de baja luminancia se aplican en modo completo; la preferencia Lite no controla la paleta. En rutinas, `display-mode.css` se carga después de los estilos embebidos para conservar la cascada final. No se instrumentó el primer pintado antes de esa hoja. | Reduce áreas claras en pantallas OLED una vez aplicada la hoja compartida; queda por verificar una posible diferencia transitoria durante la carga. El efecto depende del panel y del brillo configurado. |
 | Movimiento de rutinas | El código pausa GIF fuera de pantalla, con pestaña oculta o con `prefers-reduced-motion`; cambia al póster cuando corresponde. Lite añade una condición explícita y permite restaurar la animación al salir. | Reduce decodificación y dibujo mientras la animación se omite. El GIF todavía puede estar dentro de la caché offline. |
 | Temporizadores | Hay un único intervalo de un segundo por rutina y solo mientras existe trabajo temporal activo y la página está visible; no se hace escritura al DOM si el valor no cambió. | Preserva la actualización que requiere una sesión y evita refresco periódico ocioso. |
-| Espera de paquete offline | Durante el arranque incompleto, la portada intenta de nuevo cada 30 s mientras vuelve la red y también escucha `online`. | En espera prolongada, el intervalo produce despertares periódicos; podría migrar a reintento escalonado y eventos con cierre explícito. |
-| Paquete offline | El manifiesto generado contiene 220 recursos y suma 57 948 702 bytes. El presupuesto del SRS es 42 000 000 bytes: excede el límite por 15 948 702 bytes. | Principal oportunidad de transferencia/almacenamiento inicial; el tamaño del paquete no demuestra consumo sostenido de batería. |
-| Medios pesados | Los 39 GIF suman 23 755 000 bytes y los 56 WebP 21 010 874 bytes. Dos GIF del Día 2 pesan 7 123 900 y 4 339 552 bytes. | Conviene priorizar inventario, formatos y política de medios sin perder el entrenamiento offline. La caché completa descarga recursos aunque Lite no los reproduzca. |
+| Animaciones de vistas | Full conserva la animación decorativa durante la visualización; al ocultarse el documento, `display-mode.css` pausa las animaciones CSS en todas las páginas que exponen `data-page-hidden`. Las rutinas además cambian los GIF fuera de pantalla a su póster. | Evita mantener animaciones CSS en segundo plano. El modo Lite también elimina movimiento mientras permanece activo. |
+| Espera de paquete offline | La espera de instalación usa un reintento escalonado, reacciona a `online` y al regreso al primer plano, y cancela el timeout pendiente cuando la pestaña queda oculta. | Quita el intervalo periódico fijo de 30 s; no evita el costo de una descarga autorizada ni reduce el tamaño del paquete. |
+| Selector de discos | El fondo del diálogo conserva oscurecimiento estático; se quitó `backdrop-filter: blur(5px)`. | Evita una capa de desenfoque durante la interacción con el selector sin cambiar sus controles ni la legibilidad. |
+| Paquete offline | El manifiesto final incluye 222 URL y suma 49 231 062 bytes, por debajo del límite de 50 000 000. El manifiesto anterior medía 57 957 438 bytes. | Reduce la transferencia inicial y el almacenamiento de caché; no demuestra consumo sostenido de batería. |
+| Derivados de medios | `scripts/build_optimized_media.py` aprobó 27 WebP animados y 42 WebP estáticos lossless; el ahorro conjunto de los archivos aprobados es 8 734 350 bytes. Los cuatro iconos PWA permanecen PNG. Los candidatos no aprobados conservan su fuente como formato activo. | Los 69 derivados activos aparecen en el inventario offline; el E2E offline comprobó precache completo y rutas profundas sin solicitudes requeridas fallidas. Las fuentes originales siguen en el repositorio. |
+| Medios pesados | Los dos GIF más grandes del Día 2 pesan 7 123 900 y 4 339 552 bytes; los derivados aprobados miden 2 537 714 y 2 354 798 bytes respectivamente, con metadatos de animación validados. | Reduce la transferencia y almacenamiento de esos recursos en instalaciones nuevas sin retirar la animación ni el acceso offline. No es una medición de batería. |
 | Preferencia de energía | `gymratik-display-mode-v1` se guarda localmente, separado de perfil e historial; Lite está apagado por defecto. | No añade migración, exportación ni escritura a datos de entrenamiento. |
 
 ## Evaluación para Realme GT 6 y equipos similares
@@ -42,15 +45,13 @@ Fuentes oficiales: [especificaciones realme GT 6 MEA](https://www.realme.com/mea
    repeticiones. Recoger CPU/cuadros cuando la herramienta del dispositivo lo
    permita y delta de batería del dispositivo; informar la atribución limitada
    del consumo del proceso del navegador.
-2. **Reducir los medios que no sean necesarios para la primera carga.** Separar
-   recursos esenciales de medios opcionales, medir los archivos mayores y
-   conservar una ruta de entrenamiento completa sin red. Antes de cambiar la
-   política de caché offline, definir qué debe estar disponible desde una
-   instalación nueva y repetir prueba de actualización/restauración offline.
-3. **Optimizar los GIF de mayor tamaño y su fallback.** Evaluar WebP animado o
-   una secuencia de pósteres para candidatos concretos, comparando peso, fluidez,
-   nitidez y reproducción del ejercicio. No reemplazar los originales de forma
-   masiva ni inferir equivalencia visual sin revisión.
+2. **Mantener la verificación de derivados aprobados.** Actualizar solo
+   referencias verificadas, preservar sus fuentes, regenerar el inventario y
+   comprobar carga/animación offline de las cuatro rutinas y pantallas
+   principales. No excluir medios del precache para cumplir el presupuesto.
+3. **Mantener el gate de calidad y tamaño.** Los derivados solo se publican si
+   son más pequeños y pasan fidelidad, dimensiones, alfa y tiempos; revalidar el
+   manifiesto final después de cambiar cualquier fuente o referencia.
 4. **Revisar el reintento de descarga del arranque.** Un backoff (espera que
    aumenta tras cada fallo) limitado y cancelado al ocultarse o al completarse
    podría reducir despertares. Mantener el evento `online`, evitar tareas
@@ -88,9 +89,9 @@ Fuentes oficiales: [especificaciones realme GT 6 MEA](https://www.realme.com/mea
 
 ## Próximos cambios sujetos a evidencia
 
-- El presupuesto actual de recursos requiere un plan específico de medios y
-  offline antes de comprimir o quitar recursos. Mantener ese trabajo separado
-  de esta preferencia visual.
+- La integración final de medios requiere regenerar el `release-manifest.json`,
+  medir su tamaño real y ejecutar el E2E offline; la cifra de 49 223 088 bytes
+  es una proyección del dry-run, no el tamaño final publicado.
 - Si la medición muestra costo de animación, priorizar póster estático en vistas
   que no requieren mostrar movimiento; conservar la reproducción a demanda en
   el modo completo.
@@ -99,3 +100,5 @@ Fuentes oficiales: [especificaciones realme GT 6 MEA](https://www.realme.com/mea
   pruebas de offline.
 - La pantalla Lite conserva funciones, temporizadores y escritura local; no
   reduce el tamaño de descarga/cache ni fija los ajustes del sistema.
+- La navegación inferior es fija solo en pantallas estrechas, usa fondo negro y
+  no aplica desenfoque ni animaciones continuas.

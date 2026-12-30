@@ -11,6 +11,11 @@ SCRIPT = ROOT / "display-preferences.js"
 
 
 class DisplayPreferencesTests(unittest.TestCase):
+    def test_shared_display_styles_pause_animations_when_page_is_hidden(self):
+        styles = (ROOT / "display-mode.css").read_text(encoding="utf-8")
+        self.assertIn(':root[data-page-hidden="true"] *', styles)
+        self.assertIn("animation-play-state: paused !important", styles)
+
     def test_persisted_lite_mode_is_applied_during_startup(self):
         script = r"""
 const assert = require('node:assert/strict');

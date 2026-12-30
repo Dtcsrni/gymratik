@@ -817,7 +817,7 @@ REST_TIMING_DISPLAY_CONTRACT = '''  const renderTimingDisplays = () => {
         const activityMotionState = ['start', 'ready', 'preparing', 'approximation', 'strength', 'cardio', 'mobility', 'rest', 'celebration'].includes(mascotMode) ? mascotMode : 'start';
         const fallbackState = ['rest', 'idle', 'ready'].includes(poseState) ? 'rest' : 'exercise';
         const mascotActivityGif = `../../../data/profile/mascot-motion/${mascotVariant}-activity-${activityMotionState}-50fps.webp`;
-        const mascotStillAsset = `../../../data/profile/mascot-motion/states-v1/${mascotVariant}-${poseState}.png`;
+        const mascotStillAsset = `../../../data/profile/mascot-motion/states-v1/${mascotVariant}-${poseState}.png.optimized.webp`;
         const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
         const mascotAsset = !document.hidden && !reducedMotion ? mascotActivityGif : mascotStillAsset;
         mascot.hidden = false;
@@ -2100,8 +2100,8 @@ def standardize_shared_session_contract(source: str) -> str:
     if notification_line not in source:
         source = source.replace("timing.restNotifiedAt = Date.now();", notification_line, 1)
     source = re.sub(
-        r"timing\.restNotifiedAt = 0;\s*(?:timing\.restReminderNotifiedAt = 0;\s*)+",
-        "timing.restNotifiedAt = 0;\n    timing.restReminderNotifiedAt = 0;\n    ",
+        r"(?m)^([ \t]*)timing\.restNotifiedAt = 0;(?:(?:\r?\n)[ \t]*timing\.restReminderNotifiedAt = 0;)+",
+        lambda match: f"{match.group(1)}timing.restNotifiedAt = 0;\n{match.group(1)}timing.restReminderNotifiedAt = 0;",
         source,
     )
     source = re.sub(
@@ -2789,6 +2789,14 @@ def standardize_shared_session_contract(source: str) -> str:
         )
         if warmup_actions_count != 1:
             raise ValueError("No se encontró el control de avance del calentamiento para añadir la omisión de cardio")
+    source = source.replace(
+        "        finishDayButton.disabled = Boolean(root?.sessionEndedAt);\n"
+        "        finishDayButton.textContent = root?.sessionEndedAt ? 'Día terminado' : 'Terminar día';",
+        "        const canRetryPartialSave = root?.sessionEndReason === 'partial' && finishDayButton.dataset.saveFailed === 'true';\n"
+        "        finishDayButton.disabled = Boolean(root?.sessionEndedAt) && !canRetryPartialSave;\n"
+        "        finishDayButton.textContent = canRetryPartialSave ? 'Reintentar guardado' : root?.sessionEndedAt ? (root.sessionEndReason === 'partial' ? 'Sesión parcial guardada' : 'Rutina guardada') : 'Cerrar sesión parcial (opcional)';",
+        1,
+    )
     newline = "\r\n" if "\r\n" in source else "\n"
     return apply_battery_motion(source, newline)
 
@@ -2930,7 +2938,7 @@ def standardize_quote_portrait_loading(source: str) -> str:
         portraitEl.loading = 'eager';
         portraitEl.src = selectedVariant === 'neutral'
           ? '../../../data/profile/mascot-motion/neutral-exercise-50fps.gif'
-          : `../../../data/profile/mascot-motion/states-v1/${selectedVariant}-pose-atlas.png`;
+          : `../../../data/profile/mascot-motion/states-v1/${selectedVariant}-pose-atlas.png.optimized.webp`;
       };
       portraitEl.onload = () => {
         if (portraitEl.dataset.mascotFallback === 'true') { portraitEl.hidden = true; initialsEl.hidden = true; }
@@ -3157,15 +3165,16 @@ def standardize_weekly_progress_reset(source: str) -> str:
             raise ValueError("No se encontró el contrato temporal para reiniciar progreso semanal")
         source = source.replace("  migrateTimingState();", "  if (resetPreviousWeekProgress()) save();\n  migrateTimingState();\n  publishProgress();", 1)
     else:
-        source, reset_count = re.subn(
-            r"  const resetPreviousWeekProgress = \(\) => \{.*?\n  \};",
-            lambda _match: reset_helper,
-            source,
-            count=1,
-            flags=re.S,
-        )
-        if reset_count != 1:
-            raise ValueError("No se pudo actualizar la regla semanal ya instalada")
+        if "const resetPreviousWeekProgress = () =>" in source:
+            source, reset_count = re.subn(
+                r"  const resetPreviousWeekProgress = \(\) => \{.*?\n  \};",
+                lambda _match: reset_helper,
+                source,
+                count=1,
+                flags=re.S,
+            )
+            if reset_count != 1:
+                raise ValueError("No se pudo actualizar la regla semanal ya instalada")
         if "  migrateTimingState();\n  publishProgress();" not in source:
             source = source.replace("  migrateTimingState();", "  migrateTimingState();\n  publishProgress();", 1)
     if "state.__routineWeek = routineWeekKey(Date.now())" not in source:
@@ -3177,11 +3186,65 @@ def standardize_weekly_progress_reset(source: str) -> str:
         )
         if save_count != 1:
             raise ValueError("No se encontró el guardado local para asignar el ámbito semanal")
+    source = re.sub(r"  const resetPreviousWeekProgress = \(\) => \{.*?\n  \};\n?", "", source, count=1, flags=re.S)
+    source = source.replace("  if (resetPreviousWeekProgress()) save();\n", "")
+    source = source.replace("    if (resetPreviousWeekProgress()) save();\n", "")
     source = source.replace(
         "const confirmed = window.confirm('¿Reiniciar el progreso de esta sesión? Se borrarán marcadores, pendientes y tiempos.');",
         "const confirmed = window.confirm('¿Reiniciar este día? Se borrarán los marcadores y tiempos de esta semana; el historial de entrenamientos se conservará.');",
         1,
     )
+    reset_handler = """  document.addEventListener('click', async event => {
+    const resetSessionButton = event.target instanceof Element ? event.target.closest('#resetSession') : null;
+    if (!resetSessionButton) return;
+    if (!window.confirm('¿Reiniciar este día? El avance se guardará en el historial y se quitará de Continuar día.')) return;
+    resetSessionButton.disabled = true;
+    resetSessionButton.textContent = 'Guardando…';
+    clearPreparationTimers();
+    let result;
+    try {
+      result = await window.TrainingProgressStore?.archiveAndResetRoutine?.({ routineId, state });
+    } catch (error) {
+      window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { error, routineId } }));
+    }
+    if (!result?.source) {
+      resetSessionButton.disabled = false;
+      resetSessionButton.textContent = 'Reintentar reinicio';
+      resetSessionButton.setAttribute('aria-label', 'No se confirmó el guardado. Pulsa para reintentar.');
+      window.dispatchEvent(new CustomEvent('training-storage-error', { detail: { message: 'No se pudo archivar el avance; el día sigue disponible para continuar.' } }));
+      return;
+    }
+    state = {};
+    delete document.getElementById('finishDay')?.dataset.saveFailed;
+    exerciseItems.forEach(item => updateTracker(item.tracker));
+    renderWarmupTiming();
+    summaryToggle?.setAttribute('aria-expanded', 'true');
+    if (summaryBody) summaryBody.hidden = false;
+    completionPanel.hidden = true;
+    completionPanel.classList.remove('sessionCelebrating');
+    resetSessionButton.disabled = false;
+    resetSessionButton.textContent = 'Reiniciar día';
+    resetSessionButton.removeAttribute('aria-label');
+  });"""
+    if "archiveAndResetRoutine" not in source:
+        source, reset_count = re.subn(
+            r"  document.addEventListener\('click', async event => \{\r?\n    const resetSessionButton = event.target instanceof Element \? event.target.closest\('#resetSession'\) : null;.*?\r?\n  \}\);",
+            lambda _match: reset_handler,
+            source,
+            count=1,
+            flags=re.S,
+        )
+        if reset_count == 0:
+            script_start = source.find('<script data-enhancement="series-counter-v6">')
+            if script_start < 0:
+                save_marker = source.find("const save = () => {")
+                script_start = source.rfind("<script", 0, save_marker) if save_marker >= 0 else -1
+            script_end = source.find("</script>", script_start)
+            if script_start < 0 or script_end < 0:
+                raise ValueError("No se encontró el controlador de series para conectar Reiniciar día")
+            source = source[:script_end] + "\n" + reset_handler + "\n" + source[script_end:]
+        if reset_count > 1:
+            raise ValueError("Se encontraron varios manejadores Reiniciar día; no se puede aplicar el contrato de forma segura")
     source = source.replace(
         "    try { await window.TrainingProgressStore?.clearRoutine?.(routineId); } catch (error) { console.error('Routine reset failed', error); }\n",
         "",
@@ -4009,7 +4072,7 @@ def standardize_motivational_toast(source: str) -> str:
     if "toastCopy.textContent = message;" not in source:
         source = source.replace(
             "    toast.textContent = message;",
-            "    const variant = window.gymratikMascotVariant;\n    toastMascot.src = ['male', 'female'].includes(variant) ? `../../../data/profile/mascot-motion/states-v1/${variant}-approval.png` : '../../../data/profile/mascot-motion/neutral-exercise-still.webp';\n    toastCopy.textContent = message;",
+            "    const variant = window.gymratikMascotVariant;\n    toastMascot.src = ['male', 'female'].includes(variant) ? `../../../data/profile/mascot-motion/states-v1/${variant}-approval.png.optimized.webp` : '../../../data/profile/mascot-motion/neutral-exercise-still.webp';\n    toastCopy.textContent = message;",
             1,
         )
     source, timer_count = re.subn(r"(toastTimer = window\.setTimeout\(\(\) => \{.*?\}, )(?:3000|5200)(\);)", r"\g<1>5200\g<2>", source, count=1, flags=re.S)

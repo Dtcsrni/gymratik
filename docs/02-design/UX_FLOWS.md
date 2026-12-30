@@ -21,6 +21,15 @@ Más
 
 Suplementos aparece en `Hoy` y en `Más`; no requiere una pestaña permanente inicialmente.
 
+### Navegación móvil disponible en la PWA
+
+La portada y el historial conservan en pantallas estrechas una barra inferior con
+accesos a Hoy, Plan, Avance, Historial y Perfil. Los destinos internos usan
+anclas de la portada; el historial usa su ruta local. La barra respeta las áreas
+seguras del dispositivo, deja margen al final del contenido y se oculta en
+horizontal cuando la altura disponible es baja. En escritorio se mantienen los
+enlaces de la barra superior y las acciones contextuales de cada vista.
+
 ## Flujo de sesión
 
 ```text

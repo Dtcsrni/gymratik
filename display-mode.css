@@ -160,3 +160,9 @@ body {
 :root[data-power-mode="lite"] .week-training-pill-art-wrap::before {
   display: none !important;
 }
+
+:root[data-page-hidden="true"] *,
+:root[data-page-hidden="true"] *::before,
+:root[data-page-hidden="true"] *::after {
+  animation-play-state: paused !important;
+}

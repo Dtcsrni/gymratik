@@ -227,7 +227,7 @@ def build_precache() -> list[str]:
             for state in ("exercise", "rest")
         ],
         *[
-            f"./data/profile/mascot-motion/states-v1/{variant}-{state}.png"
+            f"./data/profile/mascot-motion/states-v1/{variant}-{state}.png.optimized.webp"
             for variant in ("female", "male", "neutral")
             for state in (
                 "idle", "ready", "preparing", "warmup", "strength",
@@ -235,7 +235,7 @@ def build_precache() -> list[str]:
             )
         ],
         *[
-            f"./data/profile/mascot-motion/states-v1/{variant}-pose-atlas.png"
+            f"./data/profile/mascot-motion/states-v1/{variant}-pose-atlas.png.optimized.webp"
             for variant in ("female", "male")
         ],
     ]

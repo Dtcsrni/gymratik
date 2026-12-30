@@ -6,7 +6,7 @@ Gymratik es una PWA para consultar cuatro rutinas canónicas, registrar sesiones
 
 - PWA instalable, portada, Service Worker y paquete offline.
 - Rutinas canónicas, progreso semanal, perfil e historial local.
-- Exportación/restauración manual de respaldo JSON v3.
+- Exportación/restauración manual de respaldo JSON v4, con importación compatible v3.
 - Seguridad y operación del origen PWA.
 
 Nutrición, suplementos, gimnasio/equipo, IA, app Android nativa, integraciones, backend y sincronización multi-dispositivo están fuera del alcance actual. Consulta [el acta](docs/00-governance/PROJECT_CHARTER.md) y [los requisitos diferidos](docs/01-requirements/DEFERRED_SCOPE.md).
@@ -54,4 +54,4 @@ Al modificar un recurso precargado, regenera el worker con `python scripts/build
 
 ## Privacidad
 
-Los datos de usuario residen en IndexedDB `entrenamiento-progress` v3 del origen/perfil del navegador; el fallback `entrenamiento-progress-fallback-v3`, snapshots `fitlovers-dayN-series-v1` y archivo `gymratik-legacy-progress-archive-v1` residen en localStorage. La exportación manual es JSON `gymratik-backup`, esquema 3. La PWA no borra datos al instalar o actualizar; la limpieza del origen por el navegador/sistema operativo y algunos flujos de desinstalación quedan bajo control externo. No incorpores secretos ni datos personales reales al repositorio.
+Los datos de usuario residen en IndexedDB `entrenamiento-progress` v4 del origen/perfil del navegador. `localStorage` solo aporta claves legacy durante una migración transaccional y las elimina después de confirmar el guardado en IndexedDB; la preferencia visual `gymratik-display-mode-v1` se conserva allí por separado. La exportación manual es JSON `gymratik-backup`, esquema 4, y se acepta importar esquema 3. La PWA no borra datos al instalar o actualizar; la limpieza del origen por el navegador/sistema operativo y algunos flujos de desinstalación quedan bajo control externo. No incorpores secretos ni datos personales reales al repositorio.

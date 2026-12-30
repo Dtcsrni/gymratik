@@ -23,6 +23,19 @@ class RecordsScreenContractTests(unittest.TestCase):
         self.assertIn('startedAt >= weekStart && startedAt < weekEnd', self.home)
         self.assertIn('Number(session.completedSeries) > 0', self.home)
 
+    def test_mobile_navigation_is_present_and_marks_history_as_current(self):
+        nav = self.page.split('<nav class="mobile-primary-nav"', 1)[1].split('</nav>', 1)[0]
+        self.assertIn('aria-label="Navegación principal"', nav)
+        self.assertIn('href="./records.html" aria-current="page"', nav)
+        self.assertIn('href="./#routines"', nav)
+        self.assertIn('href="./#progress"', nav)
+        self.assertIn('href="./#profile"', nav)
+        self.assertIn('href="./app-navigation.css"', self.page)
+
+    def test_hidden_page_pauses_css_animations(self):
+        self.assertIn(':root[data-page-hidden="true"] *', (ROOT / "display-mode.css").read_text(encoding="utf-8"))
+        self.assertIn("document.documentElement.dataset.pageHidden = String(document.hidden)", self.script)
+
     def test_records_screen_offers_periods_and_useful_metrics(self):
         for marker in ('value="7"', 'value="30"', 'value="all"', 'id="sessionComparison"', 'id="periodComparison"', 'id="weeklyChart"', 'id="dailyChart"', 'id="monthlyChart"', 'id="exerciseLoads"', 'id="routineBreakdown"', 'id="sessionHistory"'):
             self.assertIn(marker, self.page)

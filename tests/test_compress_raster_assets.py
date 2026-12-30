@@ -19,7 +19,7 @@ class RasterCompressionTests(unittest.TestCase):
     def test_published_resource_inventory_stays_within_the_performance_budget(self) -> None:
         manifest = json.loads((ROOT / "release-manifest.json").read_text(encoding="utf-8"))
         total_bytes = sum(int(resource["size"]) for resource in manifest["resources"])
-        self.assertLessEqual(total_bytes, 42_000_000, f"paquete offline: {total_bytes} bytes")
+        self.assertLessEqual(total_bytes, 50_000_000, f"paquete offline: {total_bytes} bytes")
 
     def test_static_webp_keeps_dimensions_and_meets_fidelity_threshold(self) -> None:
         image = Image.new("RGB", (128, 128))

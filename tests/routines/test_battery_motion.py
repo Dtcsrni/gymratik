@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from repair_day1_canonical import apply_battery_motion, normalize_day1_gif_injector  # noqa: E402
 from pwa_battery import BATTERY_MOTION_SCRIPT  # noqa: E402
-from standardize_muscle_visuals import standardize_muscle_visuals  # noqa: E402
+from standardize_muscle_visuals import _move_routine_display_stylesheets_to_tail, standardize_muscle_visuals  # noqa: E402
 
 
 class BatteryAwareMotionTests(unittest.TestCase):
@@ -163,6 +163,17 @@ assert.equal(image.dataset.batteryPaused, 'true');
                 self.assertEqual(source.count(display_stylesheet), 1)
                 self.assertGreater(source.rfind(display_stylesheet), source.rfind('</style>'))
                 self.assertLess(source.rfind(display_stylesheet), source.rfind('</body>'))
+
+    def test_display_stylesheet_tail_transform_is_idempotent(self) -> None:
+        routines = sorted((ROOT / "data/rutinas_autocontenidas/canonicas").glob("Rutina_Dia_*_V1.html"))
+        self.assertEqual(len(routines), 4)
+        for path in routines:
+            with self.subTest(routine=path.name):
+                source = path.read_text(encoding="utf-8")
+                moved = _move_routine_display_stylesheets_to_tail(source)
+                self.assertEqual(_move_routine_display_stylesheets_to_tail(moved), moved)
+                display_stylesheet = '<link rel="stylesheet" href="../../../display-mode.css">'
+                self.assertGreater(moved.rfind(display_stylesheet), moved.rfind('</style>'))
 
     def test_dynamic_exercise_gif_is_lazy_and_fallback_stays_ready(self) -> None:
         routines = [

@@ -64,6 +64,12 @@ class PlatePickerContractTests(unittest.TestCase):
         twice = apply_plate_picker_contract(once)
         self.assertEqual(once, twice)
 
+    def test_picker_backdrop_dims_without_blurring_the_routine(self) -> None:
+        result = apply_plate_picker_contract(self.source)
+        backdrop = result.split(".platePicker::backdrop{", 1)[1].split("}", 1)[0]
+        self.assertIn("background:rgba(1,10,17,.68)", backdrop)
+        self.assertNotIn("backdrop-filter", backdrop)
+
     def test_existing_picker_styles_and_markup_are_upgraded_in_place(self) -> None:
         source = self.source.replace(
             "<head></head>",

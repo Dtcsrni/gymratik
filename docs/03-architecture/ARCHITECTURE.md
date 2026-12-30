@@ -8,13 +8,13 @@ PWA estática con persistencia local. No hay API de usuario, cuenta, backend de 
 flowchart LR
     U[Usuario] --> UI[Portada y rutinas PWA]
     UI --> PS[progress-store.js]
-    PS --> IDB[IndexedDB v3]
-    PS --> LS[localStorage de compatibilidad]
+    PS --> IDB[IndexedDB v4]
+    PS --> LS[localStorage legacy solo durante migración]
     SW[Service Worker] --> CACHE[Cache API: recursos estáticos]
     UI --> SW
     UI --> DP[display-preferences.js]
     DP --> LS
-    FILE[Archivo JSON v3 elegido por usuario] <--> UI
+    FILE[Archivo JSON v4 compatible con v3] <--> UI
 ```
 
 ## Responsabilidades
@@ -25,18 +25,18 @@ flowchart LR
 - **Rutinas canónicas:** HTML autónomo, contratos de progreso y medios locales.
 - **progress-store.js:** validación y persistencia del perfil, sesiones y snapshots locales; migraciones no destructivas.
 - **Service Worker:** preparar inventario estático, servirlo offline y activar versiones según ADR-017.
-- **Archivo JSON v3:** exportación/importación manual, validada antes de reemplazar datos.
+- **Archivo JSON v4:** exportación/importación manual con entrada compatible v3, validada antes de reemplazar datos.
 
 ## Límites de almacenamiento
 
 | Dato | Ubicación | Ciclo de vida |
 |---|---|---|
 | Portada, rutinas, iconos y medios offline | Cache API | Gestionado por la versión de la PWA |
-| Perfil, sesiones e historial | IndexedDB `entrenamiento-progress` v3 | Local al origen y perfil del navegador |
-| Fallback y snapshots | localStorage v3 y claves de rutina | Local; no se eliminan en instalación, actualización o rotación semanal |
+| Perfil, sesiones e historial | IndexedDB `entrenamiento-progress` v4 | Fuente operativa local al origen y perfil del navegador |
+| Datos legacy | claves antiguas en localStorage | Solo se leen durante migración; se retiran después del commit en IndexedDB |
 | Archivo de snapshots anteriores | `gymratik-legacy-progress-archive-v1` en localStorage | Local; agrega capturas previas al renovar la semana |
 | Preferencia de pantalla | `gymratik-display-mode-v1` en localStorage | Local al origen/navegador; fuera del perfil y respaldo de entrenamiento |
-| Exportación manual | Archivo JSON `gymratik-backup`, esquema 3 | Lo elige y guarda el usuario |
+| Exportación manual | Archivo JSON `gymratik-backup`, esquema 4 (importa v3 compatible) | Lo elige y guarda el usuario |
 
 ## Actualización y recuperación
 

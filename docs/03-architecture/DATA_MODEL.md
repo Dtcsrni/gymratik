@@ -17,14 +17,14 @@ Los nombres y la forma exacta de stores/índices se verifican en `progress-store
 
 ## Persistencia y respaldo
 
-- IndexedDB v3 es el almacén operativo preferido.
-- `localStorage` es compatibilidad/fallback limitado y no una base sincronizada.
+- IndexedDB v4 es el almacén operativo para perfil, avance, sesiones, actividad y archivo.
+- `localStorage` no es un fallback operativo: aporta datos legacy solo durante una migración transaccional y conserva cada clave hasta confirmar el commit de IndexedDB.
 - `gymratik-display-mode-v1` es una preferencia de presentación separada: no se exporta/importa con `gymratik-backup` y no modifica IndexedDB, snapshots ni progreso.
-- Ubicación exacta: origen y perfil del navegador; base IndexedDB `entrenamiento-progress`, versión 3, stores `profiles`, `routineProgress`, `sessions`, `activity` y `meta`. El fallback usa `entrenamiento-progress-fallback-v3`; snapshots de rutina y archivo histórico usan claves `fitlovers-dayN-series-v1` y `gymratik-legacy-progress-archive-v1`.
+- Ubicación exacta: origen y perfil del navegador; base IndexedDB `entrenamiento-progress`, versión 4, stores `profiles`, `routineProgress`, `sessions`, `activity` y `meta`. La migración reconoce fallback `entrenamiento-progress-fallback-v3`, snapshots `fitlovers-dayN-series-v1` y archivo histórico `gymratik-legacy-progress-archive-v1`; las claves legibles solo se retiran tras confirmar la transacción que guarda sus datos en IndexedDB.
 - Cache API guarda recursos estáticos; no contiene el historial como respaldo.
-- Exportar produce un JSON `gymratik-backup` esquema 3.
-- Importar valida esquema y contenido y pide confirmación antes de reemplazar registros.
-- La PWA no elimina datos como parte de instalación, actualización, migración o rotación semanal. Reinicio e importación de reemplazo son acciones manuales confirmadas.
+- Exportar produce un JSON `gymratik-backup` esquema 4.
+- Importar valida esquema 4 o esquema 3 compatible y contenido, y pide confirmación antes de reemplazar registros.
+- La PWA no pierde datos al instalar, actualizar, migrar o rotar la semana; la migración retira claves legacy después del commit de destino. Reinicio e importación de reemplazo son acciones manuales confirmadas.
 - El navegador/sistema operativo administra el almacenamiento del origen; la PWA no puede impedir su eliminación por limpieza del usuario/sistema, cambio de perfil/origen ni todas las rutas de desinstalación.
 
 ## Reglas de integridad
