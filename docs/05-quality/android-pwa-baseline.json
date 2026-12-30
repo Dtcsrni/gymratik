@@ -1,19 +1,20 @@
 {
   "schemaVersion": 1,
   "referenceCommit": "dae76cd4d9206126060ed166fc79a7cfd221280a",
-  "pwaVersion": "0.15.0",
+  "pwaVersion": "0.15.1",
   "sourceSha256": {
-    "app-version.json": "d033aeba9ca688773dc324dd175a0f09bedb54d57026790e4e1b8a7c2d5e11d4",
-    "release-manifest.json": "5674ae4aeb0b1386500367c5cce5314a21b1d501b0171bc385576be4034c5e71",
-    "sw.js": "44f67f90f9b560309a05c42e85418780e58a9c8f00bef131a4929c9e6b2c28f8",
-    "index.html": "566841192c15d720a260576ba27e81469e1ca8b44400edf8e2d0b47bb6e0f006",
-    "progress-store.js": "8ce1be04e4637c5d85f75a7f6d61a2d9745eab235a95457d5fa20b72d1a034d7",
-    "records.html": "9ac28726958dc64d38fd6813db22d311cd39726d859e62592d0c30e24a620c81",
-    "records.js": "baa0dbd09e848728c372a437b5d8d035a3c6c05186ea99c7b7a70553cb590bfb",
+    "app-version.json": "24e38c4c7ae057adb9606e523a8cc6e7c07d37c4233483017b60394a20b8af14",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "cb1d63c8507e0baf28909346289e9aa2b7d0ba9ad634508ed7faaed0910b204c",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "8194ae271cef901dafb2a106ff245ee68abf704725c3f3b07f8e0c4dc6169acd",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "329a882bb46705e81c9fb8dac12338a14a10a45c09f7dd3ff1932011d28e2858",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "84f1d587fdbfb83eacbe298e0c1fd4e5d314aa860ebd101ec6a2ec3df103a343"
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "84f1d587fdbfb83eacbe298e0c1fd4e5d314aa860ebd101ec6a2ec3df103a343",
+    "index.html": "5d6c54100bbc4589202b22acd25d8b4496330d4574a6edff7525d987259017f0",
+    "progress-store.js": "8ce1be04e4637c5d85f75a7f6d61a2d9745eab235a95457d5fa20b72d1a034d7",
+    "records.css": "91fb80bf4829a078122595746fe514bb0d3c6d751a163b0eae5c287c0a7f9da6",
+    "records.html": "9ac28726958dc64d38fd6813db22d311cd39726d859e62592d0c30e24a620c81",
+    "records.js": "baa0dbd09e848728c372a437b5d8d035a3c6c05186ea99c7b7a70553cb590bfb",
+    "release-manifest.json": "dcbf305daccc925a015ffb901cdae7511db37c2b101a4af00c393e2a43872377",
+    "sw.js": "96229a7bacff4605ea8cff43d38fe908b6fbf0e921dd14e2dc3986e4af3d6c7c"
   },
   "excludedLocalArtifacts": [
     "tmp/**",

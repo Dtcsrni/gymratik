@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-30
+
+### Fixed
+
+- El historial vuelve a animar las mascotas en modo completo; conserva el movimiento reducido y el modo Lite.
+
 ## [0.15.0] - 2026-12-30
 
 ### Added
