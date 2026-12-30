@@ -18,9 +18,9 @@
     box-sizing: border-box;
     min-height: calc(64px + env(safe-area-inset-bottom, 0px));
     padding: 5px max(8px, env(safe-area-inset-left, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
-    border-top: 1px solid rgba(177, 207, 219, .2);
-    background: rgba(0, 0, 0, .98);
-    color: #b8c8d0;
+    border-top: 1px solid var(--gk-color-line);
+    background: var(--gk-canvas);
+    color: var(--gk-color-muted);
   }
 
   .mobile-primary-nav a {
@@ -51,15 +51,15 @@
   }
 
   .mobile-primary-nav a[aria-current="page"] {
-    border-color: rgba(120, 239, 208, .4);
-    color: #061a16;
-    background: #78efd0;
+    border-color: color-mix(in srgb, var(--gk-color-accent) 40%, transparent);
+    color: var(--gk-color-on-accent);
+    background: var(--gk-color-accent);
   }
 
   .mobile-primary-nav a:focus-visible {
-    outline: 3px solid #b9eaff;
+    outline: 3px solid var(--gk-color-focus);
     outline-offset: -3px;
-    box-shadow: 0 0 0 2px #000;
+    box-shadow: 0 0 0 2px var(--gk-canvas);
   }
 }
 

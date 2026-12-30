@@ -139,7 +139,7 @@ function renderCase(installed, getHistory) {
         self.assertIn('.status[data-state="error"]::before', shared_styles)
 
     def test_records_visual_refresh_matches_shared_palette_and_touch_targets(self):
-        self.assertIn('--cyan:#8bdeff', self.style)
+        self.assertIn('--cyan:var(--gk-color-accent-secondary)', self.style)
         self.assertIn('.back-link { min-height:46px', self.style)
         self.assertIn('.session-list summary { min-height:54px; }', self.style)
         self.assertIn(':where(a,button,input,select,summary,[tabindex]):focus-visible', self.style)

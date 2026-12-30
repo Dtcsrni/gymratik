@@ -74,7 +74,7 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn("document.documentElement.dataset.pageHidden = String(document.hidden)", records_js)
 
     def test_visual_refresh_has_shared_tokens_and_accessible_touch_controls(self):
-        self.assertIn("--accent:#78efd0;", self.html)
+        self.assertIn("--accent:var(--gk-color-accent);", self.html)
         self.assertIn(".button { min-height:50px;", self.html)
         self.assertIn(".profile-field input,.profile-field select { min-height:48px;", self.html)
         self.assertIn(":where(a,button,input,select,textarea,summary,[tabindex]):focus-visible", self.html)

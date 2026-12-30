@@ -63,7 +63,7 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
 
     def test_shared_visual_refresh_preserves_hold_feedback_and_touch_states(self) -> None:
         stylesheet = (ROOT / "routine-liquid-glass-v13.css").read_text(encoding="utf-8")
-        self.assertIn("--liquid-teal:#78efd0;", stylesheet)
+        self.assertIn("--liquid-teal:var(--gk-color-accent);", stylesheet)
         self.assertIn(".completeSetButton.is-holding{background-image:", stylesheet)
         self.assertIn("background-size:var(--hold-progress,0%) 100%,100% 100%!important", stylesheet)
         self.assertIn('.machinePendingToggle[aria-pressed="true"]', stylesheet)

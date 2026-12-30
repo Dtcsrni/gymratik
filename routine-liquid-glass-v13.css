@@ -1,17 +1,17 @@
 /* Gymratik · sesiones canónicas · liquid glass v13 */
 :root {
-  --liquid-bg:#061019;
-  --liquid-bg-2:#0a1b28;
-  --liquid-surface:rgba(16,42,55,.72);
-  --liquid-surface-strong:rgba(18,52,64,.88);
-  --liquid-line:rgba(164,223,231,.26);
-  --liquid-text:#f4fbff;
-  --liquid-muted:#bfd3dc;
-  --liquid-soft:#91adba;
-  --liquid-teal:#5ce8c8;
-  --liquid-cyan:#78dcff;
-  --liquid-amber:#ffd166;
-  --liquid-coral:#ff9aa5;
+  --liquid-bg:var(--gk-canvas);
+  --liquid-bg-2:var(--gk-surface);
+  --liquid-surface:var(--gk-surface-glass);
+  --liquid-surface-strong:var(--gk-surface-glass-strong);
+  --liquid-line:var(--gk-color-line);
+  --liquid-text:var(--gk-color-text);
+  --liquid-muted:var(--gk-color-muted);
+  --liquid-soft:var(--gk-color-soft);
+  --liquid-teal:var(--gk-color-accent);
+  --liquid-cyan:var(--gk-color-accent-secondary);
+  --liquid-amber:var(--gk-color-warning);
+  --liquid-coral:var(--gk-color-danger);
 }
 
 html,body{background:linear-gradient(145deg,#061019 0%,#0a1a27 52%,#07131d 100%)!important;color:var(--liquid-text)!important}
@@ -58,18 +58,18 @@ body{min-width:320px!important}
 
 /* Rediseño transversal de sesiones · misma identidad de portada e historial */
 :root{
-  --liquid-bg:#08121b;
-  --liquid-bg-2:#0d1e2a;
-  --liquid-surface:rgba(17,39,51,.76);
-  --liquid-surface-strong:rgba(20,45,58,.9);
-  --liquid-line:rgba(178,207,219,.2);
-  --liquid-text:#f3f8fa;
-  --liquid-muted:#b8c9d1;
-  --liquid-soft:#91a6b1;
-  --liquid-teal:#78efd0;
-  --liquid-cyan:#8bdeff;
-  --liquid-amber:#ffd27a;
-  --liquid-coral:#ff9faa;
+  --liquid-bg:var(--gk-canvas);
+  --liquid-bg-2:var(--gk-surface);
+  --liquid-surface:var(--gk-surface-glass);
+  --liquid-surface-strong:var(--gk-surface-glass-strong);
+  --liquid-line:var(--gk-color-line);
+  --liquid-text:var(--gk-color-text);
+  --liquid-muted:var(--gk-color-muted);
+  --liquid-soft:var(--gk-color-soft);
+  --liquid-teal:var(--gk-color-accent);
+  --liquid-cyan:var(--gk-color-accent-secondary);
+  --liquid-amber:var(--gk-color-warning);
+  --liquid-coral:var(--gk-color-danger);
 }
 html,body{background:linear-gradient(145deg,#08121b 0%,#0c1b27 54%,#07121b 100%)!important}
 .page{padding:24px clamp(16px,3vw,42px) 48px!important;background:radial-gradient(circle at 92% 0%,rgba(139,222,255,.1),transparent 30%),radial-gradient(circle at 4% 48%,rgba(120,239,208,.06),transparent 32%),linear-gradient(145deg,#08121b,#0c1b27 58%,#07121b)!important}
@@ -101,17 +101,17 @@ html,body{background:linear-gradient(145deg,#08121b 0%,#0c1b27 54%,#07121b 100%)
 .floatingSessionSummary{border-radius:18px!important;box-shadow:0 18px 42px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08)!important}
 .summaryToggle{min-height:46px!important;border-radius:14px!important}
 .completeSetButton,#warmupAction,#finishDay,#resetSession,.machinePendingToggle,.nextExerciseCue,.platePickerToggle{min-height:48px!important;border-radius:13px!important;font-weight:900!important}
-.completeSetButton{border-color:rgba(120,239,208,.38)!important;background:linear-gradient(135deg,#78efd0,#50d8c5)!important;color:#08221d!important;box-shadow:0 8px 20px rgba(54,206,176,.14),inset 0 1px 0 rgba(255,255,255,.4)!important}
-.completeSetButton.is-holding{background-image:linear-gradient(90deg,rgba(120,239,208,.58),rgba(120,239,208,.58)),linear-gradient(135deg,#78efd0,#50d8c5)!important;background-size:var(--hold-progress,0%) 100%,100% 100%!important;background-repeat:no-repeat!important}
+.completeSetButton{border-color:color-mix(in srgb,var(--gk-color-accent) 38%,transparent)!important;background:linear-gradient(135deg,var(--gk-color-accent),var(--gk-color-accent-strong))!important;color:var(--gk-color-on-accent)!important;box-shadow:0 8px 20px rgba(54,206,176,.14),inset 0 1px 0 rgba(255,255,255,.4)!important}
+.completeSetButton.is-holding{background-image:linear-gradient(90deg,color-mix(in srgb,var(--gk-color-accent) 58%,transparent),color-mix(in srgb,var(--gk-color-accent) 58%,transparent)),linear-gradient(135deg,var(--gk-color-accent),var(--gk-color-accent-strong))!important;background-size:var(--hold-progress,0%) 100%,100% 100%!important;background-repeat:no-repeat!important}
 .completeSetButton:hover:not(:disabled){filter:brightness(1.06)!important}
-.machinePendingToggle{border-color:rgba(255,210,122,.34)!important;border-radius:12px!important;background:rgba(72,52,24,.55)!important;color:#ffe3a6!important}
-.machinePendingToggle[aria-pressed="true"]{border-color:rgba(255,210,122,.58)!important;background:rgba(104,74,27,.72)!important}
-.nextExerciseCue{border-color:rgba(139,222,255,.28)!important;background:rgba(15,47,63,.7)!important;color:#c9f0ff!important}
-.platePickerToggle{border-color:rgba(120,239,208,.28)!important;border-radius:14px!important;background:linear-gradient(110deg,#143747,#0d2635)!important;color:var(--liquid-text)!important}
+.machinePendingToggle{border-color:color-mix(in srgb,var(--gk-color-warning) 34%,transparent)!important;border-radius:12px!important;background:rgba(72,52,24,.55)!important;color:var(--gk-color-warning)!important}
+.machinePendingToggle[aria-pressed="true"]{border-color:color-mix(in srgb,var(--gk-color-warning) 58%,transparent)!important;background:rgba(104,74,27,.72)!important}
+.nextExerciseCue{border-color:color-mix(in srgb,var(--gk-color-accent-secondary) 28%,transparent)!important;background:rgba(15,47,63,.7)!important;color:var(--gk-color-accent-secondary)!important}
+.platePickerToggle{border-color:color-mix(in srgb,var(--gk-color-accent) 28%,transparent)!important;border-radius:14px!important;background:linear-gradient(110deg,#143747,#0d2635)!important;color:var(--liquid-text)!important}
 .warmupProgressSegment,.seriesProgressSegment{height:10px!important;border-color:rgba(178,207,219,.2)!important;background:rgba(7,21,31,.88)!important}
-.warmupProgressSegment::after,.seriesProgressSegment::after{background:linear-gradient(90deg,#43d6b8,#8bdeff)!important}
+.warmupProgressSegment::after,.seriesProgressSegment::after{background:linear-gradient(90deg,var(--gk-color-accent-strong),var(--gk-color-accent-secondary))!important}
 .warmupProgressSegment.is-current,.warmupProgressSegment.is-next,.seriesProgressSegment.is-current,.seriesProgressSegment.is-next{border-color:var(--liquid-cyan)!important}
-:where(a,button,input,select,[tabindex]):focus-visible{outline:3px solid #b9eaff!important;outline-offset:3px!important;box-shadow:0 0 0 5px rgba(8,18,27,.96)!important}
+:where(a,button,input,select,[tabindex]):focus-visible{outline:3px solid var(--gk-color-focus)!important;outline-offset:3px!important;box-shadow:0 0 0 5px rgba(8,18,27,.96)!important}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.card:hover{transform:translateY(-2px)!important;border-color:rgba(120,239,208,.48)!important;box-shadow:0 20px 42px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)!important}}
 @media(max-width:700px){.page{padding:14px 12px 30px!important}.hero{padding:23px 17px 19px!important;border-radius:21px!important}.card{padding:18px 16px!important;border-radius:20px!important}.summaryToggle{min-height:48px!important}}
 @media(prefers-reduced-motion:reduce){.hero:before,.hero:after,.card:hover{animation:none!important;transform:none!important}.completeSetButton.is-holding,.skipExerciseButton.is-holding{animation:none!important}}

@@ -4,6 +4,22 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-30
+
+### Added
+
+- Sistema común de tokens para superficies OLED, texto, estados, acentos,
+  navegación y foco en portada, historial y las cuatro rutinas.
+- Verificación automatizada de contraste semántico y E2E de tokens computados
+  en las seis vistas, incluido el cambio de superficies en modo Lite.
+
+### Changed
+
+- Las paletas locales consumen aliases visuales comunes y conservan compatibilidad
+  mientras se migran las reglas restantes.
+- Los estados mantienen señales textuales/semánticas; modo Lite sigue apagado por
+  defecto y cambia las superficies compartidas sin tocar el progreso guardado.
+
 ## [0.18.0] - 2026-12-30
 
 ### Added

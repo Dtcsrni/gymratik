@@ -61,3 +61,5 @@ Los casos específicos de actualización, privacidad, rutinas y medios están en
 - Ejecutar `python scripts/validate_repository.py` antes de integrar cambios.
 
 El gate estático de rendimiento se especifica como **TST-PERF-001** en [TDD-005](TDD-005-pwa-perfil-e2e.md) y se registra en la [auditoría de batería y optimización visual](ENERGY_OPTIMIZATION_AUDIT.md); la [auditoría del 2026-12-04](evidence/performance-audit-2026-12-04.md) conserva su resultado histórico. Las mediciones de FPS, CPU, carga y batería requieren navegador y dispositivo reales; siguen pendientes y no se infieren del tamaño de los recursos.
+
+La consistencia visual de seis vistas se verifica con `python -m unittest tests.test_ui_design_system -v` y `python scripts/e2e_ui_design_system.py`; el E2E requiere Playwright y Chromium. Estas pruebas comprueban tokens y superficies, no contraste percibido ni consumo físico en OLED.

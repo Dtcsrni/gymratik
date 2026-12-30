@@ -76,6 +76,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-PRI-003 | RISK-010 | ADR-015 | TST-PWA-024 | Partial |
 | NFR-USA-001 | RISK-004 | ADR-014 | TST-PWA-025 | Partial |
 | NFR-USA-002 | RISK-004 | SDD-004 | TST-PWA-026 | Partial |
+| NFR-USA-003 | RISK-004, RISK-011 | ADR-030, SDD-004 | TST-PWA-040 | Verificado con contraste automatizado y Chromium local; OLED físico pendiente |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |

@@ -1,4 +1,4 @@
-:root { color-scheme:dark; --bg:#0d141d; --panel:#12232d; --panel2:#172c38; --text:#f1f7f8; --muted:#a9bdc8; --line:rgba(157,204,218,.2); --cyan:#67d7ed; --mint:#62e2c5; --gold:#f2c36b; --red:#f0a1a5; --focus:#b9e8ff; }
+:root { color-scheme:dark; --bg:var(--gk-canvas); --panel:var(--gk-surface); --panel2:var(--gk-surface-raised); --text:var(--gk-color-text); --muted:var(--gk-color-muted); --line:var(--gk-color-line); --cyan:var(--gk-color-accent-secondary); --mint:var(--gk-color-accent); --gold:var(--gk-color-warning); --red:var(--gk-color-danger); --focus:var(--gk-color-focus); }
 * { box-sizing:border-box; }
 html { min-width:320px; background:var(--bg); }
 body { min-width:320px; margin:0; color:var(--text); background:radial-gradient(ellipse at 15% 0%,rgba(41,179,178,.14),transparent 34rem),radial-gradient(ellipse at 95% 15%,rgba(67,111,185,.12),transparent 30rem),var(--bg); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
@@ -234,7 +234,7 @@ html[data-page-hidden="true"] .comparison-panel *,html[data-page-hidden="true"] 
 @media(prefers-reduced-motion:reduce) { .milestone-hero,.milestone-hero *, .milestone-summary *, .milestone-list *, .milestone-stat { animation:none!important; transition:none!important; transform:none!important; } .hero-mascot { will-change:auto; } }
 
 /* Sistema visual de registros · continuidad con portada y rutinas */
-:root { --bg:#08131d; --panel:#11232f; --panel2:#192f3d; --text:#f3f8fa; --muted:#b8c8d0; --line:rgba(177,207,219,.18); --cyan:#8bdeff; --mint:#78efd0; --gold:#ffd27a; --red:#ff9faa; --focus:#b9eaff; }
+:root { --bg:var(--gk-canvas); --panel:var(--gk-surface); --panel2:var(--gk-surface-raised); --text:var(--gk-color-text); --muted:var(--gk-color-muted); --line:var(--gk-color-line); --cyan:var(--gk-color-accent-secondary); --mint:var(--gk-color-accent); --gold:var(--gk-color-warning); --red:var(--gk-color-danger); --focus:var(--gk-color-focus); }
 body { background:radial-gradient(ellipse at 12% 0%,rgba(120,239,208,.08),transparent 31rem),radial-gradient(ellipse at 96% 12%,rgba(139,222,255,.07),transparent 28rem),var(--bg); }
 .records-shell { width:min(100% - 32px,1120px); padding-bottom:56px; }
 .records-header { min-height:62px; border-color:var(--line); }

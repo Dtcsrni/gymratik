@@ -183,6 +183,7 @@ La rutina canónica no cambia automáticamente según el objetivo del perfil, el
 
 - **NFR-USA-001 · P0:** completar una serie normal requerirá como máximo dos acciones deliberadas, además de capturar repeticiones/carga si el usuario decide ingresarlas.
 - **NFR-USA-002 · P0:** pendiente, guardado, error y dato opcional se distinguirán con texto o semántica además del color.
+- **NFR-USA-003 · P1:** portada, rutinas e historial usarán tokens visuales compartidos para superficies, estados, acentos y foco. Los estados semánticos de texto y control mantendrán contraste mínimo 4.5:1 contra superficies OLED; Lite podrá oscurecer las superficies sin cambiar el fondo negro ni ocultar el significado de los estados.
 - **NFR-MAI-002 · P0:** los cambios de arquitectura significativa de la PWA tendrán un ADR actualizado.
 - **NFR-COM-001 · P0:** los cambios incompatibles del esquema de respaldo o almacenamiento tendrán versión explícita y una migración probada.
 

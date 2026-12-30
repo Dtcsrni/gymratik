@@ -11,7 +11,7 @@ TRACEABILITY = ROOT / "docs" / "00-governance" / "TRACEABILITY.md"
 APPLICABLE_NFR = {
     "NFR-REL-001", "NFR-REL-002", "NFR-AVA-001", "NFR-REC-001",
     "NFR-SEC-002", "NFR-SEC-003", "NFR-PRI-001", "NFR-PRI-002",
-    "NFR-PRI-003", "NFR-USA-001", "NFR-USA-002", "NFR-MAI-002",
+    "NFR-PRI-003", "NFR-USA-001", "NFR-USA-002", "NFR-USA-003", "NFR-MAI-002",
     "NFR-COM-001",
 }
 
@@ -40,7 +40,7 @@ class PwaTraceabilityTests(unittest.TestCase):
     def test_traceability_register_links_sdd_tdd_and_pwa_requirements(self):
         for marker in (
             "SDD-004", "TDD-005", "FUN-PWA-001", "FUN-PWA-006",
-            "FUN-PRO-001", "FUN-PRO-011", "NFR-USA-001", "NFR-COM-001",
+            "FUN-PRO-001", "FUN-PRO-011", "NFR-USA-001", "NFR-USA-003", "NFR-COM-001",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.traceability)

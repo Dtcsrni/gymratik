@@ -1,10 +1,10 @@
 # SDD-004 — Generación, ejecución y publicación de la PWA
 
 **Estado:** `In progress`
-**Versión:** `0.4`
+**Versión:** `0.5`
 **Fecha:** `2026-12-30`
 **TDD asociado:** [TDD-005](../05-quality/TDD-005-pwa-perfil-e2e.md)
-**Decisiones:** [ADR-013](adr/ADR-013-perfil-local-y-respaldo-pwa.md), [ADR-014](adr/ADR-014-progresion-e-horarios-locales-pwa.md), [ADR-015](adr/ADR-015-base-local-v3-exclusiva.md), [ADR-016](adr/ADR-016-actualizacion-segura-pwa.md), [ADR-017](adr/ADR-017-politica-de-actualizacion-y-cache-pwa.md), [ADR-028](adr/ADR-028-indexeddb-v4-session-persistence.md)
+**Decisiones:** [ADR-013](adr/ADR-013-perfil-local-y-respaldo-pwa.md), [ADR-014](adr/ADR-014-progresion-e-horarios-locales-pwa.md), [ADR-015](adr/ADR-015-base-local-v3-exclusiva.md), [ADR-016](adr/ADR-016-actualizacion-segura-pwa.md), [ADR-017](adr/ADR-017-politica-de-actualizacion-y-cache-pwa.md), [ADR-028](adr/ADR-028-indexeddb-v4-session-persistence.md), [ADR-030](adr/ADR-030-tokens-visuales-compartidos-pwa.md)
 
 ## 1. Propósito y alcance
 
@@ -28,6 +28,7 @@ la importación compatible de respaldos v3.
 | `sw.js` | Instalar inventario, cache-first, progreso, versión completa, actualización diferida y limpieza acotada | Cachés `entrenamiento-pwa-*`, separadas del historial |
 | `scripts/build_pwa_service_worker.py` | Generar el inventario esencial reproducible | Reescribe únicamente el artefacto generado `sw.js` |
 | `scripts/build_optimized_media.py` | Crear derivados WebP con verificación de fidelidad y temporalidad | Solo añade sidecars aprobados; nunca modifica fuentes |
+| `ui-system.css` | Tokens visuales y aliases compartidos para lienzo, superficies, estados, foco y movimiento | Ninguno; preferencias Lite se resuelven por variables de `display-mode.css` |
 
 ## 3. Flujos y estados
 

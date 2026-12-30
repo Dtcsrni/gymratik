@@ -31,6 +31,7 @@ e integraciones quedan diferidos.
 | [ADR-027](ADR-027-modo-pantalla-oled-y-lite-pwa.md) | Preferencia de pantalla OLED y modo Lite de la PWA | Accepted |
 | [ADR-028](ADR-028-indexeddb-v4-session-persistence.md) | Persistencia de sesión diaria y migración transaccional local | Accepted |
 | [ADR-029](ADR-029-indexeddb-v5-bounded-queries.md) | Consultas acotadas e índice de historial en IndexedDB v5 | Accepted |
+| [ADR-030](ADR-030-tokens-visuales-compartidos-pwa.md) | Tokens visuales compartidos para superficies, estados y foco PWA | Accepted |
 
 ## Plantilla
 
