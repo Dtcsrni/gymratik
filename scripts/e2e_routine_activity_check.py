@@ -737,7 +737,8 @@ def validate_mascot_motion_assets(browser) -> dict:
         ctx.clearRect(0,0,128,128);ctx.drawImage(middle.image,0,0);const b=ctx.getImageData(0,0,128,128).data;
         let changedPixels=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]||a[i+3]!==b[i+3])changedPixels++;
         first.image.close();middle.image.close();decoder.close();
-        if(count!==60||changedPixels<20)throw new Error(`Secuencia inmóvil/incompleta ${url}: frames=${count}, cambios=${changedPixels}`);
+        const expectedFrames=activity==='start'?220:120;
+        if(count!==expectedFrames||changedPixels<20)throw new Error(`Secuencia inmóvil/incompleta ${url}: frames=${count}, esperados=${expectedFrames}, cambios=${changedPixels}`);
         results.push({variant,activity,frames:count,changedPixels});
       }
       return results;

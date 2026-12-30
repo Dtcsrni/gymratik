@@ -126,26 +126,28 @@ class MascotMotionAssetTests(unittest.TestCase):
                 self.assertEqual(record["pose"], activity_to_pose[record["activity"]])
                 self.assertEqual(record["fps"], 50)
                 self.assertEqual(record["frameDurationMs"], 20)
-                self.assertEqual(record["frames"], 60)
+                expected_frames = 220 if record["activity"] == "start" else 120
+                self.assertEqual(record["frames"], expected_frames)
+                self.assertEqual(record["loopDurationMs"], expected_frames * 20)
                 self.assertEqual(record["format"], "animated-webp")
                 webp_path = ROOT / record["webp"]
                 source_sheet = ROOT / record["sourceSheet"]
                 self.assertTrue(source_sheet.is_file())
-                self.assertEqual(record["sourceDrawings"], 6)
+                self.assertEqual(record["sourceDrawings"], 12)
                 with Image.open(source_sheet) as sheet:
-                    self.assertEqual(sheet.size, (1536, 1024))
-                    cells = [sheet.crop((column * 512, row * 512, (column + 1) * 512, (row + 1) * 512)) for row in range(2) for column in range(3)]
+                    width, height = sheet.size
+                    cells = [sheet.crop((round(column * width / 4), round(row * height / 3), round((column + 1) * width / 4), round((row + 1) * height / 3))) for row in range(3) for column in range(4)]
                     distinct = {cell.convert("RGB").tobytes() for cell in cells}
-                    self.assertGreaterEqual(len(distinct), 5)
+                    self.assertGreaterEqual(len(distinct), 10)
                 webp = webp_path.read_bytes()
                 self.assertEqual(webp_path.stat().st_size, record["webpBytes"])
                 self.assertEqual(hashlib.sha256(webp).hexdigest(), record["sha256"])
                 frames, durations = _webp_frames_and_durations(webp)
-                self.assertEqual(frames, 60)
+                self.assertEqual(frames, expected_frames)
                 self.assertTrue(all(duration == 20 for duration in durations))
                 with Image.open(webp_path) as animation:
                     self.assertEqual(animation.format, "WEBP")
-                    self.assertEqual(animation.n_frames, 60)
+                    self.assertEqual(animation.n_frames, expected_frames)
                     animation.seek(0)
                     first_frame = animation.convert("RGBA")
                     animation.seek(30)

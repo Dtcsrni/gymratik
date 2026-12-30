@@ -181,17 +181,16 @@ def neutral_activity_pose(pose: str) -> Image.Image:
 
 
 def crop_activity_sheet(path: Path) -> list[Image.Image]:
-    """Read six authored animation drawings from a 3x2 sprite sheet."""
+    """Read twelve authored animation drawings from a 4x3 sprite sheet."""
     with Image.open(path) as source:
         sheet = source.convert("RGBA")
     width, height = sheet.size
-    if width % 3 or height % 2 or width // 3 != height // 2:
-        raise ValueError(f"La secuencia debe ser una cuadrícula 3x2 de celdas cuadradas: {path}")
-    cell_width, cell_height = width // 3, height // 2
+    if width < 4 or height < 3:
+        raise ValueError(f"La secuencia debe tener una cuadrícula 4x3: {path}")
     return [
-        sheet.crop((column * cell_width, row * cell_height, (column + 1) * cell_width, (row + 1) * cell_height))
-        for row in range(2)
-        for column in range(3)
+        sheet.crop((round(column * width / 4), round(row * height / 3), round((column + 1) * width / 4), round((row + 1) * height / 3)))
+        for row in range(3)
+        for column in range(4)
     ]
 
 
@@ -202,16 +201,12 @@ def _remove_generated_checkerboard(frame: Image.Image) -> Image.Image:
     rgb = rgba[:, :, :3].astype(np.int16)
     neutral = (rgb.max(axis=2) - rgb.min(axis=2) < 28) & (rgb.mean(axis=2) > 145)
     height, width = neutral.shape
-    reachable = np.zeros((height, width), dtype=bool)
-    # Flood-fill the neutral background from each edge; isolated whites inside
-    # shoes, towels and highlights stay intact because they do not touch a cell edge.
-    for y, x in [(0, 0), (0, width - 1), (height - 1, 0), (height - 1, width - 1)]:
-        if not neutral[y, x]:
-            continue
-        mask = np.zeros((height + 2, width + 2), dtype=np.uint8)
-        flood = neutral.astype(np.uint8)
-        cv2.floodFill(flood, mask, (x, y), 2, loDiff=0, upDiff=0, flags=4)
-        reachable |= flood == 2
+    labels_count, labels = cv2.connectedComponents(neutral.astype(np.uint8), connectivity=8)
+    edge_labels = np.unique(np.concatenate((labels[0], labels[-1], labels[:, 0], labels[:, -1])))
+    edge_labels = edge_labels[(edge_labels != 0) & (edge_labels < labels_count)]
+    # Grid borders can cover all four corners. Remove every neutral component
+    # touching any cell edge while preserving isolated clothing highlights.
+    reachable = np.isin(labels, edge_labels)
     if reachable.any():
         alpha[reachable] = 0
     alpha[alpha < 16] = 0
@@ -278,17 +273,19 @@ def pair_activity_keyframes(female: list[Image.Image], male: list[Image.Image]) 
     return paired
 
 
-def activity_motion_frames(keyframes: list[Image.Image]) -> list[Image.Image]:
-    """Interpolate a six-drawing character sequence into a 50 fps seamless loop."""
-    if len(keyframes) != 6:
-        raise ValueError(f"Se requieren seis poses originales por actividad, se recibieron {len(keyframes)}")
+def activity_motion_frames(keyframes: list[Image.Image], *, ping_pong: bool = False) -> list[Image.Image]:
+    """Interpolate twelve authored poses into a detailed 50 fps loop."""
+    if len(keyframes) != 12:
+        raise ValueError(f"Se requieren doce poses originales por actividad, se recibieron {len(keyframes)}")
+    cycle = keyframes + keyframes[-2:0:-1] if ping_pong else keyframes
     frames: list[Image.Image] = []
-    for index, frame in enumerate(keyframes):
-        next_frame = keyframes[(index + 1) % len(keyframes)]
+    for index, frame in enumerate(cycle):
+        next_frame = cycle[(index + 1) % len(cycle)]
         frames.append(frame)
         frames.extend(_flow_intermediates(frame, next_frame, ACTIVITY_TRANSITION_STEPS))
-    if len(frames) != 60:
-        raise AssertionError(f"El ciclo debe conservar 60 cuadros a 50 fps: {len(frames)}")
+    expected = len(cycle) * ACTIVITY_TRANSITION_STEPS
+    if len(frames) != expected:
+        raise AssertionError(f"El ciclo debe conservar {expected} cuadros a 50 fps: {len(frames)}")
     return frames
 
 
@@ -301,7 +298,10 @@ def build_activity_one(variant: str, activity: str, pose: str) -> dict[str, obje
         keyframes = pair_activity_keyframes(split_activity_keyframes(sheet_frames, "female"), split_activity_keyframes(sheet_frames, "male"))
     else:
         keyframes = split_activity_keyframes(sheet_frames, variant)
-    frames = [frame.convert("RGBA") for frame in quantize_frames(activity_motion_frames(keyframes), dither=Image.Dither.NONE)]
+    frames = [
+        frame.convert("RGBA")
+        for frame in quantize_frames(activity_motion_frames(keyframes, ping_pong=activity == "start"), dither=Image.Dither.NONE)
+    ]
     webp_path = ASSET_DIR / f"{variant}-activity-{activity}-50fps.webp"
     frames[0].save(
         webp_path,
@@ -321,12 +321,13 @@ def build_activity_one(variant: str, activity: str, pose: str) -> dict[str, obje
         "webp": webp_path.relative_to(ROOT).as_posix(),
         "format": "animated-webp",
         "sourceSheet": source_sheet.relative_to(ROOT).as_posix(),
-        "sourceDrawings": 6,
+        "sourceDrawings": 12,
         "width": OUTPUT_SIZE,
         "height": OUTPUT_SIZE,
         "fps": FPS,
         "frames": len(frames),
         "frameDurationMs": FRAME_MS,
+        "loopDurationMs": len(frames) * FRAME_MS,
         "webpBytes": webp_path.stat().st_size,
         "quality": 90,
         "method": 2,
@@ -345,7 +346,7 @@ def main() -> None:
     ]
     manifest = {
         "schemaVersion": 1,
-        "description": "Mascotas Gymratik locales: seis loops generales y 27 animaciones por actividad, cada una interpolada desde seis dibujos secuenciales a 50 fps; los PNG de pose son fallback con movimiento reducido o pestaña oculta.",
+        "description": "Mascotas Gymratik locales: seis loops generales y 27 animaciones por actividad; cada actividad usa doce dibujos secuenciales, interpolados a 50 fps en ciclos de 2.4 s, con inicio reversible a 4.4 s para cerrar el movimiento sin salto. Los PNG de pose son fallback con movimiento reducido o pestaña oculta.",
         "defaultVariant": "neutral",
         "minimumFps": FPS,
         "records": records,

@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
+### Added
+
+- Se amplían las 27 animaciones de mascotas a doce poses secuenciales por actividad y ciclos de 2,4 s a 50 fps; la secuencia de inicio recorre el movimiento de ida y vuelta en 4,4 s para cerrar sin salto.
+
 ## [0.11.0] - 2026-12-28
 
 ### Added
