@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
   "referenceCommit": "a87ca9c30195311a905f0461b31c89400e6f7d4b",
-  "pwaVersion": "0.13.0",
+  "pwaVersion": "0.14.0",
   "sourceSha256": {
-    "app-version.json": "8ddfc6f658699aadcd0017d1e1ec14e49f9d510e7b7e2d98d34c31801fcd8a4f",
-    "release-manifest.json": "b3cb47b7db809070f1cb9b9fd5633c3d23c139b2ed66ecbb8759c6226040fb59",
-    "sw.js": "ebbee2c8b08d6c6fec4c34fcc6e45a5d9305e288c8724db96683bd7bcd72a2e1",
-    "index.html": "d46786df963e869e67dc9a91f2b3deaa3c2de1621de01658fec047a5eb1c47cd",
-    "progress-store.js": "a94376e8a5cad68858fec5d63d3d0fc72148ac0422e909b0ec80640ea04c768c",
-    "records.html": "92ab3c289e59689fadc554f88001d67b131c9f0ae844c65f9b0fa17237772df8",
-    "records.js": "cec303157198a562d1dba89ef8331f9c0affb3d999fdf4656fad265115c3ead8",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "8750646d97657b59367a56647f6e227a863b1efd83f9cb8b1a26245fb282e852",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "7428488d7da102bacfc13085a29b3df9cbacfed6acf3d3d45a9c73f81773d8c4",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "167f9fa855d9a708c111adc0e6734f0f0051606093d000c7f348247513e7641c",
-    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "8ecc3db96c1d02ce9fe75ad9c02dd4ecda5985ce3a3b71947e4ed91173742176"
+    "app-version.json": "4b71c8dcafd4352e182b829494016e4ca8eec4bef6c1f81c2c160c17138f994a",
+    "release-manifest.json": "6d128ce3230424bdef5d39eca837cfc50d66832769dd88e2b35f4e3b2a971002",
+    "sw.js": "6c16a3b8004fbd9e5d4421c76ec9670287e77d457ff6c0a38edb4f69ac99ff7a",
+    "index.html": "c3e132cc478c193a73d5a56e4406c3d93368d3926b6f8f6873e41533eb4a81ba",
+    "progress-store.js": "b11da72bc43eea55aefd19cebac61dc687a6b3c7c2aae8ccdaa1178183d792f7",
+    "records.html": "de213fd60197a74aed01bb2349d485ed85eb2877685be31e0cb715e136647e07",
+    "records.js": "baa0dbd09e848728c372a437b5d8d035a3c6c05186ea99c7b7a70553cb590bfb",
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "4d995c48fc940a8b12e14871e7bfc56a9bc18180f362cab396aea639f6517263",
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "322891fa1f3fc605232f54ab4b1b4322a4ccae2af8e9eadc19810536de5f1fde",
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "aeff5257d45798c685e118f0ee95623224aaa6b4c894a50e59c51c475e730d47",
+    "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "454566f49c2cbd00b565d6b3bad9e206a0541ab9f832873da9e5e383c7e575aa"
   },
   "excludedLocalArtifacts": [
     "tmp/**",

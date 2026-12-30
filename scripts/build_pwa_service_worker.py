@@ -45,6 +45,12 @@ class ResourceParser(HTMLParser):
         for name, value in attrs:
             if value and name in {"src", "data-static-src", "data-gif-src", "data-poster-src"}:
                 self.references.add(value)
+        if tag == "link":
+            attributes = dict(attrs)
+            href = attributes.get("href")
+            rel = (attributes.get("rel") or "").lower().split()
+            if href and "stylesheet" in rel:
+                self.references.add(href)
 
 
 def resolve_reference(canonical: Path, reference: str) -> str | None:

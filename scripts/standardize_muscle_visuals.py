@@ -12,6 +12,83 @@ from html import escape, unescape
 
 from pwa_battery import apply_battery_motion
 
+
+ROUTINE_DISPLAY_PREFERENCES_SCRIPT = '<script src="../../../display-preferences.js"></script>'
+ROUTINE_THEME_COLOR_META = '<meta name="theme-color" content="#000000">'
+ROUTINE_DISPLAY_STYLESHEETS = (
+    '<link rel="stylesheet" href="../../../routine-liquid-glass-v13.css">',
+    '<link rel="stylesheet" href="../../../display-mode.css">',
+)
+
+
+def _ensure_routine_display_head(source: str) -> str:
+    """Load display preferences and OLED metadata before routine paint."""
+    newline = '\r\n' if '\r\n' in source else '\n'
+    source = source.replace(ROUTINE_DISPLAY_PREFERENCES_SCRIPT, '')
+    theme_color_meta = re.compile(r'<meta\b(?=[^>]*\bname=["\']theme-color["\'])[^>]*>', re.I)
+    source = theme_color_meta.sub('', source)
+    head_tag = re.search(r'<head\b[^>]*>', source, re.I)
+    if not head_tag:
+        raise ValueError('La rutina canónica no contiene <head> para cargar sus preferencias de pantalla')
+    head_content = source[head_tag.end():].lstrip('\r\n\t ')
+    source = source[:head_tag.end()] + newline + head_content
+    head_tag = re.search(r'<head\b[^>]*>', source, re.I)
+    if not head_tag:
+        raise ValueError('No se pudo normalizar <head> para cargar las preferencias de pantalla')
+    head_content = source[head_tag.end():]
+    head_close = head_content.lower().find('</head>')
+    if head_close >= 0:
+        head_content = head_content[:head_close]
+    viewport_meta = re.search(r'<meta\b(?=[^>]*\bname=["\']viewport["\'])[^>]*>', head_content, re.I)
+    charset_meta = re.search(r'<meta\b(?=[^>]*\bcharset\b)[^>]*>', head_content, re.I)
+    head_anchor = viewport_meta or charset_meta
+    insert_at = head_tag.end() + (head_anchor.end() if head_anchor else 0)
+    tail = source[insert_at:].lstrip('\r\n\t ')
+    source = (
+        source[:insert_at]
+        + newline
+        + ROUTINE_THEME_COLOR_META
+        + newline
+        + ROUTINE_DISPLAY_PREFERENCES_SCRIPT
+        + newline
+        + tail
+    )
+    source = re.sub(
+        r'(</style>)(?:[ \t]*\r?\n)+(?=</head>)',
+        lambda _: '</style>' + newline,
+        source,
+        count=1,
+        flags=re.I,
+    )
+    source = re.sub(
+        r'(</script>)(?:[ \t]*\r?\n)+(?=<style data-enhancement="compact-routine-metrics-v1">)',
+        lambda _: '</script>' + newline + newline,
+        source,
+        count=1,
+        flags=re.I,
+    )
+    return source
+
+
+def _move_routine_display_stylesheets_to_tail(source: str) -> str:
+    """Keep shared visual overrides after generated inline routine styles."""
+    newline = '\r\n' if '\r\n' in source else '\n'
+    for stylesheet in ROUTINE_DISPLAY_STYLESHEETS:
+        source = source.replace(stylesheet, '')
+    source = re.sub(
+        r'(</script>)(?:[ \t]*\r?\n)+(?=<style data-enhancement="compact-routine-metrics-v1">)',
+        lambda _: '</script>' + newline + newline,
+        source,
+        count=1,
+        flags=re.I,
+    )
+    close_body = source.rfind('</body>')
+    if close_body < 0:
+        raise ValueError('La rutina canónica no contiene </body> para colocar los estilos compartidos')
+    prefix = source[:close_body].rstrip()
+    suffix = source[close_body:]
+    return prefix + newline + newline.join(ROUTINE_DISPLAY_STYLESHEETS) + newline + suffix
+
 ROUTINE_COVER_STYLE = '''<style data-enhancement="routine-day-cover-v1">
 .routineDayCover{position:relative;width:min(100%,780px);height:clamp(180px,28vw,320px);margin:10px auto 2px;overflow:hidden;border:1px solid rgba(114,220,255,.18);border-radius:20px;background:radial-gradient(ellipse at 50% 72%,rgba(26,111,119,.25),transparent 68%),linear-gradient(135deg,rgba(8,30,44,.48),rgba(5,18,29,.12));isolation:isolate}
 .routineDayCover::before{content:"";position:absolute;inset:12% 18%;z-index:-1;border-radius:50%;background:radial-gradient(ellipse,rgba(56,211,196,.16),rgba(15,42,59,0) 70%);filter:blur(12px)}
@@ -43,7 +120,7 @@ button:not(:disabled):active,[role="button"]:not([aria-disabled="true"]):active{
 .performanceMissingDialog button{min-height:48px;padding:9px 12px;border:1px solid rgba(134,198,215,.36);border-radius:12px;background:#123044;color:#e9f7fa;font:inherit;font-weight:800}
 .performanceMissingDialog button[value="continue"]{border-color:#ffd277;background:linear-gradient(120deg,#9a6b17,#725019);color:#fff0bd}
 .performanceClear{min-width:44px;min-height:34px;padding:.3rem .52rem;border:1px solid rgba(255,171,149,.32);border-radius:.55rem;background:rgba(83,37,42,.28);color:#ffc2ae;font:inherit;font-size:.68rem;font-weight:850;cursor:pointer;transition:color .18s ease,border-color .18s ease,background-color .18s ease}
-.performanceClear[hidden]{display:none!important}
+.performanceClear[hidden]{display:none!important}.performanceRepsActions{display:flex;justify-content:flex-end;min-width:0;min-height:0}.performanceRepsActions .performanceClear{margin-top:.1rem}
 .performanceClear:hover:not(:disabled),.performanceClear:focus-visible{border-color:rgba(114,220,255,.72);background:rgba(22,67,88,.76);color:#effbff}
 .performanceLoadOutputRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem}
 .performanceField input[type="range"]{--range-progress:0%;appearance:none;-webkit-appearance:none;width:100%;height:38px;min-height:38px;margin:0;padding:0;background:transparent;cursor:pointer;touch-action:pan-x}
@@ -3028,7 +3105,7 @@ SUMMARY_NAVIGATION_STYLE = '''<style data-enhancement="summary-free-navigation-v
 #floatingSessionSummary{overflow:visible!important}
 #summaryToggle{position:relative!important;grid-template-columns:auto minmax(0,1fr) clamp(104px,29vw,118px) auto!important;min-height:78px!important;overflow:visible!important}
 .summaryMascotWrap{position:absolute!important;z-index:8;top:-48px;right:16px;width:clamp(108px,29vw,118px)!important;height:clamp(108px,29vw,118px)!important;overflow:visible!important;pointer-events:none;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}.summaryMascotWrap #summaryActivityMascot{width:calc(100% - 4px)!important;height:calc(100% - 4px)!important;object-fit:contain!important}
-@media(max-width:380px){#summaryToggle:not([aria-expanded="true"]){grid-template-columns:auto minmax(0,1fr) 112px auto!important}.summaryMascotWrap{top:-42px;right:8px;width:112px!important;height:112px!important}.summaryMascotWrap #summaryActivityMascot{width:108px!important;height:108px!important}}
+@media(max-width:380px){#summaryToggle:not([aria-expanded="true"]){grid-template-columns:auto minmax(0,1fr) 112px auto!important}.summaryMascotWrap{top:-42px;right:8px;width:112px!important;height:112px!important}.summaryMascotWrap #summaryActivityMascot{width:108px!important;height:108px!important}#summaryToggle[aria-expanded="true"] .summaryMascotWrap{top:-12px;right:18px;width:86px!important;height:86px!important}#summaryToggle[aria-expanded="true"] #summaryActivityMascot{width:84px!important;height:84px!important}}
  @media(max-width:380px) and (max-height:600px){#floatingSessionSummary{max-height:min(38dvh,216px)!important}#floatingSessionSummary .sessionSummaryList{max-height:min(17dvh,96px)!important}}
 @media(max-height:420px) and (max-width:900px){#floatingSessionSummary .sessionSummaryList{max-height:78px!important;gap:.12rem!important}}
 </style>'''
@@ -3906,7 +3983,9 @@ def standardize_muscle_visuals(source: str) -> str:
     source = standardize_motivational_toast(source)
     source = apply_warmup_load_selector_contract(source)
     newline = "\r\n" if "\r\n" in source else "\n"
-    return apply_battery_motion(source, newline)
+    source = apply_battery_motion(source, newline)
+    source = _ensure_routine_display_head(source)
+    return _move_routine_display_stylesheets_to_tail(source)
 
 
 def standardize_motivational_toast(source: str) -> str:
@@ -4453,8 +4532,6 @@ def standardize_series_entry_zone(source: str) -> str:
     source = source.replace("editor.min = '0'; editor.max = loadInput.max;", "editor.min = loadInput.min; editor.max = loadInput.max;")
     source = source.replace("entered >= 0 && entered <= Number(loadInput.max)", "entered >= Number(loadInput.min) && entered <= Number(loadInput.max)")
     source = source.replace("item.performanceLoad.value = '0'; updateLoadControl();", "item.performanceLoad.value = item.performanceLoad.min; updateLoadControl();")
-    source = source.replace("editor.value = Number(item.performanceLoadExact) > 0 ? String(item.performanceLoadExact) : '';", "editor.value = item.performanceLoadSelected ? (item.performanceLoadUnit === 'lb' ? String(Math.round(item.performanceLoadExact)) : String(item.performanceLoadExact)) : '';")
-    source = source.replace("editor.value = item.performanceLoadSelected ? String(item.performanceLoadExact) : '';", "editor.value = item.performanceLoadSelected ? (item.performanceLoadUnit === 'lb' ? String(Math.round(item.performanceLoadExact)) : String(item.performanceLoadExact)) : '';")
     source = source.replace(
         "const factor = nextUnit === 'lb' ? 1 / 0.45359237 : 1; const unitStep = nextUnit === 'lb' ? 5 : item.performanceLoadProfile.stepKg; const unitMin = Math.ceil(item.performanceLoadProfile.minKg * factor / unitStep) * unitStep; const unitMax = Math.floor(item.performanceLoadProfile.maxKg * factor / unitStep) * unitStep;\n      item.performanceLoadExact = Math.min(unitMax, Math.max(unitMin, Math.round(converted * factor / unitStep) * unitStep));\n      item.performanceLoad.value = String(item.performanceLoadExact);",
         "const factor = nextUnit === 'lb' ? 1 / 0.45359237 : 1; const unitStep = nextUnit === 'lb' ? 5 : item.performanceLoadProfile.stepKg; const rounded = Math.round(converted / unitStep) * unitStep; const unitMin = Math.min(item.performanceLoadProfile.minKg * factor, item.performanceLoadSelected ? rounded : item.performanceLoadProfile.minKg * factor); const unitMax = Math.max(item.performanceLoadProfile.maxKg * factor, item.performanceLoadSelected ? rounded : item.performanceLoadProfile.maxKg * factor);\n      item.performanceLoadExact = Math.min(unitMax, Math.max(unitMin, rounded));\n      item.performanceLoad.value = String(item.performanceLoadExact);",
@@ -4718,10 +4795,10 @@ def standardize_series_entry_zone(source: str) -> str:
       const nextUnit = loadUnitSelect.value === 'lb' ? 'lb' : 'kg';
       item.performanceLoadUnitTouched = true;
       const currentLoad = Number(item.performanceLoadExact) || 0;
-      const kilograms = loadMath.toKg(currentLoad, previousUnit);
+      const kilograms = item.platePickerExactLoadKg != null ? Number(item.platePickerExactLoadKg) : loadMath.toKg(currentLoad, previousUnit);
       item.performanceLoadUnit = nextUnit;
       const { min: profileMin, max: profileMax } = loadMath.bounds(item.performanceLoadProfile, nextUnit);
-      const rounded = loadMath.toDisplay(loadMath.normalizeKg(kilograms, item.performanceLoadProfile), nextUnit);
+      const rounded = loadMath.toDisplay(kilograms, nextUnit);
       item.performanceLoadExact = item.performanceLoadSelected ? Math.min(profileMax, Math.max(profileMin, rounded)) : profileMin;
       item.performanceLoad.value = String(item.performanceLoadExact);
       updateLoadControl();

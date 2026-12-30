@@ -55,3 +55,63 @@ body{min-width:320px!important}
 @media(max-width:700px){.page{padding:14px 12px 32px!important}.hero{padding:24px 18px 20px!important;border-radius:22px!important}.heroMeta{grid-template-columns:repeat(2,minmax(0,1fr))!important}.card{min-height:0!important;padding:17px 16px!important;border-radius:21px!important}.floatingSessionSummary{width:min(260px,calc(100vw - 1.2rem))!important;max-height:42vh!important}.summaryBody{max-height:calc(42vh - 52px)!important}.summaryToggle{font-size:.72rem!important}}
 @media(max-width:360px){.cardGlow{right:0!important}.warmupMotionCard>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important}.warmupMotionCard .warmupFallback[hidden]{display:none!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.card:hover{transform:none!important}}
+
+/* Rediseño transversal de sesiones · misma identidad de portada e historial */
+:root{
+  --liquid-bg:#08121b;
+  --liquid-bg-2:#0d1e2a;
+  --liquid-surface:rgba(17,39,51,.76);
+  --liquid-surface-strong:rgba(20,45,58,.9);
+  --liquid-line:rgba(178,207,219,.2);
+  --liquid-text:#f3f8fa;
+  --liquid-muted:#b8c9d1;
+  --liquid-soft:#91a6b1;
+  --liquid-teal:#78efd0;
+  --liquid-cyan:#8bdeff;
+  --liquid-amber:#ffd27a;
+  --liquid-coral:#ff9faa;
+}
+html,body{background:linear-gradient(145deg,#08121b 0%,#0c1b27 54%,#07121b 100%)!important}
+.page{padding:24px clamp(16px,3vw,42px) 48px!important;background:radial-gradient(circle at 92% 0%,rgba(139,222,255,.1),transparent 30%),radial-gradient(circle at 4% 48%,rgba(120,239,208,.06),transparent 32%),linear-gradient(145deg,#08121b,#0c1b27 58%,#07121b)!important}
+.hero{gap:20px clamp(18px,2.4vw,32px)!important;padding:30px clamp(22px,3vw,38px) 26px!important;border-radius:25px!important;background:radial-gradient(circle at 92% 10%,rgba(139,222,255,.12),transparent 27%),linear-gradient(135deg,rgba(20,49,62,.96),rgba(10,27,39,.98) 72%)!important;box-shadow:0 22px 52px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.09)!important}
+.hero:before{opacity:.7!important;animation:none!important}
+.hero:after{border-color:rgba(139,222,255,.045)!important;animation:none!important}
+.hero h1{max-width:17ch!important;font-size:clamp(2.55rem,5.2vw,4.9rem)!important;line-height:.98!important;letter-spacing:-.055em!important;text-wrap:balance}
+.eyebrow{color:#8af2d8!important;letter-spacing:.15em!important}
+.subtitle{color:#d7e4e9!important}
+.heroChip,.heroSummary,.muscleDayPanel,.prepCard,.sessionDashboard,.dashCard,.notePanel,.card,.coach,.sessionGamification,.footer,.rule,.floatingSessionSummary,.warmupTracker,.techStep,.exerciseQuickSummary{border-color:var(--liquid-line)!important;background:linear-gradient(145deg,rgba(21,47,60,.94),rgba(10,27,39,.94))!important;box-shadow:0 14px 34px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.055)!important;-webkit-backdrop-filter:blur(12px) saturate(125%);backdrop-filter:blur(12px) saturate(125%)}
+.heroChip{min-height:60px!important;border-radius:15px!important}
+.heroChipIcon,.prepIcon,.dashIcon,.ruleIcon{color:var(--liquid-cyan)!important}
+.heroSummaryTitle,.muscleDayHead,.dashCard strong,.sessionGamification h2,.footerTitle,.rule h3,.coachHeader{color:var(--liquid-text)!important}
+.heroSummaryText,.muscleDayItem,.prepText,.dashCard span,.notePanel,.footerSub,.rule p,.blockText,.metricVal,.machine,.source,.legend{color:var(--liquid-muted)!important}
+.cards{gap:15px!important}
+.card{border-radius:23px!important;padding:23px clamp(18px,2.2vw,28px)!important;transition:transform .18s ease,border-color .2s ease,box-shadow .2s ease!important}
+.card:hover{transform:none!important;border-color:rgba(120,239,208,.3)!important;box-shadow:0 18px 38px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.08)!important}
+.num{background:linear-gradient(135deg,#1b5965,#123b4c)!important;color:#effcff!important}
+.exTitle,.phaseLabel,.metricVal,.blockTitle{color:var(--liquid-text)!important}
+.metric{border-radius:13px!important;background:rgba(8,24,35,.62)!important}
+.zone,.confirm,.realBadge,.unilateralBar,.techStep{border-color:rgba(178,207,219,.2)!important;background:rgba(8,24,35,.62)!important}
+.confirm{color:#a8f1d7!important;border-color:rgba(120,239,208,.34)!important;background:rgba(31,126,101,.2)!important}
+.unconfirmed,.techStep.warning{color:#ffe4ad!important;border-color:rgba(255,210,122,.36)!important;background:rgba(133,84,20,.18)!important}
+.photo,.refbox,.machineRefBox,.muscleRefBox{border-color:rgba(178,207,219,.23)!important;border-radius:16px!important;background:#081923!important}
+.photo img,.machineRefBox img{background:#0c202c!important}
+.techStepTitle{color:#e2eff2!important}.techStepText{color:#d1e0e5!important}
+.footer{border-radius:20px!important;padding:24px!important}
+.footerTitle{background:linear-gradient(135deg,#1b5965,#123b4c)!important}
+.floatingSessionSummary{border-radius:18px!important;box-shadow:0 18px 42px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08)!important}
+.summaryToggle{min-height:46px!important;border-radius:14px!important}
+.completeSetButton,#warmupAction,#finishDay,#resetSession,.machinePendingToggle,.nextExerciseCue,.platePickerToggle{min-height:48px!important;border-radius:13px!important;font-weight:900!important}
+.completeSetButton{border-color:rgba(120,239,208,.38)!important;background:linear-gradient(135deg,#78efd0,#50d8c5)!important;color:#08221d!important;box-shadow:0 8px 20px rgba(54,206,176,.14),inset 0 1px 0 rgba(255,255,255,.4)!important}
+.completeSetButton.is-holding{background-image:linear-gradient(90deg,rgba(120,239,208,.58),rgba(120,239,208,.58)),linear-gradient(135deg,#78efd0,#50d8c5)!important;background-size:var(--hold-progress,0%) 100%,100% 100%!important;background-repeat:no-repeat!important}
+.completeSetButton:hover:not(:disabled){filter:brightness(1.06)!important}
+.machinePendingToggle{border-color:rgba(255,210,122,.34)!important;border-radius:12px!important;background:rgba(72,52,24,.55)!important;color:#ffe3a6!important}
+.machinePendingToggle[aria-pressed="true"]{border-color:rgba(255,210,122,.58)!important;background:rgba(104,74,27,.72)!important}
+.nextExerciseCue{border-color:rgba(139,222,255,.28)!important;background:rgba(15,47,63,.7)!important;color:#c9f0ff!important}
+.platePickerToggle{border-color:rgba(120,239,208,.28)!important;border-radius:14px!important;background:linear-gradient(110deg,#143747,#0d2635)!important;color:var(--liquid-text)!important}
+.warmupProgressSegment,.seriesProgressSegment{height:10px!important;border-color:rgba(178,207,219,.2)!important;background:rgba(7,21,31,.88)!important}
+.warmupProgressSegment::after,.seriesProgressSegment::after{background:linear-gradient(90deg,#43d6b8,#8bdeff)!important}
+.warmupProgressSegment.is-current,.warmupProgressSegment.is-next,.seriesProgressSegment.is-current,.seriesProgressSegment.is-next{border-color:var(--liquid-cyan)!important}
+:where(a,button,input,select,[tabindex]):focus-visible{outline:3px solid #b9eaff!important;outline-offset:3px!important;box-shadow:0 0 0 5px rgba(8,18,27,.96)!important}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.card:hover{transform:translateY(-2px)!important;border-color:rgba(120,239,208,.48)!important;box-shadow:0 20px 42px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)!important}}
+@media(max-width:700px){.page{padding:14px 12px 30px!important}.hero{padding:23px 17px 19px!important;border-radius:21px!important}.card{padding:18px 16px!important;border-radius:20px!important}.summaryToggle{min-height:48px!important}}
+@media(prefers-reduced-motion:reduce){.hero:before,.hero:after,.card:hover{animation:none!important;transform:none!important}.completeSetButton.is-holding,.skipExerciseButton.is-holding{animation:none!important}}

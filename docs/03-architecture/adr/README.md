@@ -28,6 +28,7 @@ e integraciones quedan diferidos.
 | [ADR-019](ADR-019-actualizacion-incremental-pwa.md) | Versionado explícito y actualización incremental verificable de la PWA | Superseded |
 | [ADR-020](ADR-020-rollback-de-actualizacion-pwa.md) | Estabilización y rollback seguro de actualizaciones PWA | Accepted |
 | [ADR-026](ADR-026-verificacion-de-publicacion-pwa.md) | Verificación automática del lanzamiento servido por GitHub Pages | Accepted |
+| [ADR-027](ADR-027-modo-pantalla-oled-y-lite-pwa.md) | Preferencia de pantalla OLED y modo Lite de la PWA | Accepted |
 
 ## Plantilla
 

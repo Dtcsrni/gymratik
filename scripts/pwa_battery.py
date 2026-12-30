@@ -38,7 +38,7 @@ BATTERY_MOTION_SCRIPT = r'''<script data-enhancement="battery-aware-motion-v1">
     if (image.getAttribute('src') !== source) image.setAttribute('src', source);
   };
   const syncImage = image => {
-    if (document.hidden || reducedMotion?.matches || !intersecting.get(image)) pauseImage(image);
+    if (document.hidden || reducedMotion?.matches || root.dataset.powerMode === 'lite' || !intersecting.get(image)) pauseImage(image);
     else resumeImage(image);
   };
   const syncVisibility = () => root.classList.toggle('is-document-hidden', document.hidden);
@@ -49,6 +49,7 @@ BATTERY_MOTION_SCRIPT = r'''<script data-enhancement="battery-aware-motion-v1">
   document.addEventListener('visibilitychange', syncAllMotion, { passive: true });
   reducedMotion?.addEventListener?.('change', syncAllMotion);
   if (reducedMotion && !reducedMotion.addEventListener) reducedMotion.addListener?.(syncAllMotion);
+  window.addEventListener('gymratik:display-mode-change', syncAllMotion, { passive: true });
   syncVisibility();
 
   const mediaObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {

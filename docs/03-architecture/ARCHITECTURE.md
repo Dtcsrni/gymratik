@@ -12,12 +12,16 @@ flowchart LR
     PS --> LS[localStorage de compatibilidad]
     SW[Service Worker] --> CACHE[Cache API: recursos estáticos]
     UI --> SW
+    UI --> DP[display-preferences.js]
+    DP --> LS
     FILE[Archivo JSON v3 elegido por usuario] <--> UI
 ```
 
 ## Responsabilidades
 
 - **Interfaz PWA:** portada, instalación, perfil, sesiones, historial y acceso a las rutinas.
+- **display-preferences.js:** única puerta para leer/escribir el modo visual del dispositivo; publica cambios para que cada vista sincronice su presentación y el control local de medios.
+- **display-mode.css:** tokens y superficies OLED compartidos; consume `data-power-mode` sin participar en el modelo de progreso.
 - **Rutinas canónicas:** HTML autónomo, contratos de progreso y medios locales.
 - **progress-store.js:** validación y persistencia del perfil, sesiones y snapshots locales; migraciones no destructivas.
 - **Service Worker:** preparar inventario estático, servirlo offline y activar versiones según ADR-017.
@@ -31,6 +35,7 @@ flowchart LR
 | Perfil, sesiones e historial | IndexedDB `entrenamiento-progress` v3 | Local al origen y perfil del navegador |
 | Fallback y snapshots | localStorage v3 y claves de rutina | Local; no se eliminan en instalación, actualización o rotación semanal |
 | Archivo de snapshots anteriores | `gymratik-legacy-progress-archive-v1` en localStorage | Local; agrega capturas previas al renovar la semana |
+| Preferencia de pantalla | `gymratik-display-mode-v1` en localStorage | Local al origen/navegador; fuera del perfil y respaldo de entrenamiento |
 | Exportación manual | Archivo JSON `gymratik-backup`, esquema 3 | Lo elige y guarda el usuario |
 
 ## Actualización y recuperación

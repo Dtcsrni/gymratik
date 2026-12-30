@@ -73,6 +73,105 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn("@media(prefers-reduced-motion:reduce)", records_css)
         self.assertIn("document.documentElement.dataset.pageHidden = String(document.hidden)", records_js)
 
+    def test_visual_refresh_has_shared_tokens_and_accessible_touch_controls(self):
+        self.assertIn("--accent:#78efd0;", self.html)
+        self.assertIn(".button { min-height:50px;", self.html)
+        self.assertIn(".profile-field input,.profile-field select { min-height:48px;", self.html)
+        self.assertIn(":where(a,button,input,select,textarea,summary,[tabindex]):focus-visible", self.html)
+        self.assertIn("@media (prefers-reduced-motion:reduce)", self.html)
+
+    def test_oled_palette_and_optional_lite_mode_are_separate_from_training_data(self):
+        styles = (ROOT / "display-mode.css").read_text(encoding="utf-8")
+        preferences = (ROOT / "display-preferences.js").read_text(encoding="utf-8")
+        progress_store = (ROOT / "progress-store.js").read_text(encoding="utf-8")
+        self.assertIn('<meta name="theme-color" content="#000000">', self.html)
+        self.assertIn('<script src="./display-preferences.js"></script>', self.html)
+        self.assertIn('<link rel="stylesheet" href="./display-mode.css">', self.html)
+        self.assertLess(self.html.index('<meta charset="utf-8">'), self.html.index('<meta name="theme-color" content="#000000">'))
+        self.assertLess(self.html.index('<meta name="theme-color" content="#000000">'), self.html.index('<script src="./display-preferences.js"></script>'))
+        self.assertLess(self.html.index('<script src="./display-preferences.js"></script>'), self.html.index('<style data-home-redesign="v2">'))
+        self.assertIn('id="displayModeLiteToggle" type="checkbox"', self.html)
+        self.assertNotIn('id="displayModeLiteToggle" type="checkbox" checked', self.html)
+        self.assertIn("--gk-oled-black: #000", styles)
+        self.assertIn('data-power-mode="lite"', styles)
+        self.assertIn("animation: none !important", styles)
+        self.assertIn("backdrop-filter: none !important", styles)
+        self.assertIn("const DEFAULT_MODE = 'full'", preferences)
+        self.assertIn("document.documentElement.dataset.powerMode !== 'lite'", self.html)
+        self.assertIn("gymratik:display-mode-change', syncCoverArtMotion", self.html)
+        self.assertIn("gymratik-display-mode-v1", preferences)
+        self.assertNotIn("gymratik-display-mode-v1", progress_store)
+        self.assertEqual(self.manifest["theme_color"], "#000000")
+        self.assertEqual(self.manifest["background_color"], "#000000")
+
+    def test_lite_toggle_updates_cover_art_and_mode_status(self):
+        motion_start = self.html.index("    const splashPoseArt = document.querySelector('#splashPoseArt');")
+        motion_end = self.html.index("    const updateState = document.querySelector('#updateState');", motion_start)
+        settings_start = self.html.index("    const displayModeToggle = document.querySelector('#displayModeLiteToggle');")
+        settings_end = self.html.index("    const pageTitle = document.querySelector('#pageTitle');", settings_start)
+        script = r"""
+const assert = require('node:assert/strict');
+const values = new Map([['gymratik-display-mode-v1', 'lite']]);
+const listeners = new Map();
+class MutationObserver { observe() {} }
+class Image {
+  constructor(src, motionSrc = '') { this.attributes = new Map([['src', src]]); this.dataset = { motionSrc }; }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+}
+const elements = new Map([
+  ['#splashPoseArt', new Image('/assets/cover-motion.gif', '/assets/cover-motion.gif')],
+  ['#updateNotice', { hidden: true, dataset: { detected: 'false' } }],
+  ['#updateNoticeArt', new Image('/assets/update-motion.gif', '/assets/update-motion.gif')],
+  ['#updateNoticeProgress', {}],
+  ['#manualUpdateButton', {}],
+  ['#displayModeLiteToggle', { checked: false, addEventListener(type, listener) { listeners.set(`toggle:${type}`, listener); } }],
+  ['#displayModeStatus', { textContent: '' }],
+]);
+global.MutationObserver = MutationObserver;
+global.CustomEvent = class CustomEvent { constructor(type, options = {}) { this.type = type; this.detail = options.detail; } };
+const root = { dataset: {}, classList: { contains: name => name === 'gymratik-loading' } };
+global.document = {
+  documentElement: root,
+  hidden: false,
+  visibilityState: 'visible',
+  querySelector(selector) { return elements.get(selector) ?? null; },
+  addEventListener(type, listener) { listeners.set(`document:${type}`, listener); },
+};
+global.window = {
+  localStorage: {
+    getItem(key) { return values.get(key) ?? null; },
+    setItem(key, value) { values.set(key, String(value)); },
+  },
+  matchMedia() { return { matches: false, addEventListener() {} }; },
+  addEventListener(type, listener) { listeners.set(type, [...(listeners.get(type) ?? []), listener]); },
+  dispatchEvent(event) { for (const listener of listeners.get(event.type) ?? []) listener(event); return true; },
+};
+require(__PREFERENCES_PATH__);
+new Function(__MOTION_BLOCK__)();
+new Function(__SETTINGS_BLOCK__)();
+const toggle = elements.get('#displayModeLiteToggle');
+const status = elements.get('#displayModeStatus');
+const cover = elements.get('#splashPoseArt');
+assert.equal(toggle.checked, true);
+assert.equal(status.textContent, 'Modo Lite activo en esta instalación.');
+assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster.webp');
+toggle.checked = false;
+listeners.get('toggle:change')();
+assert.equal(window.GymratikDisplayPreferences.getMode(), 'full');
+assert.equal(status.textContent, 'Modo completo activo; la paleta OLED oscura se aplica siempre.');
+assert.equal(cover.getAttribute('src'), '/assets/cover-motion.gif');
+toggle.checked = true;
+listeners.get('toggle:change')();
+assert.equal(window.GymratikDisplayPreferences.getMode(), 'lite');
+assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster.webp');
+"""
+        script = script.replace("__PREFERENCES_PATH__", json.dumps(str(ROOT / "display-preferences.js")))
+        script = script.replace("__MOTION_BLOCK__", json.dumps(self.html[motion_start:motion_end]))
+        script = script.replace("__SETTINGS_BLOCK__", json.dumps(self.html[settings_start:settings_end]))
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_muscle_volume_profiles_match_all_canonical_exercises_and_series(self):
         raw = re.search(r'<script type="application/json" id="routineMuscleProfileData">([\s\S]*?)</script>', self.html)
         self.assertIsNotNone(raw)
@@ -217,6 +316,11 @@ class HomepageContractTests(unittest.TestCase):
             with self.subTest(icon=icon["src"]):
                 self.assertIn(icon["src"], resources)
                 self.assertIn(icon["src"].removeprefix("./"), worker)
+
+    def test_pwa_precache_includes_shared_display_stylesheets(self):
+        resources = set(build_precache())
+        self.assertIn("./display-mode.css", resources)
+        self.assertIn("./routine-liquid-glass-v13.css", resources)
 
     def test_homepage_checks_for_service_worker_updates_on_open(self):
         self.assertIn("updateViaCache: 'none'", self.html)

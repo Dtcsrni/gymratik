@@ -11,6 +11,7 @@ Este modelo describe los datos que la PWA mantiene en el origen del navegador. N
 - **Serie:** ejercicio, repeticiones, carga opcional y unidad; solo una serie confirmada cuenta como completada.
 - **Snapshot operativo:** progreso temporal de una rutina para continuar la sesión y reflejar la semana local.
 - **Metadata:** versión de esquema y datos auxiliares necesarios para migrar o restaurar.
+- **Preferencia de pantalla:** valor técnico de presentación (`full` o `lite`) almacenado en `localStorage` bajo `gymratik-display-mode-v1`; no es dato del perfil ni de entrenamiento.
 
 Los nombres y la forma exacta de stores/índices se verifican en `progress-store.js`; este documento no reemplaza el contrato ejecutable.
 
@@ -18,6 +19,7 @@ Los nombres y la forma exacta de stores/índices se verifican en `progress-store
 
 - IndexedDB v3 es el almacén operativo preferido.
 - `localStorage` es compatibilidad/fallback limitado y no una base sincronizada.
+- `gymratik-display-mode-v1` es una preferencia de presentación separada: no se exporta/importa con `gymratik-backup` y no modifica IndexedDB, snapshots ni progreso.
 - Ubicación exacta: origen y perfil del navegador; base IndexedDB `entrenamiento-progress`, versión 3, stores `profiles`, `routineProgress`, `sessions`, `activity` y `meta`. El fallback usa `entrenamiento-progress-fallback-v3`; snapshots de rutina y archivo histórico usan claves `fitlovers-dayN-series-v1` y `gymratik-legacy-progress-archive-v1`.
 - Cache API guarda recursos estáticos; no contiene el historial como respaldo.
 - Exportar produce un JSON `gymratik-backup` esquema 3.

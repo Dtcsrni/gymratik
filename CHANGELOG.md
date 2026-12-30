@@ -4,11 +4,19 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-29
+
+### Added
+
+- Rediseño visual transversal de portada, perfil, rutinas e historial con paleta oscura OLED también en modo completo.
+- Ajuste opcional Lite, desactivado por defecto, que reduce efectos y medios animados decorativos sin detener temporizadores ni registro.
+- Auditoría de batería y plan de medición reproducible para Realme GT 6 y equipos Android similares.
+
 ## [0.13.0] - 2026-12-29
 
 ### Added
 
-- Al finalizar la activación de una actualización, la aplicación se recarga automáticamente y valida de nuevo el almacenamiento local.
+- Al finalizar la activación de una actualización, la aplicación se recarga automáticamente y vuelve a validar el almacenamiento local.
 
 ## [0.12.0] - 2026-12-29
 

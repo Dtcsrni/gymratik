@@ -1,0 +1,162 @@
+:root {
+  color-scheme: dark;
+  --gk-oled-black: #000;
+  --gk-oled-surface: #080d12;
+  --gk-oled-raised: #0d141a;
+  --gk-oled-line: rgba(178, 199, 210, .2);
+}
+
+html,
+body {
+  background: var(--gk-oled-black) !important;
+  color-scheme: dark;
+}
+
+body {
+  background-image: none !important;
+}
+
+:root :is(
+  .hero,
+  .page,
+  .milestone-hero,
+  .next-session-card,
+  .splash-card,
+  .update-notice,
+  .hero-motivation,
+  .profile-panel,
+  .records-panel,
+  .quick-stats,
+  .quick-stat,
+  .today-progress-card,
+  .progress-card,
+  .routine-progress-item,
+  .week-training-pill,
+  .routine-card,
+  .milestone-stat,
+  .milestone-card,
+  .card,
+  .coach,
+  .sessionDashboard,
+  .sessionGamification,
+  .floatingSessionSummary,
+  .summaryToggle,
+  .summaryExercise,
+  .warmupTracker,
+  .notePanel,
+  .footer,
+  .rule,
+  .prepCard,
+  .heroSummary,
+  .dashCard,
+  .profile-editor > summary,
+  .profile-extra > summary,
+  .profile-extra,
+  .history-item,
+  .routine-reminder,
+  .milestone-insight,
+  .review-details,
+  .review-item,
+  .exercise-item,
+  .routine-item,
+  .session-list details,
+  .metric,
+  .zone,
+  .unilateralBar,
+  .techStep,
+  .profile-field input,
+  .profile-field select,
+  .routine-days
+) {
+  border-color: var(--gk-oled-line) !important;
+  background-color: var(--gk-oled-surface) !important;
+  background-image: linear-gradient(145deg, var(--gk-oled-raised), var(--gk-oled-surface)) !important;
+}
+
+:root[data-power-mode="lite"] {
+  --gk-oled-surface: #05080b;
+  --gk-oled-raised: #090d11;
+}
+
+:root[data-power-mode="lite"] *,
+:root[data-power-mode="lite"] *::before,
+:root[data-power-mode="lite"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  will-change: auto !important;
+}
+
+:root[data-power-mode="lite"] body {
+  background-image: none !important;
+}
+
+:root[data-power-mode="lite"] :is(
+  .hero,
+  .page,
+  .milestone-hero,
+  .next-session-card,
+  .splash-card,
+  .update-notice,
+  .profile-panel,
+  .records-panel,
+  .quick-stats,
+  .quick-stat,
+  .today-progress-card,
+  .progress-card,
+  .routine-progress-item,
+  .week-training-pill,
+  .routine-card,
+  .milestone-stat,
+  .milestone-card,
+  .card,
+  .coach,
+  .sessionDashboard,
+  .sessionGamification,
+  .floatingSessionSummary,
+  .summaryToggle,
+  .summaryExercise,
+  .warmupTracker,
+  .notePanel,
+  .footer,
+  .rule,
+  .prepCard,
+  .heroSummary,
+  .dashCard,
+  .profile-editor > summary,
+  .profile-extra > summary,
+  .profile-extra,
+  .history-item,
+  .hero-motivation,
+  .routine-reminder,
+  .milestone-insight,
+  .review-details,
+  .review-item,
+  .exercise-item,
+  .routine-item,
+  .session-list details,
+  .metric,
+  .zone,
+  .unilateralBar,
+  .techStep,
+  .profile-field input,
+  .profile-field select,
+  .routine-days
+) {
+  background-color: #05080b !important;
+  background-image: none !important;
+}
+
+:root[data-power-mode="lite"] .hero-orbit,
+:root[data-power-mode="lite"] .hero-spark,
+:root[data-power-mode="lite"] .hero-scroll-cue,
+:root[data-power-mode="lite"] .hero-speech,
+:root[data-power-mode="lite"] .cardGlow,
+:root[data-power-mode="lite"] .hero::before,
+:root[data-power-mode="lite"] .hero::after,
+:root[data-power-mode="lite"] .week-training-pill-art-wrap::before {
+  display: none !important;
+}

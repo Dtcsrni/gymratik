@@ -25,6 +25,7 @@ from apply_hypertrophy_4day_contract import apply_interaction_redesign, cards_of
 import validate_repository  # noqa: E402
 from standardize_muscle_visuals import (  # noqa: E402
     close_unterminated_segmented_progress_style,
+    _ensure_routine_display_head,
     REST_COUNTDOWN_STYLE,
     standardize_offline_image_sources,
     standardize_series_entry_zone,
@@ -44,6 +45,29 @@ CANONICAL = ROOT / "data" / "rutinas_autocontenidas" / "canonicas"
 
 
 class CanonicalRoutineValidationTests(unittest.TestCase):
+    def test_display_preferences_follow_document_metadata_and_are_idempotent(self) -> None:
+        for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
+            with self.subTest(routine=path.name):
+                source = path.read_text(encoding="utf-8")
+                standardized = _ensure_routine_display_head(source)
+                self.assertEqual(_ensure_routine_display_head(standardized), standardized)
+                charset = standardized.index('<meta charset="utf-8"/>')
+                theme_color = standardized.index('<meta name="theme-color" content="#000000">')
+                preferences = standardized.index('<script src="../../../display-preferences.js"></script>')
+                title = standardized.index("<title>")
+                self.assertLess(charset, theme_color)
+                self.assertLess(theme_color, preferences)
+                self.assertLess(preferences, title)
+                self.assertNotIn("<head>\n\n", standardized)
+
+    def test_shared_visual_refresh_preserves_hold_feedback_and_touch_states(self) -> None:
+        stylesheet = (ROOT / "routine-liquid-glass-v13.css").read_text(encoding="utf-8")
+        self.assertIn("--liquid-teal:#78efd0;", stylesheet)
+        self.assertIn(".completeSetButton.is-holding{background-image:", stylesheet)
+        self.assertIn("background-size:var(--hold-progress,0%) 100%,100% 100%!important", stylesheet)
+        self.assertIn('.machinePendingToggle[aria-pressed="true"]', stylesheet)
+        self.assertIn("@media(prefers-reduced-motion:reduce)", stylesheet)
+
     def test_shared_session_contract_is_idempotent_for_all_canonical_days(self) -> None:
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             with self.subTest(routine=path.name):

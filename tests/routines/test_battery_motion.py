@@ -2,6 +2,8 @@
 
 import sys
 import re
+import json
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -10,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from repair_day1_canonical import apply_battery_motion, normalize_day1_gif_injector  # noqa: E402
+from pwa_battery import BATTERY_MOTION_SCRIPT  # noqa: E402
 from standardize_muscle_visuals import standardize_muscle_visuals  # noqa: E402
 
 
@@ -37,6 +40,8 @@ class BatteryAwareMotionTests(unittest.TestCase):
         self.assertIn("document.addEventListener('visibilitychange', syncAllMotion", once)
         self.assertIn("prefers-reduced-motion: reduce", once)
         self.assertIn("reducedMotion?.matches", once)
+        self.assertIn("root.dataset.powerMode === 'lite'", once)
+        self.assertIn("gymratik:display-mode-change", once)
         self.assertIn("reducedMotion?.addEventListener?.('change', syncAllMotion)", once)
         self.assertIn("new IntersectionObserver(", once)
         self.assertIn("setAttribute('data-motion-paused', String(!entry.isIntersecting))", once)
@@ -55,6 +60,61 @@ class BatteryAwareMotionTests(unittest.TestCase):
         self.assertIn("mediaMutationObserver.observe(document.documentElement", once)
         for selector in ("img.day3ExerciseGif", "img.day4ExerciseGif", ".day3ExerciseGif", ".day4ExerciseGif"):
             self.assertIn(selector, once)
+
+    def test_lite_pauses_visible_gif_and_full_mode_resumes_it(self) -> None:
+        script = r"""
+const assert = require('node:assert/strict');
+const listeners = new Map();
+class HTMLImageElement {}
+class MutationObserver { observe() {} }
+let observedFrames = 0;
+class IntersectionObserver {
+  constructor(callback) { this.callback = callback; }
+  observe(target) { observedFrames += 1; this.callback([{ target, isIntersecting: true }]); }
+}
+const poster = { getAttribute(name) { return name === 'src' ? '/poster.webp' : null; } };
+const image = new HTMLImageElement();
+image.dataset = {};
+image.attributes = new Map([['src', '/exercise.gif']]);
+image.getAttribute = name => image.attributes.get(name) ?? null;
+image.setAttribute = (name, value) => image.attributes.set(name, String(value));
+image.matches = () => true;
+image.closest = () => null;
+image.parentElement = { querySelector: () => poster };
+global.HTMLImageElement = HTMLImageElement;
+global.MutationObserver = MutationObserver;
+global.IntersectionObserver = IntersectionObserver;
+const root = { dataset: { powerMode: 'lite' }, classList: { toggle() {} } };
+global.document = {
+  documentElement: root,
+  hidden: false,
+  visibilityState: 'visible',
+  addEventListener(type, listener) { listeners.set(`document:${type}`, listener); },
+  querySelectorAll(selector) { return selector.startsWith('img.') ? [image] : []; },
+};
+global.window = {
+  IntersectionObserver,
+  matchMedia() { return { matches: false, addEventListener() {} }; },
+  addEventListener(type, listener) { listeners.set(type, listener); },
+};
+const body = __BATTERY_SCRIPT__
+  .replace(/^<script[^>]*>/, '')
+  .replace(/<\/script>\s*$/, '');
+new Function(body)();
+assert.equal(observedFrames, 1);
+assert.equal(image.getAttribute('src'), '/poster.webp');
+assert.equal(image.dataset.batteryPaused, 'true');
+root.dataset.powerMode = 'full';
+listeners.get('gymratik:display-mode-change')();
+assert.equal(image.getAttribute('src'), '/exercise.gif');
+assert.equal(image.dataset.batteryPaused, undefined);
+root.dataset.powerMode = 'lite';
+listeners.get('gymratik:display-mode-change')();
+assert.equal(image.getAttribute('src'), '/poster.webp');
+assert.equal(image.dataset.batteryPaused, 'true');
+""".replace("__BATTERY_SCRIPT__", json.dumps(BATTERY_MOTION_SCRIPT))
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_existing_battery_style_is_upgraded_to_pause_animated_container_itself(self) -> None:
         source = (
@@ -97,6 +157,12 @@ class BatteryAwareMotionTests(unittest.TestCase):
                 self.assertEqual(source.count("window.setInterval(refreshTimingDisplays, 1000)"), 1)
                 self.assertIn("document.addEventListener('click', () => window.setTimeout(syncTimingInterval, 0)", source)
                 self.assertIn("syncTimingInterval();", source)
+                self.assertIn('<script src="../../../display-preferences.js"></script>', source)
+                self.assertIn('<meta name="theme-color" content="#000000">', source)
+                display_stylesheet = '<link rel="stylesheet" href="../../../display-mode.css">'
+                self.assertEqual(source.count(display_stylesheet), 1)
+                self.assertGreater(source.rfind(display_stylesheet), source.rfind('</style>'))
+                self.assertLess(source.rfind(display_stylesheet), source.rfind('</body>'))
 
     def test_dynamic_exercise_gif_is_lazy_and_fallback_stays_ready(self) -> None:
         routines = [
@@ -134,6 +200,8 @@ class BatteryAwareMotionTests(unittest.TestCase):
         self.assertIn("mediaMutationObserver.observe(document.documentElement", rebuilt)
         self.assertIn("window.clearInterval(timingInterval)", rebuilt)
         self.assertIn("if (document.hidden || !hasActiveTimingWork())", rebuilt)
+        self.assertIn('<script src="../../../display-preferences.js"></script>', rebuilt)
+        self.assertIn('<link rel="stylesheet" href="../../../display-mode.css">', rebuilt)
 
     def test_approximation_marker_scan_is_cached_until_target_changes(self) -> None:
         path = ROOT / "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"
