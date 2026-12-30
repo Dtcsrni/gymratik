@@ -534,6 +534,9 @@ assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster
         self.assertIn('id="nextSessionReason"', self.html)
         self.assertIn('id="recommendationQuality"', self.html)
         self.assertIn('.recommendation-quality[data-quality="fallback"]', self.html)
+        self.assertIn('data-quality="loading">Revisando sesiones locales…', self.html)
+        self.assertIn("recommendationQuality.textContent = 'Instala Gymratik para analizar tus registros'", self.html)
+        self.assertIn("recommendationQuality.textContent = 'No se pudo leer tu historial local'", self.html)
         self.assertIn('class="recommendation-reason" role="status" aria-live="polite"', self.html)
         self.assertIn('Por qué recomendamos este día', self.html)
         self.assertLess(self.html.index('id="nextSessionCta"'), self.html.index('id="nextSessionReason"'))
@@ -773,8 +776,12 @@ const recommendation=recommendedRoutineForWeek([fullDay1,partialDay2],now);
 assert.strictEqual(recommendation.routine.routineId,'day3','after a full upper-body day and one partial lower-body set, the complete upper-body B session best covers the remaining plan deficits');
 assert.strictEqual(recommendation.dataQuality,'measured');
 assert.strictEqual(recommendation.recordedSets,24,'quality indicator reports only detailed, validated sets in the rolling window');
-assert.strictEqual(recommendedRoutineForWeek([{{...fullDay1,performance:undefined}}],now).dataQuality,'fallback');
-assert.strictEqual(recommendedRoutineForWeek([],now).dataQuality,'fallback');
+const incomplete=recommendedRoutineForWeek([{{...fullDay1,performance:undefined}}],now);
+assert.strictEqual(incomplete.dataQuality,'fallback');
+assert.strictEqual(incomplete.dataState,'legacy');
+const empty=recommendedRoutineForWeek([],now);
+assert.strictEqual(empty.dataQuality,'fallback');
+assert.strictEqual(empty.dataState,'empty');
 console.log(JSON.stringify({{measured:measured.volume,recommended:recommendation.routine.routineId}}));
 """
         result = subprocess.run(["node", "-e", script], cwd=ROOT, check=False, capture_output=True, text=True)
@@ -791,7 +798,9 @@ const assert=require('assert');
 const measured=recommendationQualityState({{dataQuality:'measured',recordedSets:23}});
 assert.strictEqual(measured.quality,'measured');
 assert.match(measured.label,/23 series detalladas · últimos 7 días/);
-assert.strictEqual(recommendationQualityState({{dataQuality:'fallback'}}).quality,'fallback');
+assert.deepStrictEqual(recommendationQualityState({{dataQuality:'fallback',dataState:'empty'}}),{{quality:'empty',label:'Sin series recientes para comparar'}});
+assert.deepStrictEqual(recommendationQualityState({{dataQuality:'fallback',dataState:'legacy'}}),{{quality:'legacy',label:'Sesiones recientes sin detalle por ejercicio'}});
+assert.strictEqual(recommendationQualityState({{dataQuality:'fallback',dataState:'incomplete'}}).label,'Datos por ejercicio incompletos');
 assert.strictEqual(recommendationQualityState({{planComplete:true}}).label,'Rotación completada');
 assert.strictEqual(recommendationQualityState({{dataQuality:'measured',recordedSets:23}},true).label,'Sesión activa · avance guardado');
 console.log(JSON.stringify({{ok:true}}));
@@ -994,8 +1003,8 @@ context.renderNextSession({ routines, todaySeries: 0 }, []);
 assert.strictEqual(context.nextSessionCta.textContent, 'Empezar Día 3');
 assert.strictEqual(context.pageTitle.textContent, 'Tu siguiente sesión es Día 3.');
 assert.match(context.nextSessionReason.textContent, /alterna el último entrenamiento registrado, Día 2 de tren inferior, con tren superior/);
-assert.strictEqual(context.recommendationQuality.dataset.quality, 'fallback');
-assert.strictEqual(context.recommendationQuality.textContent, 'Datos por ejercicio incompletos');
+assert.strictEqual(context.recommendationQuality.dataset.quality, 'legacy');
+assert.strictEqual(context.recommendationQuality.textContent, 'Sesiones recientes sin detalle por ejercicio');
 const thisMonday = new Date();
 thisMonday.setHours(0, 0, 0, 0);
 thisMonday.setDate(thisMonday.getDate() - ((thisMonday.getDay() + 6) % 7));
@@ -1237,7 +1246,11 @@ console.log(JSON.stringify({reloads,activationPending:values.get('gymratik-updat
 
     def test_profile_and_progress_reads_are_gated_by_installation(self):
         self.assertIn("if (!window.GymratikInstallGate?.isInstalled() || !window.TrainingProgressStore)", self.html.split("async function refreshProfile()", 1)[1])
-        self.assertIn("async function refreshProgress() {\n      if (!window.GymratikInstallGate?.isInstalled()) return;", self.html)
+        progress_refresh = self.html.split("async function refreshProgress()", 1)[1].split("function formatUpdateTimestamp", 1)[0]
+        self.assertIn("if (!window.GymratikInstallGate?.isInstalled()) {", progress_refresh)
+        self.assertIn("recommendationQuality.dataset.quality = 'unavailable'", progress_refresh)
+        self.assertIn("if (!window.TrainingProgressStore) {", progress_refresh)
+        self.assertLess(progress_refresh.index("if (!window.GymratikInstallGate?.isInstalled()) {"), progress_refresh.index("getDashboard()"))
 
     def test_day1_replaces_cross_day_duplicate_media_id(self):
         day1 = json.loads((ROOT / "data/rutinas_autocontenidas/evidencia/dia1_media_manifest.json").read_text(encoding="utf-8"))

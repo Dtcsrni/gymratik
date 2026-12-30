@@ -25,6 +25,7 @@ actual.
 | UX-008 | Consultar el historial materializaba todas las sesiones, actividad y snapshots archivados; restaurar una rutina también leía colecciones completas para recuperar un solo estado. El tiempo crecía con el volumen local, haciendo más lenta una navegación frecuente. | IndexedDB v5 añade una clave de orden para el historial, la consulta se detiene al llegar al límite y la restauración usa búsqueda por clave. En Edge de escritorio, con datos sintéticos, la mediana para 50 registros bajó de 474.0 ms a 3.15 ms (−99.34 %); el resultado es de rendimiento, no una medición de batería. |
 | UX-009 | Con una demora de 4 s en `display-mode.css`, la prueba local inicial observó FCP a 252 ms y un gradiente visible antes de aplicar la paleta OLED compartida. | Cada rutina inserta una regla crítica al final de `<head>` que fija negro y elimina imágenes de fondo. Un E2E con la hoja demorada confirma que FCP ocurre con `html` y `body` negros, antes de que la hoja termine; la hoja final conserva su prioridad de cascada. |
 | UX-010 | El recomendador ya distinguía volumen medido de fallback en `dataQuality`, pero la portada mostraba solo el motivo en prosa y no la calidad de la evidencia. | Un estado compacto junto al CTA muestra la cantidad de series detalladas de los últimos siete días o avisa cuando faltan datos por ejercicio; también distingue sesión activa y rotación completa. El estado incluye texto y color para no depender solo del color. |
+| UX-011 | El estado de fallback agrupaba la falta total de sesiones recientes con el historial sin detalles y los registros parciales; además, una pestaña no instalada podía quedarse con el estado de carga. | El recomendador separa «sin series recientes», «sesiones recientes sin detalle», «detalles incompletos» y «volumen medido». Al iniciar, la portada indica que está revisando las sesiones locales; si no está instalada, explica que debe instalarse para analizar registros, y ante una lectura fallida muestra un error local. Cada caso usa texto y color semántico. |
 
 ## Validación disponible
 
@@ -47,11 +48,13 @@ actual.
   retrasa `display-mode.css` para verificar una primera pintura negra en una
   rutina antes de completar la hoja compartida.
 - `tests.test_homepage` valida el estado del indicador de recomendación para
-  datos medidos, fallback, sesión activa y ciclo completo.
+  carga, ausencia de series recientes, historial sin detalle, datos medidos,
+  fallback parcial, sesión activa y ciclo completo. `scripts/e2e_ui_design_system.py`
+  comprueba también el estado de una pestaña no instalada en móvil.
 
 ## Pendientes con evidencia requerida
 
-- El manifiesto 0.20.0 incluye 223 URL y suma 49 262 056 bytes, bajo el
+- El manifiesto 0.21.0 incluye 223 URL y suma 49 265 278 bytes, bajo el
   presupuesto de 50 000 000. El manifiesto anterior
   0.17.0 incluía 223 URL y sumaba 49 249 937 bytes, bajo el
   presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en el

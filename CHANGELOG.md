@@ -4,6 +4,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-30
+
+### Added
+
+- La recomendación de portada diferencia la ausencia de series recientes,
+  sesiones sin detalle por ejercicio y datos parciales; durante la lectura local
+  muestra un estado de carga.
+
 ## [0.20.0] - 2026-12-30
 
 ### Added

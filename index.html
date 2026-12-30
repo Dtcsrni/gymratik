@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006402541","imageBytes":"000000042999717","totalBytes":"000000049402258"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006405763","imageBytes":"000000042999717","totalBytes":"000000049405480"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -66,7 +66,11 @@
     .recommendation-quality { display:inline-flex; align-items:center; justify-self:start; gap:6px; max-width:100%; padding:4px 8px; border:1px solid rgba(120,239,208,.3); border-radius:999px; color:var(--gk-color-accent); background:rgba(120,239,208,.08); font-size:.64rem; font-weight:850; line-height:1.25; overflow-wrap:anywhere; }
     .recommendation-quality::before { width:7px; height:7px; flex:0 0 7px; border-radius:50%; background:currentColor; content:""; }
     .recommendation-quality[data-quality="fallback"] { border-color:rgba(255,210,122,.36); color:var(--gk-color-warning); background:rgba(255,210,122,.08); }
+    .recommendation-quality[data-quality="empty"] { border-color:rgba(184,201,209,.28); color:var(--gk-color-muted); background:rgba(184,201,209,.06); }
+    .recommendation-quality[data-quality="legacy"] { border-color:rgba(255,210,122,.36); color:var(--gk-color-warning); background:rgba(255,210,122,.08); }
     .recommendation-quality[data-quality="active"] { border-color:rgba(139,222,255,.36); color:var(--gk-color-accent-secondary); background:rgba(139,222,255,.08); }
+    .recommendation-quality[data-quality="unavailable"] { border-color:rgba(139,222,255,.36); color:var(--gk-color-accent-secondary); background:rgba(139,222,255,.08); }
+    .recommendation-quality[data-quality="error"] { border-color:rgba(255,159,170,.36); color:var(--gk-color-danger); background:rgba(255,159,170,.08); }
     .next-session-reason { margin:0; color:#e0edf1; font-size:.78rem; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
     #profileEditor[open] #profileForm { animation:profileFormReveal .38s cubic-bezier(.2,.8,.2,1) both; }
     .button { display:inline-flex; align-items:center; justify-content:center; min-height:47px; padding:11px 17px; border:1px solid transparent; border-radius:13px; color:var(--gk-color-on-accent); background:var(--accent); box-shadow:0 10px 25px rgba(55,199,173,.16); cursor:pointer; font-weight:900; text-decoration:none; transition:transform .18s ease,background .18s ease,border-color .18s ease; }
@@ -536,7 +540,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.20.0, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.20.0">v0.20.0</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.21.0, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.21.0">v0.21.0</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -575,7 +579,7 @@
           <p class="hero-copy">Calienta, entrena con técnica y registra cada serie.</p>
           <p id="motivationMessage" class="hero-motivation" role="status" aria-live="polite">Cuida la técnica y registra cada serie: el progreso se construye paso a paso.</p>
           <div id="routineReminder" class="routine-reminder" role="status" hidden><span id="routineReminderText"></span><button id="dismissRoutineReminder" class="button secondary" type="button">Hoy no</button></div>
-          <div class="hero-actions"><div class="hero-primary-action"><a id="nextSessionCta" class="button" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html">Empezar Día 1</a><div class="recommendation-reason" role="status" aria-live="polite"><span class="recommendation-reason-label">Por qué recomendamos este día</span><span id="recommendationQuality" class="recommendation-quality" data-quality="fallback">Datos por ejercicio incompletos</span><p id="nextSessionReason" class="next-session-reason">Rutina base para iniciar la rotación semanal.</p></div></div><a class="button secondary" href="#routines">Ver plan completo</a><a class="button secondary" href="#profile">Mi perfil</a></div>
+          <div class="hero-actions"><div class="hero-primary-action"><a id="nextSessionCta" class="button" href="./data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html">Empezar Día 1</a><div class="recommendation-reason" role="status" aria-live="polite"><span class="recommendation-reason-label">Por qué recomendamos este día</span><span id="recommendationQuality" class="recommendation-quality" data-quality="loading">Revisando sesiones locales…</span><p id="nextSessionReason" class="next-session-reason">Rutina base para iniciar la rotación semanal.</p></div></div><a class="button secondary" href="#routines">Ver plan completo</a><a class="button secondary" href="#profile">Mi perfil</a></div>
           <p class="hero-trust"><span class="status-dot" aria-hidden="true"></span>Tu avance se guarda en este dispositivo.</p>
         </div>
         <aside class="next-session-card" data-routine-group="pull" aria-labelledby="nextSessionTitle">
@@ -1364,6 +1368,7 @@
             reason: `${fallbackReason} Faltan registros detallados por ejercicio para comparar el volumen muscular. Si hoy no te viene bien, también recomendamos descansar y retomarlo después.`,
             planComplete: false,
             dataQuality: 'fallback',
+            dataState: !latestLogged ? 'empty' : sevenDayVolume.recordedSets > 0 ? 'incomplete' : 'legacy',
             recordedSets: sevenDayVolume.recordedSets,
           };
         }
@@ -1399,6 +1404,8 @@
         const setsLabel = recordedSets === 1 ? 'serie detallada' : 'series detalladas';
         return { quality: 'measured', label: `${recordedSets} ${setsLabel} · últimos 7 días` };
       }
+      if (recommendation?.dataState === 'empty') return { quality: 'empty', label: 'Sin series recientes para comparar' };
+      if (recommendation?.dataState === 'legacy') return { quality: 'legacy', label: 'Sesiones recientes sin detalle por ejercicio' };
       return { quality: 'fallback', label: 'Datos por ejercicio incompletos' };
     }
 
@@ -1553,8 +1560,20 @@
     }
 
     async function refreshProgress() {
-      if (!window.GymratikInstallGate?.isInstalled()) return;
-      if (!window.TrainingProgressStore) return;
+      if (!window.GymratikInstallGate?.isInstalled()) {
+        if (recommendationQuality) {
+          recommendationQuality.dataset.quality = 'unavailable';
+          recommendationQuality.textContent = 'Instala Gymratik para analizar tus registros';
+        }
+        return;
+      }
+      if (!window.TrainingProgressStore) {
+        if (recommendationQuality) {
+          recommendationQuality.dataset.quality = 'unavailable';
+          recommendationQuality.textContent = 'Historial local no disponible';
+        }
+        return;
+      }
       const dashboard = await window.TrainingProgressStore.getDashboard();
       const history = await window.TrainingProgressStore.getHistory(100);
       recentSessions = history;
@@ -1755,6 +1774,10 @@
       splashDetail.textContent = 'Tus datos permanecen en este dispositivo. Puedes volver a intentarlo sin borrarlos.';
       splashRetry.hidden = false;
       localDataReady = false;
+      if (recommendationQuality) {
+        recommendationQuality.dataset.quality = 'error';
+        recommendationQuality.textContent = 'No se pudo leer tu historial local';
+      }
       progressNote.textContent = 'No se pudo leer el avance guardado.';
       console.error('Progress dashboard failed', error);
       return false;

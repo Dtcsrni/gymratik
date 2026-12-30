@@ -138,7 +138,7 @@ def main() -> int:
                     if route == "/":
                         page.set_viewport_size({"width": 320, "height": 568})
                         page.wait_for_function(
-                            "document.querySelector('#recommendationQuality')?.textContent.trim().length > 0"
+                            "(() => {const node=document.querySelector('#recommendationQuality');return Boolean(node && node.dataset.quality && node.dataset.quality !== 'loading')})()"
                         )
                         recommendation_quality = page.evaluate(
                             "() => {const node=document.querySelector('#recommendationQuality');"
@@ -147,8 +147,10 @@ def main() -> int:
                             "viewportWidth:innerWidth,color:getComputedStyle(node).color,"
                             "announced:Boolean(node.closest('[role=\"status\"][aria-live=\"polite\"]'))}}"
                         )
-                        if recommendation_quality["quality"] not in {"fallback", "measured", "active", "complete"}:
+                        if recommendation_quality["quality"] not in {"empty", "legacy", "fallback", "measured", "active", "complete", "unavailable", "error"}:
                             raise AssertionError(f"Calidad de recomendación inesperada: {recommendation_quality}")
+                        if recommendation_quality["quality"] == "unavailable" and recommendation_quality["label"] != "Instala Gymratik para analizar tus registros":
+                            raise AssertionError(f"La app no instalada no explica la disponibilidad de datos: {recommendation_quality}")
                         if not recommendation_quality["label"] or recommendation_quality["width"] <= 0:
                             raise AssertionError(f"El indicador de recomendación no es visible: {recommendation_quality}")
                         if recommendation_quality["right"] > recommendation_quality["viewportWidth"] + 1:
