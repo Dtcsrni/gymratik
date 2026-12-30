@@ -423,6 +423,63 @@ def verify_indexeddb_v5_upgrade(page, base_url: str) -> dict[str, object]:
     return {'seeded': seeded, 'upgrade': result, 'reload': restored}
 
 
+def verify_backup_import_abort_is_atomic(page, base_url: str) -> dict[str, object]:
+    """A native IndexedDB abort must leave the previously imported backup intact."""
+    page.route(
+        "**/__gymratik_idb_import_rollback_fixture__",
+        lambda route: route.fulfill(status=200, content_type="text/html", body="<!doctype html><title>Import rollback fixture</title>"),
+    )
+    page.goto(f"{base_url}/__gymratik_idb_import_rollback_fixture__", wait_until="domcontentloaded")
+    page.evaluate("() => { window.GymratikInstallGate = { isInstalled: () => true }; }")
+    page.add_script_tag(url=f"{base_url}/progress-store.js")
+    result = page.evaluate("""async () => {
+      const store = window.TrainingProgressStore;
+      const makeBackup = (displayName, sessionId, setKey) => ({
+        format: 'gymratik-backup', schemaVersion: 4,
+        profile: { schemaVersion: 3, displayName, birthDate: '', sex: 'unspecified', heightCm: 170, goal: 'hypertrophy', units: 'metric' },
+        data: {
+          progress: [{ routineId: 'day1', doneSeries: 1, totalSeries: 23, updatedAt: 100, snapshot: { [setKey]: true } }],
+          sessions: [{ sessionId, routineId: 'day1', label: displayName, startedAt: 100, endedAt: 200, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 23, updatedAt: 200, performance: [], warmupPerformance: [] }],
+          activity: [{ activityKey: `${sessionId}:activity`, routineId: 'day1', sessionId, dayKey: '2026-12-30', completedSeries: 1, updatedAt: 200 }],
+          archives: [],
+        },
+      });
+      await store.importData(makeBackup('Antes del fallo', 'rollback-preserved-session', 'e1s1'));
+      const originalPut = IDBObjectStore.prototype.put;
+      let injectedFailure = false;
+      IDBObjectStore.prototype.put = function(value, key) {
+        if (!injectedFailure && this.name === 'sessions') {
+          injectedFailure = true;
+          throw new Error('fallo inyectado durante el reemplazo');
+        }
+        return originalPut.call(this, value, key);
+      };
+      let rejection = '';
+      try {
+        await store.importData(makeBackup('Importación incompleta', 'rollback-rejected-session', 'e1s2'));
+      } catch (error) {
+        rejection = String(error?.message || error);
+      } finally {
+        IDBObjectStore.prototype.put = originalPut;
+      }
+      const [backup, history, dashboard] = await Promise.all([
+        store.exportData(), store.getHistory(10), store.getDashboard(),
+      ]);
+      return {
+        injectedFailure,
+        rejected: rejection === 'fallo inyectado durante el reemplazo',
+        profilePreserved: backup.profile.displayName === 'Antes del fallo',
+        progressPreserved: backup.data.progress[0]?.snapshot?.e1s1 === true && backup.data.progress[0]?.snapshot?.e1s2 !== true,
+        sessionPreserved: history.length === 1 && history[0].sessionId === 'rollback-preserved-session',
+        activityAndSummaryPreserved: dashboard.sessionsCompleted === 1 && dashboard.recordedSeries === 1,
+        rejectedSessionAbsent: !history.some(item => item.sessionId === 'rollback-rejected-session'),
+      };
+    }""")
+    if not all(result.values()):
+        raise AssertionError(f"La importación abortada alteró datos previos de IndexedDB: {result!r}")
+    return result
+
+
 def main() -> int:
     server = create_isolated_server()
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -446,9 +503,13 @@ def main() -> int:
                 page = context.new_page()
                 current_upgrade = verify_indexeddb_v5_upgrade(page, base_url)
                 context.close()
+                context = browser.new_context(service_workers="block")
+                page = context.new_page()
+                import_rollback = verify_backup_import_abort_is_atomic(page, base_url)
+                context.close()
             finally:
                 browser.close()
-        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV6': result, 'v5ToV6': current_upgrade}, ensure_ascii=False, indent=2))
+        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV6': result, 'v5ToV6': current_upgrade, 'importRollback': import_rollback}, ensure_ascii=False, indent=2))
         return 0
     finally:
         server.shutdown()

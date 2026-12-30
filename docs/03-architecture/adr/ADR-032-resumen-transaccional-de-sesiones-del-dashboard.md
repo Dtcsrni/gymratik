@@ -79,3 +79,10 @@ de detalle, 1 000 actividades y 100 archivos: la mediana de dashboard fue
 81.3 ms antes y 47.95 ms con v6, con agregados idénticos. `getHistory(50)` fue
 4.6 ms y 4.9 ms respectivamente. El tamaño de fixture y las limitaciones están
 registrados en `docs/05-quality/evidence/dashboard-summary-benchmark-2026-12-30.md`.
+
+La ejecución actual de `scripts/e2e_progress_store_browser.py` pasó los upgrades
+v1/v2/v4/v5→v6 y recarga. También abortó una importación reemplazante después de
+encolar operaciones de escritura en IndexedDB nativa; perfil, progreso, sesión,
+actividad y agregado previos permanecieron intactos, y la sesión nueva no quedó
+persistida. Esta prueba valida rollback de importación en Edge de escritorio;
+no sustituye restauración en PWA instalada ni prueba física.
