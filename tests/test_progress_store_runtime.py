@@ -12,6 +12,7 @@ FAKE_INDEXEDDB = r"""
 function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
   const stores = new Map();
   let version = initialVersion;
+  let failNextTransaction = false;
   function makeStore(name, keyPath) {
     const records = new Map();
     const indexes = new Set();
@@ -62,12 +63,23 @@ function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
     deleteObjectStore(name) { stores.delete(name); },
     transaction(names) {
       const tx = { objectStore(name) { if (!stores.has(name)) throw new Error(`missing ${name}`); return stores.get(name); }, abort() { tx.error = new Error('aborted'); tx.onabort?.(); } };
-      setTimeout(() => tx.oncomplete?.(), 10);
+      const shouldFail = failNextTransaction;
+      failNextTransaction = false;
+      setTimeout(() => {
+        if (shouldFail) {
+          tx.error = new Error('simulated transaction failure');
+          tx.onerror?.();
+          tx.onabort?.();
+          return;
+        }
+        tx.oncomplete?.();
+      }, 10);
       return tx;
     }, close() {}
   };
   return {
     _stores: stores,
+    failNextTransaction() { failNextTransaction = true; },
     open(_name, requestedVersion) {
       const request = { result: db, error: null };
       setTimeout(() => {
@@ -730,7 +742,7 @@ window.TrainingProgressStore.importData(payload).then(() => { throw new Error('S
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
-    def test_existing_indexeddb_v1_or_v2_upgrade_migrates_local_routine_state_without_data_loss(self):
+    def test_existing_indexeddb_v1_v2_or_v3_upgrade_preserves_existing_data_and_legacy_state(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const source = fs.readFileSync(process.argv[1], 'utf8');
@@ -760,7 +772,24 @@ async function verify(oldVersion) {
   assert.deepStrictEqual([...window.indexedDB._stores.keys()].sort(), ['activity', 'meta', 'oldProfile', 'oldProgress', 'profiles', 'routineArchive', 'routineProgress', 'sessions']);
   assert.strictEqual(events.some(event => event.name === 'training-database-upgraded' && event.detail.previousVersion === oldVersion && event.detail.preservedExistingStores === true), true);
 }
-(async () => { await verify(1); await verify(2); console.log(JSON.stringify({ ok: true })); })().catch(error => { console.error(error); process.exit(1); });
+async function verifyExistingV3Data() {
+  const indexedDB = createFakeIndexedDB(3, ['routineProgress', 'sessions', 'activity', 'profiles', 'meta', 'oldCustom']);
+  const now = Date.now();
+  indexedDB._stores.get('routineProgress').records.set('day2', { routineId: 'day2', profileId: 'default', updatedAt: now, capturedAt: now, snapshot: { e2s1: true } });
+  indexedDB._stores.get('sessions').records.set('v3-session', { sessionId: 'v3-session', routineId: 'day2', profileId: 'default', status: 'completed', startedAt: now - 60000, endedAt: now - 30000, updatedAt: now - 30000 });
+  indexedDB._stores.get('oldCustom').records.set('preserved-record', { key: 'preserved-record', value: 'keep' });
+  const window = { GymratikInstallGate: { isInstalled() { return true; } },
+    CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+    dispatchEvent() {}, indexedDB,
+    localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} } };
+  vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+  const backup = await window.TrainingProgressStore.exportData();
+  assert.strictEqual(backup.data.progress.find(record => record.routineId === 'day2')?.snapshot?.e2s1, true, 'v3 routine progress must remain readable after upgrade');
+  assert.strictEqual(backup.data.sessions.some(session => session.sessionId === 'v3-session'), true, 'v3 history must remain readable after upgrade');
+  assert.strictEqual(indexedDB._stores.get('oldCustom').records.get('preserved-record')?.value, 'keep', 'unknown stores and their rows must remain intact');
+  assert.strictEqual(indexedDB._stores.has('routineArchive'), true, 'upgrade creates the v4 archive store');
+}
+(async () => { await verify(1); await verify(2); await verifyExistingV3Data(); console.log(JSON.stringify({ ok: true })); })().catch(error => { console.error(error); process.exit(1); });
 """
         result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -791,6 +820,67 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
         result = run_node(
             ["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True
         )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
+    def test_failed_write_transaction_is_retryable_without_unhandled_rejection(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const storage = new Map();
+const indexedDB = createFakeIndexedDB();
+const window = { GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {}, indexedDB,
+  localStorage: { getItem(key) { return storage.get(key) ?? null; }, setItem(key, value) { storage.set(key, String(value)); }, removeItem(key) { storage.delete(key); } } };
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  const unhandled = [];
+  const onUnhandled = error => unhandled.push(String(error?.message || error));
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    indexedDB.failNextTransaction();
+    await assert.rejects(window.TrainingProgressStore.capture({ routineId: 'day1', state: { e1s1: true, __timing: { sessionStartedAt: Date.now(), warmup: { phase: 'done' } } } }), /simulated transaction failure/);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.deepStrictEqual(unhandled, [], 'a rejected write must not leave an unhandled promise in the write queue');
+    const retried = await window.TrainingProgressStore.capture({ routineId: 'day1', state: { e1s1: true, e1s2: true, __timing: { sessionStartedAt: Date.now(), warmup: { phase: 'done' } } } });
+    assert.strictEqual(retried.source, 'indexeddb');
+    assert.strictEqual((await window.TrainingProgressStore.getRoutineState('day1')).e1s2, true, 'a later write must persist after a failed transaction');
+    console.log(JSON.stringify({ ok: true }));
+  } finally {
+    process.removeListener('unhandledRejection', onUnhandled);
+  }
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
+    def test_failed_legacy_migration_keeps_source_until_a_later_commit(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const legacyKey = 'fitlovers-day1-series-v1';
+const storage = new Map([[legacyKey, JSON.stringify({ e1s1: true, __timing: { sessionStartedAt: Date.now(), sessionEndedAt: 0, warmup: { phase: 'done' } } })]]);
+const indexedDB = createFakeIndexedDB();
+const window = { GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {}, indexedDB,
+  localStorage: { getItem(key) { return storage.get(key) ?? null; }, setItem(key, value) { storage.set(key, String(value)); }, removeItem(key) { storage.delete(key); } } };
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  indexedDB.failNextTransaction();
+  await assert.rejects(window.TrainingProgressStore.getDashboard(), /simulated transaction failure/);
+  assert.strictEqual(storage.has(legacyKey), true, 'a failed destination transaction must leave its legacy source intact');
+  await window.TrainingProgressStore.getDashboard();
+  assert.strictEqual(storage.has(legacyKey), false, 'a successful retry may remove the migrated source');
+  assert.strictEqual((await window.TrainingProgressStore.getRoutineState('day1')).e1s1, true);
+  const backup = await window.TrainingProgressStore.exportData();
+  assert.strictEqual(backup.data.progress.filter(item => item.routineId === 'day1').length, 1, 'retrying migration must not duplicate progress');
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 

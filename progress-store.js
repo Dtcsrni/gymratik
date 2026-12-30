@@ -234,10 +234,12 @@
   function enqueueWrite(routineId, operation) {
     const previous = writeQueues.get(routineId) || Promise.resolve();
     const next = previous.catch(() => {}).then(operation);
-    writeQueues.set(routineId, next.finally(() => {
-      if (writeQueues.get(routineId) === next) writeQueues.delete(routineId);
-    }));
-    return next;
+    let queued;
+    queued = next.finally(() => {
+      if (writeQueues.get(routineId) === queued) writeQueues.delete(routineId);
+    });
+    writeQueues.set(routineId, queued);
+    return queued;
   }
 
   function stateMetrics(state, routine) {

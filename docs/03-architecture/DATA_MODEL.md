@@ -20,7 +20,7 @@ Los nombres y la forma exacta de stores/índices se verifican en `progress-store
 - IndexedDB v4 es el almacén operativo para perfil, avance, sesiones, actividad y archivo.
 - `localStorage` no es un fallback operativo: aporta datos legacy solo durante una migración transaccional y conserva cada clave hasta confirmar el commit de IndexedDB.
 - `gymratik-display-mode-v1` es una preferencia de presentación separada: no se exporta/importa con `gymratik-backup` y no modifica IndexedDB, snapshots ni progreso.
-- Ubicación exacta: origen y perfil del navegador; base IndexedDB `entrenamiento-progress`, versión 4, stores `profiles`, `routineProgress`, `sessions`, `activity` y `meta`. La migración reconoce fallback `entrenamiento-progress-fallback-v3`, snapshots `fitlovers-dayN-series-v1` y archivo histórico `gymratik-legacy-progress-archive-v1`; las claves legibles solo se retiran tras confirmar la transacción que guarda sus datos en IndexedDB.
+- Ubicación exacta: origen y perfil del navegador; base IndexedDB `entrenamiento-progress`, versión 4, stores `profiles`, `routineProgress`, `sessions`, `activity`, `routineArchive` y `meta`. La migración reconoce fallback `entrenamiento-progress-fallback-v3`, snapshots `fitlovers-dayN-series-v1` y archivo histórico `gymratik-legacy-progress-archive-v1`; no son almacenes activos y cada clave legible solo se retira tras confirmar la transacción que guarda sus datos en IndexedDB.
 - Cache API guarda recursos estáticos; no contiene el historial como respaldo.
 - Exportar produce un JSON `gymratik-backup` esquema 4.
 - Importar valida esquema 4 o esquema 3 compatible y contenido, y pide confirmación antes de reemplazar registros.

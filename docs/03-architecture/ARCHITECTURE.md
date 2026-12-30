@@ -32,9 +32,8 @@ flowchart LR
 | Dato | Ubicación | Ciclo de vida |
 |---|---|---|
 | Portada, rutinas, iconos y medios offline | Cache API | Gestionado por la versión de la PWA |
-| Perfil, sesiones e historial | IndexedDB `entrenamiento-progress` v4 | Fuente operativa local al origen y perfil del navegador |
-| Datos legacy | claves antiguas en localStorage | Solo se leen durante migración; se retiran después del commit en IndexedDB |
-| Archivo de snapshots anteriores | `gymratik-legacy-progress-archive-v1` en localStorage | Local; agrega capturas previas al renovar la semana |
+| Perfil, progreso, sesiones, actividad y archivo | IndexedDB `entrenamiento-progress` v4 (`profiles`, `routineProgress`, `sessions`, `activity`, `routineArchive`, `meta`) | Fuente operativa local al origen y perfil del navegador |
+| Datos legacy | claves antiguas en `localStorage` | Solo se leen durante migración; cada clave se retira después del commit en IndexedDB |
 | Preferencia de pantalla | `gymratik-display-mode-v1` en localStorage | Local al origen/navegador; fuera del perfil y respaldo de entrenamiento |
 | Exportación manual | Archivo JSON `gymratik-backup`, esquema 4 (importa v3 compatible) | Lo elige y guarda el usuario |
 
@@ -52,5 +51,6 @@ No existe sincronización automática. El archivo exportado es una representaci�
 - [ADR-015](adr/ADR-015-base-local-v3-exclusiva.md): almacén IndexedDB y respaldo local.
 - [ADR-017](adr/ADR-017-politica-de-actualizacion-y-cache-pwa.md): actualización de recursos y caché acotada.
 - [ADR-018](adr/ADR-018-retencion-manual-de-datos-pwa.md): retención manual y archivo de avances semanales.
+- [ADR-028](adr/ADR-028-indexeddb-v4-session-persistence.md): persistencia de sesión diaria y migración a IndexedDB v4.
 
 Las arquitecturas Android, IA, nube e integraciones descritas en documentos antiguos están diferidas; no aplican a esta vista activa.

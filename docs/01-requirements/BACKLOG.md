@@ -5,7 +5,7 @@ Solo las tareas de esta lista pertenecen al backlog activo. Un estado pendiente 
 ## P0 — Continuidad y datos locales
 
 - [ ] Cerrar pruebas de progreso semanal: nuevo lunes, zona horaria local, snapshot sin fecha y sesión iniciada hoy con cero series.
-- [ ] Verificar migración y restauración IndexedDB con fixtures sintéticos v1/v2/v3 sin borrar stores desconocidos.
+- [ ] Verificar migración y restauración desde IndexedDB real v1/v2/v3 en navegador; la suite sintética ya cubre datos y stores desconocidos.
 - [ ] Probar exportar/importar JSON v3; archivo inválido no debe mutar datos.
 - [ ] Verificar que interfaz y mensajes expliquen que el respaldo es manual y local.
 
