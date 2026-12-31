@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.16] - 2026-12-31
+
+### Fixed
+
+- El encabezado de hitos reduce su tamaño en pantallas estrechas para no quedar recortado dentro de la tarjeta.
+
 ## [0.30.15] - 2026-12-31
 
 ### Fixed

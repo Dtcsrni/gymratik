@@ -3896,6 +3896,8 @@ def validate_first_run_home(browser) -> dict:
         "location.hash === '#profile' && Math.abs(document.querySelector('#profile').getBoundingClientRect().top - 20) < 2",
         timeout=5_000,
     )
+    page.locator('#networkPreference').evaluate("element => element.scrollIntoView({block:'center', behavior:'instant'})")
+    page.wait_for_function("Math.abs(document.querySelector('#networkPreference').getBoundingClientRect().top - innerHeight / 2) < 80", timeout=2_000)
     settings = page.evaluate(
         """() => ({
           profileOpen: document.querySelector('#profileEditor').open,
