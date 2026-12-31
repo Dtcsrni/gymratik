@@ -120,6 +120,13 @@ actual.
   Es Chromium Linux con fixtures sintéticos; no cubre una PWA instalada ni el
   teléfono físico. La medición de batería y la verificación física del GT 6
   siguen pendientes.
+- Los dos escenarios de gesto sostenido con reloj real validan el controlador
+  compartido una vez por corrida; las acciones, series y persistencia siguen
+  cubiertas en cada día. `python scripts/e2e_routine_activity_check.py
+  --functional-only --day 1` pasó después del ajuste (`E2E_ROUTINES_OK`, 7
+  ejercicios y 23 series); el gate completo del candidato actualizado aún está
+  pendiente. La optimización evita repetir esos dos escenarios de pared real en
+  tres rutinas adicionales, sin retirar la cobertura funcional por día.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el

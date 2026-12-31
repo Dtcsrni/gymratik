@@ -1,7 +1,8 @@
 """Contracts for the mandatory stable-candidate UX/UI release gate."""
 
-import unittest
+import ast
 import tempfile
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -40,6 +41,28 @@ class UxUiReleaseSuiteContractTests(unittest.TestCase):
         self.assertTrue(all(module.expected_marker for module in browser_modules))
         self.assertEqual(DEFAULT_BUDGET_SECONDS, 1800)
         self.assertEqual(EXPECTED_PLAYWRIGHT_VERSION, "1.61.0")
+
+    def test_shared_real_time_hold_checks_run_once_outside_the_per_day_loop(self):
+        source_path = Path(__file__).resolve().parents[1] / "scripts" / "e2e_routine_activity_check.py"
+        tree = ast.parse(source_path.read_text(encoding="utf-8"))
+        main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+        parents = {}
+        for parent in ast.walk(main):
+            for child in ast.iter_child_nodes(parent):
+                parents[child] = parent
+
+        for validator in ("validate_real_skip_hold_animation", "validate_real_rest_hold_animation"):
+            calls = [
+                node for node in ast.walk(main)
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == validator
+            ]
+            self.assertEqual(len(calls), 1, f"{validator} should run once per functional E2E invocation")
+            ancestor = parents[calls[0]]
+            while ancestor is not main:
+                self.assertNotIsInstance(ancestor, (ast.For, ast.AsyncFor, ast.While))
+                ancestor = parents[ancestor]
 
     def test_failure_context_screenshot_is_created_for_the_affected_route(self):
         with tempfile.TemporaryDirectory() as temporary:

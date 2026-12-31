@@ -4580,6 +4580,7 @@ def main() -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     results = []
+    shared_real_time_hold_checks = None
     try:
         with sync_playwright() as playwright:
             browser = launch_browser(playwright)
@@ -4689,18 +4690,23 @@ def main() -> None:
                 if args.day is None or args.day == 1:
                     print("Sintético: omisión de cardio por teclado y cancelación temprana", flush=True)
                     cardio_skip_keyboard = validate_cardio_skip_keyboard(browser, routines[0][0])
+                if routines:
+                    # The hold controller and selectors are shared by all canonical
+                    # pages; validate real wall-clock fill once, while each day's
+                    # functional flow still verifies its actions with the test clock.
+                    hold_browser = launch_browser(playwright)
+                    try:
+                        shared_real_time_hold_checks = {
+                            "routine": routines[0][0],
+                            "skip": validate_real_skip_hold_animation(hold_browser, routines[0][0]),
+                            "rest": validate_real_rest_hold_animation(hold_browser, routines[0][0]),
+                        }
+                    finally:
+                        hold_browser.close()
                 for name, sex, variant in routines:
                     print(f"Sintético: E2E funcional {name}", flush=True)
                     day_result = validate_day(browser, name, sex, variant)
                     print(f"Sintético: inventario, recursos, calentamiento, series y persistencia validados para {name}", flush=True)
-                    hold_browser = launch_browser(playwright)
-                    try:
-                        day_result["realSkipHoldFillChecks"] = validate_real_skip_hold_animation(hold_browser, name)
-                        print(f"Sintético: omisión con relleno real validada para {name}", flush=True)
-                        day_result["realRestHoldFillCheck"] = validate_real_rest_hold_animation(hold_browser, name)
-                        print(f"Sintético: descanso con relleno real validado para {name}", flush=True)
-                    finally:
-                        hold_browser.close()
                     day_result.update(validate_primary_set_buttons(browser, name, sex))
                     print(f"Sintético: botones de serie y cambios de ejercicio validados para {name}", flush=True)
                     day_result.update(validate_every_effective_series(browser, name, sex))
@@ -4718,7 +4724,7 @@ def main() -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=3)
-    print(json.dumps({"status": "E2E_ROUTINES_OK", "days": len(results), "results": results, "liteMediaRequests": lite_media if args.resources_only else None, "cardioSkipKeyboard": cardio_skip_keyboard, "suspiciousLoad": suspicious_load, "platePicker": plate_picker if args.resources_only else None, "coverAnimation": cover_animation, "quoteCard": quote_card, "responsive": responsive, "offlinePackage": offline}, ensure_ascii=False, indent=2))
+    print(json.dumps({"status": "E2E_ROUTINES_OK", "days": len(results), "results": results, "sharedRealTimeHoldChecks": shared_real_time_hold_checks, "liteMediaRequests": lite_media if args.resources_only else None, "cardioSkipKeyboard": cardio_skip_keyboard, "suspiciousLoad": suspicious_load, "platePicker": plate_picker if args.resources_only else None, "coverAnimation": cover_animation, "quoteCard": quote_card, "responsive": responsive, "offlinePackage": offline}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
