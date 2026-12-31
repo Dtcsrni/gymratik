@@ -197,3 +197,10 @@ actual.
   sesión y la suite volvió a validar las seis vistas, zoom, cuatro rutinas,
   IndexedDB y offline. Ver [evidencia detallada](evidence/ux-ui-release-0.30.22-2026-12-31.md).
   CI de este commit y verificación física siguen pendientes.
+
+- El candidato 0.30.24, SHA `98a5161be96908ed6af9cef4485716a0e74bd2c9`, pasó
+  localmente 13/13 módulos UX/UI en 1 296.59 s con Chromium 149.0.7827.55 y
+  Playwright 1.61.0 fijado. La suite cubrió seis vistas y zoom bloqueado,
+  responsividad, Lite, rutinas, persistencia, importación/rollback y offline.
+  Ver [evidencia detallada](evidence/ux-ui-release-0.30.24-2026-12-31.md).
+  La instalación en dispositivo y la medición física de batería siguen pendientes.
