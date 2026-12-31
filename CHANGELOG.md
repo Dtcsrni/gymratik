@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.18] - 2026-12-31
+
+### Fixed
+
+- El título de hitos queda limitado al ancho útil de la tarjeta en pantallas de 320 px, incluso cuando cambia la métrica de fuente del navegador.
+
 ## [0.30.17] - 2026-12-31
 
 ### Fixed

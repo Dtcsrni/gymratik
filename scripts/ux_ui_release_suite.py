@@ -222,7 +222,9 @@ def run_suite(output_dir: Path, budget_seconds: int) -> dict[str, object]:
     report_path = output_dir / "report.json"
     report["report"] = str(report_path.relative_to(ROOT)) if report_path.is_relative_to(ROOT) else str(report_path)
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    # Keep the console report portable to legacy Windows code pages. The file
+    # above remains UTF-8 with readable Spanish; JSON escapes only console output.
+    print(json.dumps(report, ensure_ascii=True, indent=2))
     return report
 
 
