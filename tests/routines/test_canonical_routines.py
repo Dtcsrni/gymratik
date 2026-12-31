@@ -1767,15 +1767,16 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         bank_path = ROOT / "data" / "rutinas_autocontenidas" / "frases_fitness" / "fitness_quotes.json"
         compact = compact_payload()
         self.assertEqual(compact["count"], len(BODYBUILDER_QUOTES))
-        self.assertEqual(compact["count"], 65)
-        self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), 8)
+        self.assertEqual(compact["count"], 76)
+        self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), 10)
         self.assertEqual(len({quote["quoteOriginal"] for quote in compact["quotes"]}), compact["count"])
         self.assertTrue(all(len(quote["quoteEs"]) <= 220 for quote in compact["quotes"]))
         self.assertNotIn("Jerry Ferrara", {quote["author"] for quote in compact["quotes"]})
         bodybuilders = [quote for quote in compact["quotes"] if quote["quoteType"] == "bodybuilder"]
         self.assertEqual({quote["author"] for quote in bodybuilders}, {quote["author"] for quote in BODYBUILDER_QUOTES})
         self.assertEqual(len(bodybuilders), len(BODYBUILDER_QUOTES))
-        self.assertEqual(len({quote["author"] for quote in bodybuilders}), 8)
+        self.assertEqual(len({quote["author"] for quote in bodybuilders}), 10)
+        self.assertTrue({"Mike Mentzer", "Reg Park"}.issubset({quote["author"] for quote in bodybuilders}))
         self.assertNotIn("Gymratik", {quote["author"] for quote in bodybuilders})
         self.assertNotIn("https://www.schwarzenegger.com/fitness/post/got-resistance", {quote["sourceUrl"] for quote in bodybuilders})
         self.assertTrue(all(quote["quoteType"] == "bodybuilder" for quote in bodybuilders))
@@ -1798,8 +1799,10 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         self.assertTrue(all(quote["quoteType"] == "bodybuilder" for quote in bodybuilders))
         self.assertTrue(any(quote["author"] == "Arnold Schwarzenegger" and quote["photoCredit"].endswith("CC BY 4.0") for quote in bodybuilders))
         self.assertTrue(any(quote["author"] == "Kai Greene" and quote["photoCredit"].startswith("Photo by: www.localfitness.com.au") for quote in bodybuilders))
+        self.assertTrue(any(quote["author"] == "Mike Mentzer" and quote["photoCredit"] == "Qalamarchuk · CC0 1.0" for quote in bodybuilders))
+        self.assertTrue(any(quote["author"] == "Reg Park" and quote["photoCredit"] == "Crazybrain89 · CC BY-SA 4.0" for quote in bodybuilders))
         self.assertIn("window.fitnessQuotesData = ", runtime)
-        self.assertLess(runtime_js.stat().st_size, 40_000)
+        self.assertLess(runtime_js.stat().st_size, 42_000)
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             source = path.read_text(encoding="utf-8")
             with self.subTest(path=path.name):

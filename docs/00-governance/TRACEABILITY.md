@@ -82,7 +82,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-005 | RISK-004 | ADR-030 | TST-PWA-041 | Verificado en cuatro rutinas a 390×844; destino de calentamiento y movimiento reducido comprobados |
 | NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042, TST-UX-002 | Zoom bloqueado en contrato estático y en E2E de seis vistas; el control positivo de pellizco funciona; validación física pendiente |
 | NFR-USA-007 | RISK-004, RISK-011 | SDD-004 | TST-PWA-043 | Disclosure accesible describe criterios, fallback y límites del algoritmo de cargas; E2E Chromium aprobado; evaluación con usuario pendiente |
-| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | 0.31.1 pasó 13/13 localmente en 1 276.57 s; cubre seis vistas, zoom, responsividad, cuatro rutinas, IndexedDB, Lite y offline. El gate remoto 0.31.0 #25 pasó; 0.31.1 espera publicación de esta candidata. GT 6 físico pendiente. Ver [evidencia](../05-quality/evidence/ux-ui-release-0.31.1-2026-12-31.md) |
+| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | 0.31.1 pasó 13/13 localmente en 1 276.57 s; cubre seis vistas, zoom, responsividad, cuatro rutinas, IndexedDB, Lite y offline. 0.32.0 amplía catálogo a 76 citas y 10 autores; E2E de frases verificado, gate integral nuevo pendiente. GT 6 físico pendiente. Ver [evidencia de citas](../05-quality/evidence/bodybuilder-quotes-0.32.0-2026-12-31.md) y [gate anterior](../05-quality/evidence/ux-ui-release-0.31.1-2026-12-31.md) |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |

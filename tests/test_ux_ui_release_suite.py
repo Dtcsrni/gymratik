@@ -46,6 +46,27 @@ class UxUiReleaseSuiteContractTests(unittest.TestCase):
         self.assertEqual(DEFAULT_BUDGET_SECONDS, 1800)
         self.assertEqual(EXPECTED_PLAYWRIGHT_VERSION, "1.61.0")
 
+    def test_lite_media_release_module_runs_plate_picker_mobile_validation(self):
+        module = next(module for module in MODULES if module.name == "lite-media-resources")
+        self.assertIn("--resources-only", module.command)
+        source_path = Path(__file__).resolve().parents[1] / "scripts" / "e2e_routine_activity_check.py"
+        tree = ast.parse(source_path.read_text(encoding="utf-8"))
+        main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+        branches = [
+            node for node in ast.walk(main)
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.Attribute)
+            and node.test.attr == "resources_only"
+            and isinstance(node.test.value, ast.Name)
+            and node.test.value.id == "args"
+        ]
+        self.assertEqual(len(branches), 1)
+        called_names = {
+            node.func.id for statement in branches[0].body for node in ast.walk(statement)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        }
+        self.assertIn("validate_plate_picker_layout", called_names)
+
     def test_shared_real_time_hold_checks_run_once_outside_the_per_day_loop(self):
         source_path = Path(__file__).resolve().parents[1] / "scripts" / "e2e_routine_activity_check.py"
         tree = ast.parse(source_path.read_text(encoding="utf-8"))

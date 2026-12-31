@@ -18,10 +18,15 @@
 | Navegación móvil y orientación horizontal | OK | 2.79 s |
 | Responsividad de rutinas | OK | 100.48 s |
 | Teclado, foco, tacto y movimiento | OK | 6.93 s |
-| Lite y recursos | OK | 78.51 s |
+| Lite, medios y selector de discos | OK | 78.51 s |
 | Funcionalidad de los cuatro días | OK | 1,033.39 s |
 | IndexedDB: upgrade, importación y rollback | OK | 3.47 s |
 | Offline y rutas profundas | OK | 18.48 s |
 
 La comprobación confirma los contratos de navegador automatizado de esta
 candidata. No instala la PWA en un Realme GT 6 físico ni mide consumo de batería.
+
+Además, `python scripts/e2e_routine_activity_check.py --plate-picker-only`
+emitió `E2E_PLATE_PICKER_OK` en ocho contextos (320×568 y 412×915 para cada
+rutina). Confirmó objetivos táctiles de 48 px, scroll interno del catálogo,
+cierre por Escape/botón y una suma mixta `45.41 kg` aplicada como `100.12 lb`.

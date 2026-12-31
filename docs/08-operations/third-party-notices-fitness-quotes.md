@@ -1,6 +1,6 @@
 # Atribuciones de frases y retratos
 
-El catálogo runtime contiene 65 citas breves de ocho culturistas. No incluye
+El catálogo runtime contiene 76 citas breves de diez culturistas. No incluye
 frases originales de Gymratik. `quoteOriginal` conserva el extracto de la
 fuente; `quoteEs` es su traducción al español. Cada cita muestra autor,
 contexto y enlace a su publicación, y usa un retrato local con crédito y fuente
@@ -14,6 +14,8 @@ de licencia. La rotación evita repetir inmediatamente la cita anterior.
 - Phil Heath — [Phil Heath on Proper Technique and Back Training](https://www.muscleandfitness.com/flexonline/training/phil-heath-proper-technique-and-back-training/); [Training Tips from Mr. Olympia Phil Heath](https://www.muscleandfitness.com/workouts/workout-tips/training-tips-2011-mr-olympia-phil-heath/).
 - Kai Greene — [Kai Greene on Training Abs and Finding Motivation](https://www.muscleandfitness.com/flexonline/training/kai-greene-training-abs-and-finding-motivation/); [Training Day: Kai Greene](https://www.muscleandfitness.com/flexonline/training/training-day-kai-greene/); [Bi’s Like Kai’s](https://www.muscleandfitness.com/flexonline/training/bis-kais/); [Legendary Backs: Kai Greene](https://www.muscleandfitness.com/flexonline/training/legendary-backs-kai-greene/); [Kai Greene’s Instagram Workout Videos](https://www.muscleandfitness.com/flexonline/training/kai-greenes-instagram-workout-videos/); [Kai Greene Trains Legs](https://www.muscleandfitness.com/flexonline/training/kai-greene-trains-legs/); [Kai Greene Training Biceps and Triceps](https://www.muscleandfitness.com/flexonline/training/kai-greene-training-biceps-and-triceps/).
 - Jay Cutler — [The Evolution of Jay Cutler’s Training](https://www.muscleandfitness.com/flexonline/training/evolution-jay-cutlers-training/); [Retro Athlete: Jay Cutler](https://www.muscleandfitness.com/flexonline/training/retro-athlete-jay-cutler/); [Cutler’s Calves](https://www.muscleandfitness.com/flexonline/training/cutlers-calves/); [9 Champion Bodybuilders Share Their Favorite Exercises](https://www.muscleandfitness.com/workouts/workout-routines/9-champion-bodybuilders-share-their-favorite-exercises/).
+- Mike Mentzer — [A Day with Mike Mentzer](https://mikementzer.org/a-day-with-mike-mentzer/); [As the Body Changes, Training Requirements Change](https://mikementzer.org/as-the-body-changes-training-requirements-change-sticking-points-are-not-inevitable/).
+- Reg Park — [A Hercules for Our Time](https://www.regpark.net/reg-park-a-hercules-for-our-time/); [The Reg Park Way to Serious Size and Strength](https://archive.t-nation.com/training/the-reg-park-way-to-serious-size-and-strength/).
 
 ## Retratos locales
 
@@ -30,6 +32,8 @@ personas fotografiadas, de sus marcas ni de los titulares de derechos.
 | `phil-heath-2015.jpg` | Vectornekki · CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Philheath_(cropped).jpg) |
 | `kai-greene-2009.jpg` | LocalFitness Pty Ltd · CC BY-SA 3.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kai_Greene_IFBB_2009_Australia_3.jpg) |
 | `jay-cutler-usmc-2014.jpg` | Cpl. Kate Seiler / U.S. Marine Corps · dominio público de EE. UU. | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Jay_Cutler_Aug_2014.JPG) |
+| `mike-mentzer.jpg` | Qalamarchuk · CC0 1.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mike_Mentzer.jpg) |
+| `reg-park-oasis.webp` | Crazybrain89 · CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Reg_Park_Oasis.webp) |
 
 Para Kai Greene, la atribución mostrada bajo la imagen conserva el texto
 requerido para uso sin conexión: «Photo by: www.localfitness.com.au». El resto

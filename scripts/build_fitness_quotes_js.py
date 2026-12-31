@@ -246,6 +246,19 @@ BODYBUILDER_QUOTES += (
     {"quoteOriginal": "Focus on the thing you're trying to hit.", "quoteEs": "Concéntrate en aquello que quieres trabajar.", "author": "Kai Greene", "authorContext": "Conexión mente-músculo · traducción al español", "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/legendary-backs-kai-greene/"},
     {"quoteOriginal": "They respond better to a slightly higher rep range.", "quoteEs": "Responden mejor a un rango de repeticiones un poco más alto.", "author": "Jay Cutler", "authorContext": "Rango de repeticiones · traducción al español", "sourceUrl": "https://www.muscleandfitness.com/workouts/workout-routines/9-champion-bodybuilders-share-their-favorite-exercises/"},
 )
+BODYBUILDER_QUOTES += (
+    {"quoteOriginal": "Growth never precedes recovery.", "quoteEs": "El crecimiento nunca precede a la recuperación.", "author": "Mike Mentzer", "authorContext": "Recuperación y crecimiento · traducción al español", "sourceUrl": "https://mikementzer.org/a-day-with-mike-mentzer/"},
+    {"quoteOriginal": "You can train either hard or long.", "quoteEs": "Puedes entrenar con intensidad o durante mucho tiempo.", "author": "Mike Mentzer", "authorContext": "Intensidad y duración · traducción al español", "sourceUrl": "https://mikementzer.org/a-day-with-mike-mentzer/"},
+    {"quoteOriginal": "The harder you train, the faster you grow.", "quoteEs": "Cuanto más intenso entrenas, más rápido creces.", "author": "Mike Mentzer", "authorContext": "Esfuerzo y adaptación · traducción al español", "sourceUrl": "https://mikementzer.org/a-day-with-mike-mentzer/"},
+    {"quoteOriginal": "As the body changes, training requirements change.", "quoteEs": "Cuando el cuerpo cambia, también cambian las necesidades de entrenamiento.", "author": "Mike Mentzer", "authorContext": "Adaptación de la planificación · traducción al español", "sourceUrl": "https://mikementzer.org/as-the-body-changes-training-requirements-change-sticking-points-are-not-inevitable/"},
+    {"quoteOriginal": "Sticking points are not inevitable.", "quoteEs": "Los estancamientos no son inevitables.", "author": "Mike Mentzer", "authorContext": "Progreso y ajustes · traducción al español", "sourceUrl": "https://mikementzer.org/as-the-body-changes-training-requirements-change-sticking-points-are-not-inevitable/"},
+    {"quoteOriginal": "The stresses will continue to increase.", "quoteEs": "Las exigencias seguirán aumentando.", "author": "Mike Mentzer", "authorContext": "Carga y recuperación · traducción al español", "sourceUrl": "https://mikementzer.org/as-the-body-changes-training-requirements-change-sticking-points-are-not-inevitable/"},
+    {"quoteOriginal": "An extra day or two of rest.", "quoteEs": "Un día o dos adicionales de descanso.", "author": "Mike Mentzer", "authorContext": "Descanso entre sesiones · traducción al español", "sourceUrl": "https://mikementzer.org/as-the-body-changes-training-requirements-change-sticking-points-are-not-inevitable/"},
+    {"quoteOriginal": "Enjoy your training, enjoy your life.", "quoteEs": "Disfruta tu entrenamiento y disfruta tu vida.", "author": "Reg Park", "authorContext": "Entrenamiento y bienestar · traducción al español", "sourceUrl": "https://www.regpark.net/reg-park-a-hercules-for-our-time/"},
+    {"quoteOriginal": "I would aim to be number one.", "quoteEs": "Mi objetivo sería llegar al primer lugar.", "author": "Reg Park", "authorContext": "Ambición y objetivos · traducción al español", "sourceUrl": "https://www.regpark.net/reg-park-a-hercules-for-our-time/"},
+    {"quoteOriginal": "How you’ll function at seventy-five.", "quoteEs": "Cómo te sentirás y funcionarás a los setenta y cinco.", "author": "Reg Park", "authorContext": "Salud a largo plazo · traducción al español", "sourceUrl": "https://www.regpark.net/reg-park-a-hercules-for-our-time/"},
+    {"quoteOriginal": "Training is like life; you get your ups and downs.", "quoteEs": "Entrenar se parece a la vida: hay altibajos.", "author": "Reg Park", "authorContext": "Constancia ante los altibajos · traducción al español", "sourceUrl": "https://archive.t-nation.com/training/the-reg-park-way-to-serious-size-and-strength/"},
+)
 BODYBUILDER_PORTRAITS = {
     "Arnold Schwarzenegger": (
         "retratos/arnold-schwarzenegger-eu-2026.jpg",
@@ -286,6 +299,16 @@ BODYBUILDER_PORTRAITS = {
         "retratos/jay-cutler-usmc-2014.jpg",
         "https://commons.wikimedia.org/wiki/File:Jay_Cutler_Aug_2014.JPG",
         "Cpl. Kate Seiler / U.S. Marine Corps · dominio público de EE. UU.",
+    ),
+    "Mike Mentzer": (
+        "retratos/mike-mentzer.jpg",
+        "https://commons.wikimedia.org/wiki/File:Mike_Mentzer.jpg",
+        "Qalamarchuk · CC0 1.0",
+    ),
+    "Reg Park": (
+        "retratos/reg-park-oasis.webp",
+        "https://commons.wikimedia.org/wiki/File:Reg_Park_Oasis.webp",
+        "Crazybrain89 · CC BY-SA 4.0",
     ),
 }
 

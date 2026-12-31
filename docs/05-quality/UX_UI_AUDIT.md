@@ -110,6 +110,11 @@ actual.
 
 ## Pendientes con evidencia requerida
 
+- El catálogo 0.32.0 suma once citas verificadas de Mike Mentzer y Reg Park,
+  con sus retratos locales acreditados. La E2E de citas valida todas las
+  entradas y comprueba 304 renderizados de retratos en 320, 360, 412 y 530 px.
+  El gate integral de release 0.32.0 y la prueba física GT 6 siguen pendientes.
+
 - El candidato 0.31.0, SHA `a08230058940040e49cd718fcc255e879e54533a`, pasó
   localmente los 13 módulos obligatorios en 1 277.41 s con Chromium
   149.0.7827.55 y Playwright 1.61.0. Incluye 65 citas con retratos, fotos de
