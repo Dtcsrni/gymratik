@@ -88,6 +88,12 @@ actual.
   foco visible con el HUD plegado, bloqueo de controles, restauración de sus
   estados y orden de teclado al liberar; además comprueba nueve estados del HUD
   y que Full usa una pasada ≤650 ms mientras Lite/movimiento reducido la apagan.
+- `scripts/ux_ui_release_suite.py` agrupa contratos y E2E UX/UI obligatorios con
+  Playwright/Chromium fijados; `.github/workflows/ux-ui-release-gate.yml` lo
+  configura como check bloqueante en PR y `main`. Incluye módulos por superficie,
+  presupuesto de 30 minutos, reporte de versión/SHA/navegador/duración/log y
+  capturas diagnósticas si falla un módulo. La suite completa aún debe aprobarse
+  en el checkout candidato exacto.
 
 ## Pendientes con evidencia requerida
 
@@ -105,12 +111,12 @@ actual.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium móvil sintético validó la versión 0.30.9 con
-  `python scripts/e2e_routine_activity_check.py --offline-only`: las cuatro
-  rutinas y rutas profundas estuvieron disponibles desde el precache sin
-  solicitudes requeridas fallidas. El recorrido funcional de cuatro días,
-  28 ejercicios y 90 series se ejecutó previamente en 0.26.6; aún no se
-  repitió tras 0.30.9. No se conectó un Realme GT 6 ni se midió energía física.
+- El recorrido `--functional-only` se volvió a ejecutar en 0.30.15 y pasó
+  `E2E_ROUTINES_OK`: cuatro días, 28 ejercicios y 90 series efectivas. La
+  evidencia está en
+  [`e2e-routines-0.30.15-2026-12-31.md`](evidence/e2e-routines-0.30.15-2026-12-31.md).
+  Es Chromium local con fixtures efímeros; no cubre el paquete offline ni la
+  PWA instalada. La verificación física y el consumo del GT 6 siguen pendientes.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el

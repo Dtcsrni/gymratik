@@ -82,6 +82,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-005 | RISK-004 | ADR-030 | TST-PWA-041 | Verificado en cuatro rutinas a 390×844; destino de calentamiento y movimiento reducido comprobados |
 | NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042 | Zoom nativo permitido por metadatos y generador; gesto físico pendiente |
 | NFR-USA-007 | RISK-004, RISK-011 | SDD-004 | TST-PWA-043 | Disclosure accesible describe criterios, fallback y límites del algoritmo de cargas; E2E Chromium aprobado; evaluación con usuario pendiente |
+| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | Gate bloqueante definido; suite local completa/CI aún pendiente de ejecución en el candidato exacto |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |

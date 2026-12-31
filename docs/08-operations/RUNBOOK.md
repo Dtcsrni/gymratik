@@ -6,6 +6,7 @@
 2. Regenerar `sw.js` con `python scripts/build_pwa_service_worker.py` si cambia un recurso precargado.
 3. Ejecutar `python scripts/validate_repository.py` y las pruebas aplicables al cambio.
 4. Revisar el diff y confirmar que el inventario generado corresponde a los recursos actuales.
+5. Antes de integrar o publicar una candidata estable, instalar las dependencias de `requirements-dev.txt` y Chromium emparejado con Playwright (`python -m playwright install chromium`); ejecutar `python scripts/ux_ui_release_suite.py --budget-seconds 1800`. Deben aprobar todos los módulos; el reporte, logs y capturas diagnósticas quedan en `tmp/ux-ui-release-suite/`.
 
 ## Uso sin conexión
 

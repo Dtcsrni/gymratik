@@ -1,0 +1,40 @@
+name: ux-ui-release-gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ux-ui-stable-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install pinned development and UX/UI test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Install the Chromium revision paired with pinned Playwright
+        run: python -m playwright install --with-deps chromium
+      - name: Test UX/UI release suite contract
+        run: python -m unittest tests.test_ux_ui_release_suite -v
+      - name: Run mandatory stable-candidate UX/UI suite
+        run: python scripts/ux_ui_release_suite.py --budget-seconds 1800 --output-dir ux-ui-release-results
+      - name: Upload UX/UI report, module logs, and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ux-ui-release-report-${{ github.sha }}
+          path: ux-ui-release-results/
+          if-no-files-found: warn
+          retention-days: 14

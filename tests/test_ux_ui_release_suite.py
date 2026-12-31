@@ -1,0 +1,88 @@
+"""Contracts for the mandatory stable-candidate UX/UI release gate."""
+
+import unittest
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts.ux_ui_release_suite import (
+    DEFAULT_BUDGET_SECONDS,
+    EXPECTED_PLAYWRIGHT_VERSION,
+    MODULES,
+    Module,
+    capture_failure_context,
+    run_suite,
+)
+
+
+class UxUiReleaseSuiteContractTests(unittest.TestCase):
+    def test_gate_covers_every_critical_surface_and_never_has_optional_modules(self):
+        names = {module.name for module in MODULES}
+        self.assertEqual(len(names), len(MODULES), "module names must be unique")
+        self.assertEqual(names, {
+            "contracts-home-history-contrast-zoom",
+            "six-view-design-system",
+            "history-states-actions-keyboard-touch",
+            "first-run-profile-dialogs",
+            "profile-settings-persistence",
+            "mobile-navigation-landscape",
+            "routine-responsive-layout",
+            "keyboard-focus-touch-motion",
+            "lite-media-resources",
+            "routine-functional-all-days",
+            "offline-package-and-deep-routes",
+        })
+        self.assertTrue(all(module.command for module in MODULES))
+
+    def test_browser_modules_require_success_markers_and_runtime_budget_is_bounded(self):
+        browser_modules = [module for module in MODULES if any("scripts/e2e_" in part for part in module.command)]
+        self.assertGreaterEqual(len(browser_modules), 9)
+        self.assertTrue(all(module.expected_marker for module in browser_modules))
+        self.assertEqual(DEFAULT_BUDGET_SECONDS, 1800)
+        self.assertEqual(EXPECTED_PLAYWRIGHT_VERSION, "1.61.0")
+
+    def test_failure_context_screenshot_is_created_for_the_affected_route(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary)
+            captured = capture_failure_context(Module("history", ("-m", "unittest"), screenshot_route="/records.html"), destination)
+            self.assertIsNotNone(captured)
+            self.assertTrue((destination / "history-failure-context.png").is_file())
+
+    def test_budget_exhaustion_fails_closed_and_marks_required_module_not_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with patch("scripts.ux_ui_release_suite.MODULES", (Module("required", ("-c", "pass")),)), patch(
+                "scripts.ux_ui_release_suite.candidate_state",
+                return_value={
+                    "trackedWorkingTreeClean": True,
+                    "suiteInputsTracked": True,
+                    "missingSuiteInputs": [],
+                    "manifestResourcesTracked": True,
+                    "missingManifestResources": [],
+                    "isCommittedCandidate": True,
+                },
+            ):
+                report = run_suite(Path(temporary), 0)
+            self.assertEqual(report["status"], "UX_UI_RELEASE_SUITE_FAILED")
+            self.assertEqual(report["passedModules"], 0)
+            self.assertEqual(report["modules"][0]["status"], "not-run-budget-exhausted")
+
+    def test_dirty_candidate_does_not_run_or_report_green(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with patch("scripts.ux_ui_release_suite.MODULES", (Module("required", ("-c", "raise SystemExit(0)")),)), patch(
+                "scripts.ux_ui_release_suite.candidate_state",
+                return_value={
+                    "trackedWorkingTreeClean": False,
+                    "suiteInputsTracked": True,
+                    "missingSuiteInputs": [],
+                    "manifestResourcesTracked": True,
+                    "missingManifestResources": [],
+                    "isCommittedCandidate": False,
+                },
+            ):
+                report = run_suite(Path(temporary), 1800)
+            self.assertEqual(report["status"], "UX_UI_RELEASE_SUITE_FAILED")
+            self.assertEqual(report["modules"][0]["status"], "not-run-candidate-not-committed")
+
+
+if __name__ == "__main__":
+    unittest.main()

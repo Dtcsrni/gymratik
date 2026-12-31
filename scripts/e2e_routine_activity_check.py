@@ -48,6 +48,15 @@ RESPONSIVE_VIEWPORTS = (
 )
 
 
+def launch_browser(playwright):
+    browser_engine = os.environ.get("GYMRATIK_E2E_BROWSER", "msedge")
+    if browser_engine == "chromium":
+        return playwright.chromium.launch(headless=True)
+    if browser_engine == "msedge":
+        return playwright.chromium.launch(channel="msedge", headless=True)
+    raise SystemExit(f"GYMRATIK_E2E_BROWSER no admitido: {browser_engine}")
+
+
 def service_worker_cache_name(source: str) -> str:
     """Return the exact cache identifier declared by the generated worker."""
     match = re.search(r"^const CACHE_NAME = '([^']+)';$", source, flags=re.MULTILINE)
@@ -4571,7 +4580,7 @@ def main() -> None:
     results = []
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(channel="msedge", headless=True)
+            browser = launch_browser(playwright)
             if args.repetition_layout_only:
                 result = validate_repetition_selector_stability(browser)
                 browser.close()
@@ -4682,7 +4691,7 @@ def main() -> None:
                     print(f"Sintético: E2E funcional {name}", flush=True)
                     day_result = validate_day(browser, name, sex, variant)
                     print(f"Sintético: inventario, recursos, calentamiento, series y persistencia validados para {name}", flush=True)
-                    hold_browser = playwright.chromium.launch(channel="msedge", headless=True)
+                    hold_browser = launch_browser(playwright)
                     try:
                         day_result["realSkipHoldFillChecks"] = validate_real_skip_hold_animation(hold_browser, name)
                         print(f"Sintético: omisión con relleno real validada para {name}", flush=True)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import os
 import threading
 import time
 import unittest
@@ -92,7 +93,11 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
         thread.start()
         try:
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(channel="msedge", headless=True)
+                browser = (
+                    playwright.chromium.launch(headless=True)
+                    if os.environ.get("GYMRATIK_E2E_BROWSER") == "chromium"
+                    else playwright.chromium.launch(channel="msedge", headless=True)
+                )
                 try:
                     context = browser.new_context(viewport={"width": 1280, "height": 1000})
                     context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
