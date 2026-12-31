@@ -181,6 +181,8 @@ actual.
 
 | UX-027 | El historial convertía cualquier estado distinto de `completed` en «En curso», ocultando si una sesión había sido abandonada, editada o expirada. | Portada e historial ahora traducen `active`, `completed`, `abandoned`, `edited`, `expired` y `completionKind=partial` a rótulos separados. `tests.test_records_e2e` importa fixtures de los seis estados y comprueba sus etiquetas renderizadas; el contrato de portada protege «Expirada». |
 
+| UX-028 | El conteo del podio y su texto decían «hasta 50 sesiones», aunque el análisis usa todas las sesiones consultadas en seis meses más hasta 50 recientes y la lista visible sí queda limitada a 50. | El indicador visual y el estado accesible ahora muestran el número analizado; el encabezado del listado mantiene el límite separado. `tests.test_records_e2e` verifica con 65 sesiones que el análisis comunica 65 y la lista general renderiza 50. |
+
 - El candidato 0.30.22, SHA `569afdb9e7c447d05b2ec0823ad3556a7375d74f`, pasó
   localmente 13/13 módulos UX/UI en 1 314.25 s con Chromium 149.0.7827.55 y
   Playwright 1.61.0 fijado. El E2E del historial verificó los seis estados de

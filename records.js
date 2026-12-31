@@ -182,7 +182,8 @@
     const highest = validExercises[0];
     $('#heroLoad').textContent = highest ? formatLoad(highest.best.kg, units) : '—';
     $('#heroLoadContext').textContent = highest ? `${highest.name} · ${dateLabel(highest.best.date)}` : 'Aún no hay cargas verificables.';
-    milestoneStatus.textContent = `Validación orientativa sobre ${sessions.length} sesiones disponibles (hasta 50). Los datos originales no se modifican.`;
+    milestoneStatus.textContent = `Validación orientativa sobre ${sessions.length} sesiones consultadas. Los datos originales no se modifican.`;
+    $('#milestoneSessionCount').textContent = `${sessions.length} sesiones analizadas`;
     $('#milestoneExercises').textContent = String(validExercises.length);
     $('#milestonePrs').textContent = String(personalRecords);
     $('#milestoneCorrections').textContent = String(review.length);

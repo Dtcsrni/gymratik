@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.23] - 2026-12-31
+
+### Fixed
+
+- El conteo del análisis de hitos coincide con las sesiones consultadas; el límite de 50 se comunica solo para la lista general.
+
 ## [0.30.22] - 2026-12-31
 
 ### Fixed

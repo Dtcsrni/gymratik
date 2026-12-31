@@ -33,7 +33,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-PRO-012 | RISK-004, RISK-014 | ADR-014, ADR-028 | TST-PRO-012, TST-PRO-025 | Partial |
 | FUN-PRO-013 | RISK-004 | ADR-014 | TST-PRO-013 | Partial |
 | FUN-PRO-014 | RISK-004 | ADR-013 | TST-PRO-014 | Partial |
-| FUN-PRO-015 | RISK-004 | SDD-004 | TST-PRO-015 | Partial |
+| FUN-PRO-015 | RISK-004 | SDD-004 | TST-PRO-015 | Ventana analítica de 65 frente a lista de 50 y rótulo dinámico verificados por E2E local; publicación física pendiente |
 | FUN-PRO-016 | RISK-004, RISK-014 | SDD-004, ADR-015, ADR-028 | TST-PRO-016, TST-PRO-025 | Partial |
 | FUN-PRO-017 | RISK-014 | SDD-004, ADR-013, ADR-028 | TST-PRO-017 | Partial |
 | FUN-PRO-018 | RISK-014 | ADR-018, ADR-028 | TST-PRO-018, TST-PRO-025 | Partial |

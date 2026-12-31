@@ -76,6 +76,26 @@ def milestone_fixture() -> dict:
             record["endedAt"] = None
         return record
 
+    sessions = [
+        session("fixture-1", 20, 20, extra=[{
+            "exerciseId": "row", "exerciseName": "Remo horizontal en máquina", "setKey": "e1s2",
+            "setNumber": 2, "reps": 10, "load": 2, "loadUnit": "kg", "loadKg": 2,
+        }]),
+        session("fixture-2", 15, 22.5, reps=7),
+        session("fixture-3", 10, 80),
+        session("fixture-4", 5, 20),
+        session("fixture-5", 1, 12.5, reps=10),
+        status_session("active", "active", "active"),
+        status_session("partial", "completed", "partial"),
+        status_session("abandoned", "abandoned", "complete"),
+        status_session("edited", "edited", "complete"),
+        status_session("expired", "expired", "expired"),
+    ]
+    for index in range(55):
+        row = session(f"window-only-{index + 1:02d}", 21, 0)
+        row.update({"completedSeries": 0, "performance": []})
+        sessions.append(row)
+
     return {
         "format": "gymratik-backup",
         "schemaVersion": 3,
@@ -84,21 +104,7 @@ def milestone_fixture() -> dict:
         "data": {
             "progress": [],
             "activity": [],
-            "sessions": [
-                session("fixture-1", 20, 20, extra=[{
-                    "exerciseId": "row", "exerciseName": "Remo horizontal en máquina", "setKey": "e1s2",
-                    "setNumber": 2, "reps": 10, "load": 2, "loadUnit": "kg", "loadKg": 2,
-                }]),
-                session("fixture-2", 15, 22.5, reps=7),
-                session("fixture-3", 10, 80),
-                session("fixture-4", 5, 20),
-                session("fixture-5", 1, 12.5, reps=10),
-                status_session("active", "active", "active"),
-                status_session("partial", "completed", "partial"),
-                status_session("abandoned", "abandoned", "complete"),
-                status_session("edited", "edited", "complete"),
-                status_session("expired", "expired", "expired"),
-            ],
+            "sessions": sessions,
         },
     }
 
@@ -131,6 +137,8 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
                     self.assertEqual(page.locator("#milestoneExercises").inner_text(), "1")
                     self.assertEqual(page.locator("#milestonePrs").inner_text(), "1")
                     self.assertEqual(page.locator("#milestoneCorrections").inner_text(), "3")
+                    self.assertIn("65 sesiones consultadas", page.locator("#milestoneStatus").inner_text())
+                    self.assertEqual(page.locator("#milestoneSessionCount").inner_text(), "65 sesiones analizadas")
                     validation_method = page.locator("#loadValidationMethod")
                     self.assertFalse(validation_method.evaluate("element => element.open"))
                     validation_summary = page.locator("#loadValidationMethod > summary")
@@ -178,10 +186,11 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
                     self.assertEqual(page.locator("#statSessions").inner_text(), "2")
                     page.locator("#periodFilter").select_option("all")
                     self.assertEqual(page.locator("#statSessions").inner_text(), "5")
-                    self.assertIn("10 sesiones más recientes (límite 50)", page.locator("#dataStatus").inner_text())
+                    self.assertEqual(page.locator("#historyCount").inner_text(), "50")
+                    self.assertIn("50 sesiones más recientes (límite 50)", page.locator("#dataStatus").inner_text())
                     self.assertIn("gráficas completas de los últimos 6 meses", page.locator("#dataStatus").inner_text())
                     stored = page.evaluate("window.TrainingProgressStore.exportData()")
-                    self.assertEqual(len(stored["data"]["sessions"]), 10)
+                    self.assertEqual(len(stored["data"]["sessions"]), 65)
                     raw_loads = [record["load"] for session in stored["data"]["sessions"] for record in session["performance"]]
                     self.assertIn(80, raw_loads)
                     self.assertIn(2, raw_loads)

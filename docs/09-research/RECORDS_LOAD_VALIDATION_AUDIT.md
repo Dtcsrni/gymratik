@@ -7,8 +7,9 @@ clínica ni una medición de capacidad física.
 
 ## Flujo verificado
 
-1. Lee hasta 50 sesiones locales y considera sesiones con al menos una serie
-   completada, fecha disponible y carga seleccionada válida en kg o lb.
+1. Recibe el lote analítico de seis meses más las hasta 50 sesiones recientes,
+   deduplicado por `sessionId`; considera registros de sesiones con al menos una
+   serie completada, fecha disponible y carga seleccionada válida en kg o lb.
 2. Convierte las cargas a kg para compararlas; la interfaz presenta kg/lb según
    la preferencia local.
 3. Agrupa por rutina y ejercicio. En una sesión conserva el peso máximo válido

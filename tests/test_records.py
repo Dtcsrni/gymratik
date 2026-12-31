@@ -174,7 +174,7 @@ function renderCase(installed, getHistory) {
     def test_records_render_correctly_from_synthetic_local_history(self):
         script = r"""
 const assert = require('node:assert/strict');
-const ids = ['dataStatus','recordsContent','periodFilter','statSessions','statSets','statReps','statDays','sessionComparisonHint','sessionComparison','periodComparison','weeklyChart','dailyChart','dailyTrendSummary','monthlyChart','monthlyTrendSummary','exerciseLoads','routineBreakdown','sessionHistory','historyCount','heroLoad','heroLoadContext','milestoneStatus','milestoneExercises','milestonePrs','milestoneCorrections','milestoneList','reviewDetails','reviewList','reviewCount'];
+const ids = ['dataStatus','recordsContent','periodFilter','statSessions','statSets','statReps','statDays','sessionComparisonHint','sessionComparison','periodComparison','weeklyChart','dailyChart','dailyTrendSummary','monthlyChart','monthlyTrendSummary','exerciseLoads','routineBreakdown','sessionHistory','historyCount','heroLoad','heroLoadContext','milestoneStatus','milestoneSessionCount','milestoneExercises','milestonePrs','milestoneCorrections','milestoneList','reviewDetails','reviewList','reviewCount'];
 class Element {
   constructor(id='') { this.id=id; this.children=[]; this.dataset={}; this.style={}; this.classList={items:[],add(value){this.items.push(value);}}; this.hidden=false; this.value='30'; this.textContent=''; this.listeners={}; }
   append(...items) { this.children.push(...items); }
