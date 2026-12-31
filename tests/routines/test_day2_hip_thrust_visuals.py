@@ -24,7 +24,7 @@ class Day2HipThrustVisualTests(unittest.TestCase):
         cls.card = cls.html[start:end]
 
     def test_card_uses_machine_photo_and_does_not_render_mismatched_motion_art(self) -> None:
-        self.assertRegex(self.card, r'<div class="machineRefBox"><img alt="Máquina de hip thrust" src="data:image/jpeg;base64,')
+        self.assertRegex(self.card, r'<div class="machineRefBox"><img alt="Máquina de hip thrust" src="\.\./recursos_embebidos/(?:inline-)?[a-f0-9]+\.(?:jpg|webp)"')
         for incorrect_asset in (
             "hip_thrust_panatta_guide.svg",
             "hip_thrust_panatta_inicio.svg",

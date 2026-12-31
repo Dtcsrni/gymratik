@@ -22,6 +22,7 @@ from standardize_muscle_visuals import (
     standardize_progress_indicator_motion,
 )
 from plate_picker_contract import apply_plate_picker_contract
+from externalize_routine_images import externalize_routine_images
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -163,6 +164,11 @@ def standardize_completed_session_footer(source: str) -> str:
         style = style.replace("</style>", rules + "</style>", 1)
         source = source[:match.start()] + style + source[match.end():]
     return source
+
+
+def disable_touch_pinch_zoom(source: str) -> str:
+    """Keep mobile vertical scrolling while preventing routine-page pinch zoom."""
+    return re.sub(r"pan-y\s+pinch-zoom", "pan-y", source, flags=re.I)
 
 
 def standardize_central_progress_restore(source: str) -> str:
@@ -1103,6 +1109,7 @@ def apply_interaction_redesign(source: str) -> str:
             flags=re.I | re.S,
         )
     source = disable_browser_zoom(source)
+    source = disable_touch_pinch_zoom(source)
     interaction_style = re.search(
         r'<style\s+data-enhancement="exercise-focus-occupied-quote-v12">.*?</style>',
         INTERACTION_REDESIGN,
@@ -1507,6 +1514,10 @@ def apply() -> list[str]:
         from apply_optimized_media_references import apply_references
 
         apply_references(ROOT, media_manifest, apply=True)
+    for path in files.values():
+        if externalize_routine_images(path, CANONICAL.parent):
+            if path.name not in changed:
+                changed.append(path.name)
     return changed
 
 

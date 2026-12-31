@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from validate_canonical_routines import validate_path  # noqa: E402
 from build_fitness_quotes_js import BODYBUILDER_QUOTES, compact_payload  # noqa: E402
 from build_day4_canonical import EXERCISES as DAY4_EXERCISES, build_card as build_day4_card  # noqa: E402
-from apply_hypertrophy_4day_contract import disable_browser_zoom, apply_interaction_redesign, cards_of, close_div_offset, normalize_exercise_section_layout, REST_INTERVALS  # noqa: E402
+from apply_hypertrophy_4day_contract import disable_browser_zoom, disable_touch_pinch_zoom, apply_interaction_redesign, cards_of, close_div_offset, normalize_exercise_section_layout, REST_INTERVALS  # noqa: E402
 import validate_repository  # noqa: E402
 from standardize_muscle_visuals import (  # noqa: E402
     close_unterminated_segmented_progress_style,
@@ -51,6 +51,13 @@ class CanonicalRoutineValidationTests(unittest.TestCase):
         normalized = disable_browser_zoom(viewport)
         self.assertEqual(normalized, expected)
         self.assertEqual(disable_browser_zoom(normalized), expected)
+
+    def test_routine_generator_disables_touch_pinch_zoom_and_is_idempotent(self) -> None:
+        source = "html,body{touch-action:pan-y pinch-zoom!important}.page{touch-action:pan-y pinch-zoom!important}"
+        expected = "html,body{touch-action:pan-y!important}.page{touch-action:pan-y!important}"
+        normalized = disable_touch_pinch_zoom(source)
+        self.assertEqual(normalized, expected)
+        self.assertEqual(disable_touch_pinch_zoom(normalized), expected)
 
     def test_canonical_headers_match_their_day(self) -> None:
         expected_titles = (
@@ -672,8 +679,7 @@ item.performanceRepsOutput.dataset.selected = String(selected); repsClear.hidden
             for source in parser.sources:
                 with self.subTest(routine=path.name, source=source[:100]):
                     self.assertFalse(source.startswith(("http://", "https://")), "la imagen requiere red")
-                    if source.startswith("data:image/"):
-                        continue
+                    self.assertFalse(source.startswith("data:image/"), "las imágenes canónicas deben ser recursos locales diferibles")
                     asset = (path.parent / unquote(source.split("?", 1)[0])).resolve()
                     self.assertTrue(asset.is_relative_to(ROOT.resolve()), "la imagen sale del repositorio")
                     self.assertTrue(asset.is_file(), f"no existe el recurso empaquetado: {source}")
@@ -1753,7 +1759,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             source = path.read_text(encoding="utf-8")
             with self.subTest(path=path.name):
-                self.assertIn("if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'No cuento las repeticiones: hago que cada una cuente.'", source)
+                self.assertIn("if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'Hard work works.'", source)
                 self.assertIn("portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg'", source)
                 self.assertIn("quoteType: 'bodybuilder'", source)
 
@@ -1761,14 +1767,18 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         bank_path = ROOT / "data" / "rutinas_autocontenidas" / "frases_fitness" / "fitness_quotes.json"
         compact = compact_payload()
         self.assertEqual(compact["count"], len(BODYBUILDER_QUOTES))
-        self.assertEqual(compact["count"], 25)
+        self.assertEqual(compact["count"], 65)
         self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), 8)
+        self.assertEqual(len({quote["quoteOriginal"] for quote in compact["quotes"]}), compact["count"])
         self.assertTrue(all(len(quote["quoteEs"]) <= 220 for quote in compact["quotes"]))
         self.assertNotIn("Jerry Ferrara", {quote["author"] for quote in compact["quotes"]})
         bodybuilders = [quote for quote in compact["quotes"] if quote["quoteType"] == "bodybuilder"]
         self.assertEqual({quote["author"] for quote in bodybuilders}, {quote["author"] for quote in BODYBUILDER_QUOTES})
         self.assertEqual(len(bodybuilders), len(BODYBUILDER_QUOTES))
         self.assertEqual(len({quote["author"] for quote in bodybuilders}), 8)
+        self.assertNotIn("Gymratik", {quote["author"] for quote in bodybuilders})
+        self.assertNotIn("https://www.schwarzenegger.com/fitness/post/got-resistance", {quote["sourceUrl"] for quote in bodybuilders})
+        self.assertTrue(all(quote["quoteType"] == "bodybuilder" for quote in bodybuilders))
         self.assertTrue(all(quote["quoteOriginal"] and quote["sourceUrl"].startswith("https://") for quote in bodybuilders))
         self.assertTrue(all("traducción al español" in quote["authorContext"].lower() for quote in bodybuilders))
         self.assertTrue(all(quote["portrait"] and quote["photoSourceUrl"].startswith("https://") and quote["photoCredit"] for quote in bodybuilders))
@@ -1789,7 +1799,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
         self.assertTrue(any(quote["author"] == "Arnold Schwarzenegger" and quote["photoCredit"].endswith("CC BY 4.0") for quote in bodybuilders))
         self.assertTrue(any(quote["author"] == "Kai Greene" and quote["photoCredit"].startswith("Photo by: www.localfitness.com.au") for quote in bodybuilders))
         self.assertIn("window.fitnessQuotesData = ", runtime)
-        self.assertLess(runtime_js.stat().st_size, 35_000)
+        self.assertLess(runtime_js.stat().st_size, 40_000)
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             source = path.read_text(encoding="utf-8")
             with self.subTest(path=path.name):
@@ -1984,6 +1994,7 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("viewport-fit=cover", source)
                 self.assertIn("maximum-scale=1", source)
                 self.assertIn("user-scalable=no", source)
+                self.assertNotIn("pinch-zoom", source)
                 self.assertIn("__warmupPerformance", source)
                 self.assertIn("__warmupDraft", source)
                 self.assertNotIn("item.warmupLoadExact", source)

@@ -4,6 +4,18 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-31
+
+### Added
+
+- Las rutinas rotan 65 citas atribuidas y traducidas de ocho culturistas, con fuente y retrato local acreditado. Se eliminan frases originales de Gymratik y se excluyen citas con autoría ambigua.
+
+## [0.30.30] - 2026-12-31
+
+### Changed
+
+- Las fotos incrustadas de Día 1 y Día 2 ahora son archivos locales deduplicados, con MIME correcto y carga diferida; siguen incluidas en el paquete offline.
+
 ## [0.30.29] - 2026-12-31
 
 ### Fixed

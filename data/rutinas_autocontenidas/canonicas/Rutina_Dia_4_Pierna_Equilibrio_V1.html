@@ -3617,7 +3617,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   const authorContextTopicOrder = ["bodybuilding", "powerlifting", "weightlifting", "boxing", "basketball", "football", "soccer", "tennis", "wrestling", "swimming", "swim", "cycling", "marathon", "sprint", "running", "skating", "surfing", "yoga", "pilates", "athlete", "sportsman", "athletic", "fitness", "workout", "training", "gym"];
   const fallbackAuthorContext = item => { const topic = authorContextTopicOrder.find(value => (item.topics || []).includes(value)); return topic ? `ámbito: ${topicLabels[topic]}` : "ámbito: entrenamiento y fitness"; };
   let motivationalQuotes = (fitnessQuotePayload.quotes || []).map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || "", context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : "", quoteLink: item.sourceUrl || "", photoLink: item.photoSourceUrl || "", photoLine: item.photoCredit || "" }));
-  if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'No cuento las repeticiones: hago que cada una cuente.', author: 'Arnold Schwarzenegger', context: 'Intención en cada repetición · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/got-resistance', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });
+  if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'Hard work works.', author: 'Arnold Schwarzenegger', context: 'Constancia y esfuerzo · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/build-a-foundation-that-no-one-can-tear-down', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });
   const quoteEl = document.getElementById('motivationMessage');
   const sourceEl = document.getElementById('motivationNote');
   const portraitEl = document.getElementById('motivationPortrait');
@@ -7512,8 +7512,8 @@ button,
 a,
 input[type="checkbox"]{touch-action:manipulation}
 @media (pointer:coarse), (max-width:700px){
-  html,body{touch-action:pan-y pinch-zoom!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch}
-  .page,main.cards,article.card{touch-action:pan-y pinch-zoom!important}
+  html,body{touch-action:pan-y!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch}
+  .page,main.cards,article.card{touch-action:pan-y!important}
   html{scroll-behavior:auto!important}
   .card{scroll-margin-top:1rem}
   .exerciseSetButtons{gap:.55rem}

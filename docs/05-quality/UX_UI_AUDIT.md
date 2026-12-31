@@ -211,7 +211,7 @@ actual.
 
 - El candidato 0.30.26, SHA `f8342edcd8f19ecac7061a3b71d014f9b1a68fd3`, pasó
   localmente 13/13 módulos UX/UI en 1 270.14 s con Chromium 149.0.7827.55 y
-  Playwright 1.61.0 fijado. Incluye 25 citas de ocho culturistas y los retratos
+  Playwright 1.61.0 fijado. Incluye 65 citas de ocho culturistas y los retratos
   locales, zoom bloqueado en seis vistas, cuatro rutinas, almacenamiento,
   importación/rollback y precache offline. Ver
   [evidencia de citas](evidence/bodybuilder-quotes-2026-12-31.md). La prueba

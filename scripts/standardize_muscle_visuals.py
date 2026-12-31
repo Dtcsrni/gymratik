@@ -1594,7 +1594,7 @@ def sanitize_canonical_metadata(source: str) -> str:
     )
     source = re.sub(
         r"if \(!motivationalQuotes\.length\) motivationalQuotes\.push\(\s*\{ content: 'La constancia convierte cada entrenamiento en progreso\.', author: '', portrait: '' \},\s*\{ content: 'Una serie bien hecha también cuenta\.', author: '', portrait: '' \},\s*\{ content: 'El avance se construye repetición a repetición\.', author: '', portrait: '' \}\s*\);",
-        "if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'No cuento las repeticiones: hago que cada una cuente.', author: 'Arnold Schwarzenegger', context: 'Intención en cada repetición · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/got-resistance', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });",
+        "if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'Hard work works.', author: 'Arnold Schwarzenegger', context: 'Constancia y esfuerzo · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/build-a-foundation-that-no-one-can-tear-down', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });",
         source,
         count=1,
     )
@@ -3058,7 +3058,7 @@ def standardize_quote_portrait_loading(source: str) -> str:
     )
     updated = re.sub(
         r"if \(!motivationalQuotes\.length\) motivationalQuotes\.push\(\s*\{ content: 'La constancia convierte cada entrenamiento en progreso\.', author: '', portrait: '' \},\s*\{ content: 'Una serie bien hecha también cuenta\.', author: '', portrait: '' \},\s*\{ content: 'El avance se construye repetición a repetición\.', author: '', portrait: '' \}\s*\);",
-        "if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'No cuento las repeticiones: hago que cada una cuente.', author: 'Arnold Schwarzenegger', context: 'Intención en cada repetición · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/got-resistance', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });",
+        "if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'Hard work works.', author: 'Arnold Schwarzenegger', context: 'Constancia y esfuerzo · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/build-a-foundation-that-no-one-can-tear-down', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });",
         updated,
         count=1,
     )
