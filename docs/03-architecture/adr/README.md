@@ -34,6 +34,8 @@ e integraciones quedan diferidos.
 | [ADR-030](ADR-030-tokens-visuales-compartidos-pwa.md) | Tokens visuales compartidos para superficies, estados y foco PWA | Accepted |
 | [ADR-031](ADR-031-lectura-acotada-del-dashboard.md) | Lectura acotada del dashboard local | Superseded |
 | [ADR-032](ADR-032-resumen-transaccional-de-sesiones-del-dashboard.md) | Resumen transaccional de sesiones del dashboard | Accepted |
+| [ADR-033](ADR-033-indexeddb-startedat-recommendation-window.md) | Índice por inicio para la ventana de recomendaciones | Accepted |
+| [ADR-034](ADR-034-indexeddb-versionchange-across-tabs.md) | Recuperación accesible al cambiar IndexedDB entre pestañas | Accepted |
 
 ## Plantilla
 

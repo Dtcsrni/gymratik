@@ -15,8 +15,85 @@ from playwright.sync_api import sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
+STORE_SOURCE = (ROOT / 'progress-store.js').read_text(encoding='utf-8')
 sys.path.insert(0, str(ROOT / "scripts"))
 from e2e_routine_activity_check import create_isolated_server  # noqa: E402
+
+
+def _database_fixture_html() -> str:
+    return """<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><link rel=stylesheet href='/ui-system.css'><script>window.GymratikInstallGate={isInstalled:()=>true};</script><script src='/page-update-client.js'></script><script src='/progress-store.js'></script><title>Database version fixture</title>"""
+
+
+def verify_open_tab_after_database_upgrade(context, base_url: str) -> dict[str, object]:
+    legacy_source = STORE_SOURCE.replace('const DB_VERSION = 7;', 'const DB_VERSION = 6;', 1)
+    if legacy_source == STORE_SOURCE:
+        raise AssertionError('No se pudo construir el cliente sintético IndexedDB v6')
+    serve_legacy = {'enabled': True}
+
+    def serve_store(route):
+        route.fulfill(status=200, content_type='text/javascript', body=legacy_source if serve_legacy['enabled'] else STORE_SOURCE)
+
+    old_page = context.new_page()
+    old_page.route('**/progress-store.js', serve_store)
+    old_page.route('**/__gymratik_versionchange_fixture__', lambda route: route.fulfill(status=200, content_type='text/html', body=_database_fixture_html()))
+    old_page.goto(f'{base_url}/__gymratik_versionchange_fixture__', wait_until='domcontentloaded')
+    old_page.evaluate("() => window.TrainingProgressStore.getProfile()")
+    old_page.evaluate("() => window.TrainingProgressStore.saveProfile({ displayName: 'Perfil conservado v6' })")
+    old_page.set_viewport_size({'width': 320, 'height': 568})
+
+    new_page = context.new_page()
+    new_page.route('**/__gymratik_versionchange_fixture__', lambda route: route.fulfill(status=200, content_type='text/html', body=_database_fixture_html()))
+    new_page.goto(f'{base_url}/__gymratik_versionchange_fixture__', wait_until='domcontentloaded')
+    new_profile = new_page.evaluate("() => window.TrainingProgressStore.getProfile()")
+    old_page.wait_for_selector('#gymratikDatabaseUpgradeNotice', timeout=5000)
+    notice = old_page.locator('#gymratikDatabaseUpgradeNotice').inner_text()
+    notice_layout = old_page.evaluate("""() => {
+      const notice = document.querySelector('#gymratikDatabaseUpgradeNotice');
+      const button = notice?.querySelector('button');
+      const rect = notice?.getBoundingClientRect();
+      return { fitsViewport: Boolean(rect && rect.left >= 0 && rect.right <= document.documentElement.clientWidth), buttonHeight: button?.getBoundingClientRect().height || 0, viewportWidth: document.documentElement.clientWidth, noticeWidth: rect?.width || 0, noticeScrollWidth: notice?.scrollWidth || 0 };
+    }""")
+    rejected = old_page.evaluate("async () => { try { await window.TrainingProgressStore.getProfile(); return ''; } catch (error) { return `${error.name}: ${error.message}`; } }")
+
+    serve_legacy['enabled'] = False
+    old_page.get_by_role('button', name='Recargar Gymratik para continuar con la base de datos actualizada').click()
+    old_page.wait_for_load_state('domcontentloaded')
+    restored = old_page.evaluate("() => window.TrainingProgressStore.getProfile()")
+    result = {
+        'upgradedProfile': new_profile.get('displayName') == 'Perfil conservado v6',
+        'noticeExplainsReloadAndPreservation': 'Recarga' in notice and 'intactos' in notice,
+        'staleClientErrorIsActionable': 'DatabaseUpgradeRequiredError' in rejected and 'intactos' in rejected,
+        'reloadRestoresSavedProfile': restored.get('displayName') == 'Perfil conservado v6',
+        'mobileNoticeFitsAndHasTouchTarget': notice_layout['fitsViewport'] and notice_layout['buttonHeight'] >= 44,
+    }
+    if not all(result.values()):
+        raise AssertionError(f'La pestaña anterior no recuperó de forma segura tras el upgrade IndexedDB: {result!r}; notice={notice!r}; layout={notice_layout!r}; staleError={rejected!r}; client={old_page.evaluate("() => Boolean(window.__gymratikPageUpdateClient)")!r}')
+    return result
+
+
+def verify_blocked_upgrade_can_retry(context, base_url: str) -> dict[str, object]:
+    blocker = context.new_page()
+    blocker.route('**/__gymratik_blocking_fixture__', lambda route: route.fulfill(status=200, content_type='text/html', body="<!doctype html><title>IndexedDB blocker</title>"))
+    blocker.goto(f'{base_url}/__gymratik_blocking_fixture__', wait_until='domcontentloaded')
+    blocker.evaluate("""async () => {
+      const request = indexedDB.open('entrenamiento-progress', 6);
+      const db = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      db.onversionchange = null;
+      window.__blockingDb = db;
+    }""")
+    candidate = context.new_page()
+    candidate.route('**/__gymratik_retry_fixture__', lambda route: route.fulfill(status=200, content_type='text/html', body=_database_fixture_html()))
+    candidate.goto(f'{base_url}/__gymratik_retry_fixture__', wait_until='domcontentloaded')
+    blocked = candidate.evaluate("async () => { try { await window.TrainingProgressStore.getProfile(); return ''; } catch (error) { return error.message; } }")
+    blocker.evaluate('() => window.__blockingDb.close()')
+    retried = candidate.evaluate("() => window.TrainingProgressStore.getProfile()")
+    result = {
+        'blockedMessage': 'bloqueada por otra' in blocked,
+        'retryAfterClosingBlocker': retried.get('profileId') == 'local-default',
+    }
+    if not all(result.values()):
+        raise AssertionError(f'La apertura IndexedDB bloqueada no pudo reintentarse después de liberar la pestaña: {result!r}; bloqueado={blocked!r}')
+    return result
 
 
 def verify_indexeddb_v4_upgrade(page, base_url: str) -> dict[str, object]:
@@ -530,9 +607,15 @@ def main() -> int:
                 page = context.new_page()
                 import_rollback = verify_backup_import_abort_is_atomic(page, base_url)
                 context.close()
+                context = browser.new_context(service_workers="block")
+                version_change = verify_open_tab_after_database_upgrade(context, base_url)
+                context.close()
+                context = browser.new_context(service_workers="block")
+                blocked_retry = verify_blocked_upgrade_can_retry(context, base_url)
+                context.close()
             finally:
                 browser.close()
-        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV7': result, 'currentUpgrades': current_upgrades, 'importRollback': import_rollback}, ensure_ascii=False, indent=2))
+        print(json.dumps({'status': 'E2E_IDB_UPGRADE_OK', 'legacyUpgrades': legacy_upgrades, 'v4ToV7': result, 'currentUpgrades': current_upgrades, 'importRollback': import_rollback, 'versionChange': version_change, 'blockedRetry': blocked_retry}, ensure_ascii=False, indent=2))
         return 0
     finally:
         server.shutdown()

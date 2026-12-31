@@ -503,3 +503,44 @@ body[data-ui-surface="records"] .hero-status[data-state]::before {
 @media (prefers-reduced-motion: reduce) {
   .routine-start-link { transition: none; }
 }
+
+.database-upgrade-notice {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 10080;
+  inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: min(560px, calc(100vw - 24px));
+  margin-inline: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--gk-color-warning);
+  border-radius: var(--gk-radius-card);
+  background: var(--gk-surface-raised);
+  color: var(--gk-color-text);
+  font-size: .84rem;
+  font-weight: 750;
+  line-height: 1.4;
+  box-shadow: var(--gk-shadow-card);
+}
+
+.database-upgrade-action {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: var(--gk-radius-control);
+  background: var(--gk-color-warning);
+  color: var(--gk-canvas);
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.database-upgrade-action:focus-visible { outline: 3px solid var(--gk-color-focus); outline-offset: 3px; }
+
+@media (max-width: 380px) {
+  .database-upgrade-notice { grid-template-columns: 1fr; }
+}

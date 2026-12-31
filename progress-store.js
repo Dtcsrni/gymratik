@@ -127,6 +127,7 @@
   }
 
   let databasePromise;
+  let databaseHandle;
   let legacyMigrationPromise;
   const writeQueues = new Map();
   const DATA_UPDATE_EVENTS = new Set(['training-progress-updated', 'training-profile-updated']);
@@ -155,6 +156,15 @@
       console.warn('No se pudo notificar el cambio local a otras pestañas.', error);
     }
   };
+
+  function storageOperationError(error, fallbackMessage = 'No se pudo abrir IndexedDB') {
+    if (error?.name === 'VersionError' || error?.name === 'InvalidStateError') {
+      const upgradeError = new Error('Gymratik se actualizó en otra pestaña. Recarga esta pestaña para continuar; tus datos guardados siguen intactos.');
+      upgradeError.name = 'DatabaseUpgradeRequiredError';
+      return upgradeError;
+    }
+    return error || new Error(fallbackMessage);
+  }
 
   function openDatabase() {
     if (databasePromise) return databasePromise;
@@ -258,7 +268,15 @@
       };
       request.onsuccess = () => {
         const db = request.result;
-        db.onversionchange = () => db.close();
+        databaseHandle = db;
+        db.onversionchange = (event) => {
+          db.close();
+          if (databaseHandle === db) {
+            databaseHandle = undefined;
+            databasePromise = undefined;
+          }
+          emit('training-database-versionchange', { previousVersion: event.oldVersion, version: event.newVersion });
+        };
         if (previousDatabaseVersion > 0 && previousDatabaseVersion < DB_VERSION) {
           emit('training-database-upgraded', { version: DB_VERSION, previousVersion: previousDatabaseVersion, preservedExistingStores: true });
         }
@@ -266,7 +284,7 @@
       };
       request.onerror = () => {
         databasePromise = undefined;
-        reject(request.error || new Error('No se pudo abrir IndexedDB'));
+        reject(storageOperationError(request.error));
       };
       request.onblocked = () => {
         databasePromise = undefined;
@@ -278,18 +296,24 @@
 
   function transaction(db, stores, mode, operation) {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(stores, mode);
+      let tx;
+      try {
+        tx = db.transaction(stores, mode);
+      } catch (error) {
+        reject(storageOperationError(error, 'No se pudo iniciar la transacción de IndexedDB'));
+        return;
+      }
       let result;
       try {
         result = operation(tx);
       } catch (error) {
         tx.abort();
-        reject(error);
+        reject(storageOperationError(error, 'La transacción de IndexedDB falló'));
         return;
       }
       tx.oncomplete = () => resolve(result);
-      tx.onerror = () => reject(tx.error || new Error('Transacción de almacenamiento fallida'));
-      tx.onabort = () => reject(tx.error || new Error('Transacción de almacenamiento cancelada'));
+      tx.onerror = () => reject(storageOperationError(tx.error, 'Transacción de almacenamiento fallida'));
+      tx.onabort = () => reject(storageOperationError(tx.error, 'Transacción de almacenamiento cancelada'));
     });
   }
 

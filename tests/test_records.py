@@ -120,6 +120,11 @@ function renderCase(installed, getHistory) {
   assert.strictEqual(unavailable.dataStatus.dataset.state, 'error');
   assert.strictEqual(unavailable.milestoneStatus.dataset.state, 'error');
   assert.strictEqual(unavailable.recordsContent.hidden, true);
+  const blocked = renderCase(true, () => Promise.reject(new Error('IndexedDB está bloqueada por otra pestaña')));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.match(blocked.dataStatus.textContent, /bloqueada por otra pestaña/i);
+  assert.match(blocked.dataStatus.textContent, /vuelve a intentarlo/i);
+  assert.strictEqual(blocked.dataStatus.dataset.state, 'error');
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """.replace("process.argv[1]", json.dumps(str(ROOT / "records.js")))

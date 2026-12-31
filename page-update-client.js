@@ -60,6 +60,25 @@
     dismissTimer = window.setTimeout(dismissRetryToast, toastDurationMs);
   }
 
+  function offerDatabaseUpgrade() {
+    if (document.querySelector('#gymratikDatabaseUpgradeNotice')) return;
+    const notice = document.createElement('aside');
+    notice.id = 'gymratikDatabaseUpgradeNotice';
+    notice.className = 'database-upgrade-notice';
+    notice.setAttribute('role', 'alert');
+    notice.setAttribute('aria-live', 'assertive');
+    const copy = document.createElement('span');
+    copy.textContent = 'Gymratik se actualizó en otra pestaña. Recarga esta pestaña para continuar; tus datos guardados siguen intactos.';
+    const reload = document.createElement('button');
+    reload.type = 'button';
+    reload.className = 'database-upgrade-action';
+    reload.textContent = 'Recargar ahora';
+    reload.setAttribute('aria-label', 'Recargar Gymratik para continuar con la base de datos actualizada');
+    reload.addEventListener('click', () => window.location.reload());
+    notice.append(copy, reload);
+    document.body?.append(notice);
+  }
+
   function requestRollback(code) {
     if (rollbackRequested || !navigator.serviceWorker.controller) return;
     rollbackRequested = true;
@@ -100,6 +119,7 @@
   }, { once: true });
   window.addEventListener('gymratik-startup-ready', validateStartup, { once: true });
   window.addEventListener('gymratik-startup-failed', event => requestRollback(event.detail?.code || 'startup-failure'));
+  window.addEventListener('training-database-versionchange', offerDatabaseUpgrade);
   window.addEventListener('training-storage-error', event => {
     if (event.detail?.fallback !== true) {
       navigator.serviceWorker.controller?.postMessage({ type: 'GYMRATIK_STORAGE_FAILED', code: 'training-storage-error' });

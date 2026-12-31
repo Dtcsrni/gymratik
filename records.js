@@ -588,7 +588,9 @@
       render();
     } catch (error) {
       console.error('No fue posible leer el historial local.', error);
-      status.textContent = 'No se pudieron leer los registros locales. Tu información no se modificó; vuelve a intentarlo desde la portada.';
+      status.textContent = error?.message === 'IndexedDB está bloqueada por otra pestaña'
+        ? 'IndexedDB está bloqueada por otra pestaña. Cierra la otra pestaña y vuelve a intentarlo; tus datos no se modificaron.'
+        : 'No se pudieron leer los registros locales. Tu información no se modificó; vuelve a intentarlo desde la portada.';
       milestoneStatus.textContent = 'No se pudieron preparar tus hitos. Tus datos locales no se modificaron.';
       status.dataset.state = 'error';
       milestoneStatus.dataset.state = 'error';

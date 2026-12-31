@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.11] - 2026-12-31
+
+### Fixed
+
+- La pestaña que recibe un cambio de versión IndexedDB invalida su conexión anterior y ofrece una recarga explícita antes de continuar; los errores de cliente obsoleto dejan de exponer `InvalidStateError` sin contexto.
+- Un upgrade bloqueado identifica que otra pestaña mantiene IndexedDB abierta y puede reintentarse al liberarla.
+
 ## [0.30.10] - 2026-12-31
 
 ### Fixed

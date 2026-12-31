@@ -1241,6 +1241,25 @@ console.log(JSON.stringify({ok:true,weekSessions:week.length,recommendations:['d
         self.assertIn("addEventListener('controllerchange'", client)
         self.assertIn('window.location.reload()', client)
 
+    def test_database_upgrade_from_another_tab_offers_safe_reload_on_every_surface(self):
+        client = (ROOT / "page-update-client.js").read_text(encoding="utf-8")
+        shared_styles = (ROOT / "ui-system.css").read_text(encoding="utf-8")
+        store = (ROOT / "progress-store.js").read_text(encoding="utf-8")
+        self.assertIn("addEventListener('training-database-versionchange', offerDatabaseUpgrade)", client)
+        self.assertIn("tus datos guardados siguen intactos", client)
+        self.assertIn("Recargar ahora", client)
+        self.assertIn("Cierra la otra pestaña y vuelve a intentarlo", self.html)
+        self.assertIn("training-database-versionchange", store)
+        self.assertIn("DatabaseUpgradeRequiredError", store)
+        self.assertIn(".database-upgrade-notice", shared_styles)
+        self.assertIn(".database-upgrade-action:focus-visible", shared_styles)
+        self.assertIn('href="./ui-system.css"', (ROOT / "records.html").read_text(encoding="utf-8"))
+        self.assertIn("Cierra la otra pestaña y vuelve a intentarlo", self.html)
+        self.assertIn("Cierra la otra pestaña y vuelve a intentarlo", (ROOT / "records.js").read_text(encoding="utf-8"))
+        for page in CANONICAL.glob("Rutina_Dia_*_V1.html"):
+            with self.subTest(page=page.name):
+                self.assertIn("ui-system.css", page.read_text(encoding="utf-8"))
+
     def test_completed_service_worker_update_reloads_once_and_marks_startup_check(self):
         client = ROOT / "page-update-client.js"
         script = r"""
