@@ -57,11 +57,12 @@ Fuentes oficiales: [especificaciones realme GT 6 MEA](https://www.realme.com/mea
 3. **Mantener el gate de calidad y tamaño.** Los derivados solo se publican si
    son más pequeños y pasan fidelidad, dimensiones, alfa y tiempos; revalidar el
    manifiesto final después de cambiar cualquier fuente o referencia.
-4. **Revisar el reintento de descarga del arranque.** Un backoff (espera que
-   aumenta tras cada fallo) limitado y cancelado al ocultarse o al completarse
-   podría reducir despertares. Mantener el evento `online`, evitar tareas
-   duplicadas y conservar la recuperación del paquete offline; medir antes de
-   cambiar.
+4. **Conservar el reintento de descarga ya aplicado.** El backoff (espera que
+   aumenta tras cada fallo) está limitado, reacciona al evento `online` y al
+   regreso al primer plano, y cancela la espera pendiente al ocultarse o al
+   completarse. Mantener esos contratos y evitar tareas duplicadas; modificar
+   la política solo si una medición reproducible muestra un costo o una demora
+   de recuperación.
 5. **Mantener el refresco por demanda.** Las rutinas ya evitan intervalos ociosos;
    preservar esa regla y comprobar CPU con sesión activa y después de cerrar o
    abandonar. El historial ya vuelve a leer al mostrarse/activarse, sin bucle de
@@ -99,9 +100,9 @@ Fuentes oficiales: [especificaciones realme GT 6 MEA](https://www.realme.com/mea
 - Si la medición muestra costo de animación, priorizar póster estático en vistas
   que no requieren mostrar movimiento; conservar la reproducción a demanda en
   el modo completo.
-- Si el arranque en espera aporta costo medible, cambiar el intervalo por una
-  política de reintento con límites, registrar el comportamiento y ampliar las
-  pruebas de offline.
+- Si el arranque en espera aporta costo medible en el teléfono, ajustar el
+  backoff existente sin perder recuperación offline, registrar el resultado y
+  ampliar las pruebas afectadas.
 - La pantalla Lite conserva funciones, temporizadores y escritura local; no
   reduce el tamaño de descarga/cache ni fija los ajustes del sistema.
 - La navegación inferior es fija solo en pantallas estrechas, usa fondo negro y
