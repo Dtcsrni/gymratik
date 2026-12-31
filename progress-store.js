@@ -1258,7 +1258,7 @@
 
   async function storageStatus() {
     const persistent = navigator.storage?.persisted ? await navigator.storage.persisted().catch(() => false) : false;
-    return { indexedDB: 'indexedDB' in window, persistent };
+    return { indexedDB: 'indexedDB' in window, persistenceSupported: typeof navigator.storage?.persist === 'function', persistent };
   }
 
   async function checkStorage() {

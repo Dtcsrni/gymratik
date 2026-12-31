@@ -3869,6 +3869,19 @@ def validate_first_run_home(browser) -> dict:
     if state["profileSaveLabel"] != "Guardar perfil":
         context.close()
         raise AssertionError(f"La acción del perfil opcional conserva una etiqueta confusa: {state}")
+    page.wait_for_function("document.querySelector('#storageProtectionStatus')?.dataset.state !== 'pending'", timeout=5_000)
+    storage_protection = page.evaluate(
+        """() => ({
+          buttonDisabled: document.querySelector('#persistButton').disabled,
+          statusText: document.querySelector('#storageProtectionStatus').textContent.trim(),
+          statusRole: document.querySelector('#storageProtectionStatus').getAttribute('role'),
+          state: document.querySelector('#storageProtectionStatus').dataset.state
+        })"""
+    )
+    if storage_protection["statusRole"] != "status" or not storage_protection["statusText"] or storage_protection["state"] == "pending" or (storage_protection["state"] == "protected" and not storage_protection["buttonDisabled"]) or (storage_protection["state"] == "idle" and storage_protection["buttonDisabled"]):
+        context.close()
+        raise AssertionError(f"El control de persistencia no refleja el estado del navegador: {storage_protection}")
+    state["storageProtection"] = storage_protection
     page.locator('.mobile-primary-nav a[href="#profile"]').click()
     page.wait_for_function(
         "location.hash === '#profile' && Math.abs(document.querySelector('#profile').getBoundingClientRect().top - 20) < 2",
@@ -3910,7 +3923,7 @@ def validate_first_run_home(browser) -> dict:
     )
     page.locator('#backupStorageDetails > summary').click()
     page.wait_for_function("document.querySelector('#backupStorageDetails')?.open === true", timeout=2_000)
-    backup_settings["detailsExpandWorks"] = "IndexedDB «entrenamiento-progress» v5" in page.locator("#backupStorageDetails").inner_text()
+    backup_settings["detailsExpandWorks"] = "IndexedDB «entrenamiento-progress» v6" in page.locator("#backupStorageDetails").inner_text()
     page.locator('#backupStorageDetails > summary').click()
     page.wait_for_function("document.querySelector('#backupStorageDetails')?.open === false", timeout=2_000)
     with page.expect_download(timeout=10_000) as download_info:

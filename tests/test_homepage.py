@@ -660,6 +660,11 @@ assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster
         self.assertIn('progressTodaySeries', self.html)
         self.assertIn('TrainingProgressStore', self.html)
         self.assertIn('persistButton', self.html)
+        self.assertIn('id="storageProtectionStatus" class="progress-note" role="status" aria-live="polite"', self.html)
+        self.assertIn('async function refreshStorageProtectionStatus(requestResult = null)', self.html)
+        self.assertIn('status?.persistenceSupported', self.html)
+        self.assertIn('status.persistent', self.html)
+        self.assertIn('refreshStorageProtectionStatus();', self.html)
         self.assertIn('id="resetAllButton"', self.html)
         self.assertIn('clearAll()', self.html)
 

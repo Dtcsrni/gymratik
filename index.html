@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006445373","imageBytes":"000000042999717","totalBytes":"000000049445090"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006450827","imageBytes":"000000042999717","totalBytes":"000000049450544"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -157,6 +157,10 @@
     .records-entry { margin-top:14px; }
     .records-entry span { margin-left:8px; color:var(--accent); }
     .progress-actions { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-top:15px; }
+    .storage-protection-control { display:grid; justify-items:end; gap:6px; min-width:0; }
+    .storage-protection-control .progress-note { text-align:right; }
+    .storage-protection-control [data-state="protected"] { color:var(--accent)!important; }
+    .storage-protection-control [data-state="warning"],.storage-protection-control [data-state="error"] { color:var(--warning)!important; }
     .progress-note { min-height:1.35em; margin:0; color:var(--muted); font-size:.8rem; }
     .routine-progress-list { display:grid; gap:10px; margin-top:15px; }
     .routine-progress-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 14px; align-items:center; padding:14px 16px; border:1px solid var(--line); border-radius:15px; background:rgba(24,33,45,.7); }
@@ -260,7 +264,7 @@
     #profileStatus[data-state="error"] { color:var(--gk-color-danger)!important; }
     .file-input { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; clip-path:inset(50%); }
     @media (max-width:900px) { .hero { grid-template-columns:1fr; min-height:0; padding-top:42px; } .next-session-card { max-width:700px; } .progress-dashboard { grid-template-columns:repeat(2,1fr); } .routine-grid { grid-template-columns:repeat(2,1fr); } .profile-panel { grid-template-columns:1fr; } }
-    @media (max-width:560px) { .shell { width:min(100% - 24px,1160px); } .topbar { padding-top:15px; } .topbar-meta { display:none; } .hero { gap:30px; padding:37px 0 44px; } .hero-mascot-bg { right:-28%; bottom:-6%; width:125vw; height:88%; opacity:.16; } h1 { max-width:100%; font-size:clamp(2.8rem,14vw,5.2rem); } .hero-copy { font-size:.98rem; } .hero-actions { align-items:stretch; flex-direction:column; } .hero-actions .button { width:100%; } .next-session-card { grid-template-columns:96px minmax(0,1fr); gap:14px; padding:12px; border-radius:20px; } .next-session-image { width:96px; min-height:245px; border-radius:14px; } .next-session-content { padding:5px 2px 5px 0; } .card-kicker { margin-bottom:11px; font-size:.62rem; } .next-session-content h2 { font-size:1.9rem; } .next-session-summary { margin-bottom:13px; font-size:.82rem; } .session-meta { margin-bottom:14px; font-size:.65rem; } .quick-stats { grid-template-columns:1fr; } .quick-stat { padding:13px 17px; } section { padding-top:52px; } .section-head { display:block; } .section-head p { margin-top:8px; text-align:left; } .progress-dashboard { grid-template-columns:repeat(2,1fr); gap:9px; } .progress-card { padding:15px; } .progress-card strong { font-size:1.65rem; } .progress-actions { align-items:stretch; flex-direction:column; } .progress-actions .button { width:100%; } .routine-grid { grid-template-columns:1fr; gap:13px; } .how-to { grid-template-columns:1fr; gap:18px; padding:20px; } .how-to h2 { max-width:12ch; } .how-to-list { grid-template-columns:1fr; } .footer-actions,.profile-actions,.data-actions { align-items:stretch; flex-direction:column; } .footer-actions .button,.profile-actions .button,.data-actions .button { width:100%; } .profile-panel { grid-template-columns:1fr; padding:15px; } .profile-grid { grid-template-columns:1fr; } }
+    @media (max-width:560px) { .shell { width:min(100% - 24px,1160px); } .topbar { padding-top:15px; } .topbar-meta { display:none; } .hero { gap:30px; padding:37px 0 44px; } .hero-mascot-bg { right:-28%; bottom:-6%; width:125vw; height:88%; opacity:.16; } h1 { max-width:100%; font-size:clamp(2.8rem,14vw,5.2rem); } .hero-copy { font-size:.98rem; } .hero-actions { align-items:stretch; flex-direction:column; } .hero-actions .button { width:100%; } .next-session-card { grid-template-columns:96px minmax(0,1fr); gap:14px; padding:12px; border-radius:20px; } .next-session-image { width:96px; min-height:245px; border-radius:14px; } .next-session-content { padding:5px 2px 5px 0; } .card-kicker { margin-bottom:11px; font-size:.62rem; } .next-session-content h2 { font-size:1.9rem; } .next-session-summary { margin-bottom:13px; font-size:.82rem; } .session-meta { margin-bottom:14px; font-size:.65rem; } .quick-stats { grid-template-columns:1fr; } .quick-stat { padding:13px 17px; } section { padding-top:52px; } .section-head { display:block; } .section-head p { margin-top:8px; text-align:left; } .progress-dashboard { grid-template-columns:repeat(2,1fr); gap:9px; } .progress-card { padding:15px; } .progress-card strong { font-size:1.65rem; } .progress-actions { align-items:stretch; flex-direction:column; } .progress-actions .button { width:100%; } .storage-protection-control { justify-items:stretch; } .storage-protection-control .progress-note { text-align:left; } .routine-grid { grid-template-columns:1fr; gap:13px; } .how-to { grid-template-columns:1fr; gap:18px; padding:20px; } .how-to h2 { max-width:12ch; } .how-to-list { grid-template-columns:1fr; } .footer-actions,.profile-actions,.data-actions { align-items:stretch; flex-direction:column; } .footer-actions .button,.profile-actions .button,.data-actions .button { width:100%; } .profile-panel { grid-template-columns:1fr; padding:15px; } .profile-grid { grid-template-columns:1fr; } }
     @media (max-width:560px) { .hero-mascot-bg { top:0; right:-28%; bottom:auto; width:125vw; height:85%; object-position:right top; opacity:.16; } }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; } .week-training-pill,.week-training-pill-art,.week-training-pill-art-wrap::before,.week-training-pill-state { animation:none!important; will-change:auto!important; } }
   </style>
@@ -586,7 +590,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.30.2, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.2">v0.30.2</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.30.3, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.3">v0.30.3</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -663,7 +667,7 @@
       <section id="progress-detail" aria-labelledby="progressTitle">
         <div class="section-head"><div><p class="eyebrow">Detalle del registro</p><h2 id="progressTitle">Tu avance</h2></div></div>
         <div id="routineProgressList" class="routine-progress-list" aria-label="Avance por rutina"></div>
-        <div class="progress-actions"><p id="progressNote" class="progress-note" role="status">Aún no hay series registradas en este dispositivo.</p><button id="persistButton" class="button secondary" type="button">Proteger avance</button></div>
+        <div class="progress-actions"><p id="progressNote" class="progress-note" role="status">Aún no hay series registradas en este dispositivo.</p><div class="storage-protection-control"><button id="persistButton" class="button secondary" type="button">Proteger avance</button><p id="storageProtectionStatus" class="progress-note" role="status" aria-live="polite" data-state="pending">Comprobando protección del almacenamiento…</p></div></div>
       </section>
       <section id="profile" aria-labelledby="profileTitle">
         <div class="section-head"><div><p class="eyebrow">Preferencias y datos locales</p><h2 id="profileTitle">Mi perfil y ajustes</h2></div></div>
@@ -856,6 +860,7 @@
     const routineProgressList = document.querySelector('#routineProgressList');
     const progressNote = document.querySelector('#progressNote');
     const persistButton = document.querySelector('#persistButton');
+    const storageProtectionStatus = document.querySelector('#storageProtectionStatus');
     const resetAllButton = document.querySelector('#resetAllButton');
     const resetNote = document.querySelector('#resetNote');
     const profileForm = document.querySelector('#profileForm');
@@ -1663,7 +1668,46 @@
           ? 'Preferencia guardada. Las versiones nuevas se instalarán automáticamente con cualquier conexión.'
           : 'Preferencia guardada. En redes móviles o de tipo desconocido, la aplicación esperará a que pulses el botón de comprobación antes de descargar.';
     });
-    persistButton.addEventListener('click', async () => { if (!window.GymratikInstallGate?.isInstalled()) return; persistButton.disabled = true; const granted = await window.TrainingProgressStore?.requestPersistence(); progressNote.textContent = granted ? 'El navegador protegió este almacenamiento contra limpieza automática.' : 'El navegador no concedió protección adicional; conserva una copia del dispositivo.'; persistButton.disabled = false; });
+    async function refreshStorageProtectionStatus(requestResult = null) {
+      if (!window.GymratikInstallGate?.isInstalled()) {
+        persistButton.disabled = true;
+        storageProtectionStatus.dataset.state = 'warning';
+        storageProtectionStatus.textContent = 'Instala Gymratik para solicitar protección frente a limpieza automática.';
+        return;
+      }
+      try {
+        const status = await window.TrainingProgressStore?.storageStatus();
+        if (!status?.persistenceSupported) {
+          persistButton.disabled = true;
+          storageProtectionStatus.dataset.state = 'warning';
+          storageProtectionStatus.textContent = 'Este navegador no ofrece protección adicional del almacenamiento. Descarga un respaldo para conservar tus datos.';
+          return;
+        }
+        if (status.persistent) {
+          persistButton.disabled = true;
+          storageProtectionStatus.dataset.state = 'protected';
+          storageProtectionStatus.textContent = 'Protección frente a limpieza automática concedida por el navegador.';
+          return;
+        }
+        persistButton.disabled = false;
+        storageProtectionStatus.dataset.state = requestResult === false ? 'warning' : 'idle';
+        storageProtectionStatus.textContent = requestResult === false
+          ? 'El navegador no concedió protección adicional. Descarga un respaldo para conservar tus datos.'
+          : 'El navegador puede limpiar datos locales si necesita espacio. Puedes solicitar protección aquí.';
+      } catch (_) {
+        persistButton.disabled = false;
+        storageProtectionStatus.dataset.state = 'error';
+        storageProtectionStatus.textContent = 'No se pudo consultar la protección del almacenamiento. El respaldo manual sigue disponible.';
+      }
+    }
+    persistButton.addEventListener('click', async () => {
+      if (!window.GymratikInstallGate?.isInstalled() || persistButton.disabled) return;
+      persistButton.disabled = true;
+      storageProtectionStatus.dataset.state = 'pending';
+      storageProtectionStatus.textContent = 'Solicitando protección al navegador…';
+      const granted = await window.TrainingProgressStore?.requestPersistence();
+      await refreshStorageProtectionStatus(granted === true);
+    });
     profileForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!window.GymratikInstallGate?.isInstalled()) return;
@@ -1926,11 +1970,13 @@
       progressNote.textContent = 'No se pudo guardar el avance en este momento.';
     });
     window.addEventListener('gymratik-install-state-change', (event) => {
+      refreshStorageProtectionStatus();
       if (event.detail?.installed) Promise.all([refreshProgress(), refreshProfile()]).catch((error) => console.error('Installed app data refresh failed', error));
     });
     window.addEventListener('pageshow', event => { if (event.persisted) { refreshProfile(); refreshProgress(); } });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshProfile(); refreshProgress(); } });
     let localDataReady = false;
+    refreshStorageProtectionStatus();
     const localInitialization = Promise.all([refreshProgress(), refreshProfile()]).then(() => {
       localDataReady = true;
       return true;

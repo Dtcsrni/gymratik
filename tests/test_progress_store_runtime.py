@@ -127,6 +127,30 @@ def run_node(command, *args, **kwargs):
 
 
 class ProgressStoreRuntimeTests(unittest.TestCase):
+    def test_storage_status_reports_persistence_support_and_granted_state(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+async function loadStatus(storage) {
+  const window = { GymratikInstallGate: { isInstalled() { return true; } }, localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} } };
+  vm.runInNewContext(source, { window, navigator: { storage }, localStorage: window.localStorage, console, Date, Math, setTimeout, clearTimeout });
+  return window.TrainingProgressStore.storageStatus();
+}
+(async () => {
+  const active = await loadStatus({ persist: async () => true, persisted: async () => true });
+  assert.strictEqual(active.indexedDB, true);
+  assert.strictEqual(active.persistenceSupported, true);
+  assert.strictEqual(active.persistent, true);
+  const unsupported = await loadStatus({});
+  assert.strictEqual(unsupported.persistenceSupported, false);
+  assert.strictEqual(unsupported.persistent, false);
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
     def test_dashboard_uses_readonly_expiry_check_without_stale_active_sessions(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');

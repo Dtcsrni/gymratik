@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-31
+
+### Fixed
+
+- El panel de avance muestra el estado real de protección de almacenamiento, explica cuándo hace falta instalar la PWA y conserva el resultado de la solicitud fuera del resumen de actividad.
+
 ## [0.30.2] - 2026-12-30
 
 ### Fixed
