@@ -121,7 +121,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                 report: dict[str, object] = {
                     "baseRef": args.base_ref,
                     "candidateSha": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-                    "candidateWorktreeDirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
+                    "candidateTrackedWorktreeDirty": bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, text=True).strip()),
                     "browser": browser.version,
                     "playwright": importlib.metadata.version("playwright"),
                     "viewport": {"width": args.width, "height": args.height},
