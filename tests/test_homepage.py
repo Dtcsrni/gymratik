@@ -1156,11 +1156,13 @@ const sessions = [
   {sessionId:'s2',routineId:'day2',startedAt:new Date(2026,10,11,9).getTime(),completedSeries:8,totalSeries:23,status:'completed',completionKind:'partial'},
   {sessionId:'s3',routineId:'day3',startedAt:new Date(2026,10,12,9).getTime(),completedSeries:1,totalSeries:22,status:'active'},
   {sessionId:'old',routineId:'day4',startedAt:new Date(2026,10,8,9).getTime(),completedSeries:22,totalSeries:22,status:'completed'},
-  {sessionId:'future',routineId:'day2',startedAt:new Date(2026,10,16,9).getTime(),completedSeries:23,totalSeries:23,status:'completed'},
+  {sessionId:'future',routineId:'day2',startedAt:new Date(2026,10,15,9).getTime(),completedSeries:23,totalSeries:23,status:'completed'},
   {sessionId:'empty',routineId:'day4',startedAt:new Date(2026,10,12,10).getTime(),completedSeries:0,totalSeries:22,status:'completed'}
 ];
 const week = context.currentWeekTrainingSessions(sessions, now);
 assert.deepStrictEqual(Array.from(week, item => item.sessionId), ['s1','s2','s3']);
+assert.strictEqual(context.recommendedRoutineForWeek([...sessions.slice(0,1), sessions[5]], now).routine.routineId, 'day2',
+  'a future session in the current local week must not affect the recommendation');
 context.renderWeeklyTrainingSummary(sessions, now);
 assert.strictEqual(context.weekTrainingCount.textContent, '3 entrenamientos');
 assert.strictEqual(pills.length, 3);

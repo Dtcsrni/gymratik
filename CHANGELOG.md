@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.13] - 2026-12-31
+
+### Fixed
+
+- El contador semanal y la recomendación ignoran sesiones con fecha futura, incluso si caen dentro de la semana local actual.
+
 ## [0.30.12] - 2026-12-31
 
 ### Fixed
