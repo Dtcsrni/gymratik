@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.29] - 2026-12-31
+
+### Fixed
+
+- En móvil, el globo decorativo del historial ya no tapa la explicación de los datos locales.
+
 ## [0.30.28] - 2026-12-31
 
 ### Fixed

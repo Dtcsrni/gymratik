@@ -207,12 +207,15 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
                           const hero = document.querySelector('.milestone-hero').getBoundingClientRect();
                           const title = document.querySelector('#pageTitle').getBoundingClientRect();
                           const art = document.querySelector('.hero-art').getBoundingClientRect();
+                          const speech = document.querySelector('.hero-speech');
                           return {width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
-                            hero: [hero.left, hero.right], title: [title.left, title.right], art: [art.left, art.right]};
+                            hero: [hero.left, hero.right], title: [title.left, title.right], art: [art.left, art.right],
+                            speechDisplay: getComputedStyle(speech).display};
                         }""")
                         self.assertLessEqual(geometry["scrollWidth"], width, geometry)
                         self.assertGreaterEqual(geometry["title"][0], geometry["hero"][0] - 1, geometry)
                         self.assertLessEqual(geometry["title"][1], geometry["hero"][1] + 1, geometry)
+                        self.assertEqual(geometry["speechDisplay"], "none" if width <= 560 else "block", geometry)
 
                     touch_context = browser.new_context(viewport={"width": 320, "height": 844}, is_mobile=True, has_touch=True)
                     touch_context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
