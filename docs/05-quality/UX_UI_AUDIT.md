@@ -126,9 +126,10 @@ actual.
   siguen pendientes.
 - El nuevo módulo obligatorio `indexeddb-upgrades-import-rollback` pasó localmente
   en Edge headless: upgrade desde IndexedDB v1/v2/v4/v5/v6 a v7, recuperación al
-  reabrir, rollback atómico de importación, aviso para cliente obsoleto y bloqueo
-  seguido de reintento. La ejecución local no sustituye la corrida completa de
-  los 12 módulos del gate estable.
+  reabrir, rollback atómico de importación, aceptación real de respaldo v3 y
+  reexportación a v4, aviso para cliente obsoleto y bloqueo seguido de reintento.
+  La ejecución local no sustituye la corrida completa de los 12 módulos del gate
+  estable.
 - Los dos escenarios de gesto sostenido con reloj real validan el controlador
   compartido una vez por corrida; las acciones, series y persistencia siguen
   cubiertas en cada día. `python scripts/e2e_routine_activity_check.py

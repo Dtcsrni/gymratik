@@ -367,6 +367,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
     ['1', 17.89, 'kg'], ['2', 35, 'lb']
   ], 'import restores approximation history without changing the selected values');
   const olderV3 = JSON.parse(JSON.stringify(backup));
+  olderV3.schemaVersion = 3;
   delete olderV3.data.sessions[0].warmupPerformance;
   await window.TrainingProgressStore.importData(olderV3);
   const olderRestored = await window.TrainingProgressStore.getHistory(100);

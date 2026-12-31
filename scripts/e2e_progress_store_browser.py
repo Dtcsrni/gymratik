@@ -560,6 +560,13 @@ def verify_backup_import_abort_is_atomic(page, base_url: str) -> dict[str, objec
       const [backup, history, dashboard] = await Promise.all([
         store.exportData(), store.getHistory(10), store.getDashboard(),
       ]);
+      const legacyV3 = makeBackup('Respaldo legado v3', 'legacy-v3-session', 'e1s3');
+      legacyV3.schemaVersion = 3;
+      delete legacyV3.data.sessions[0].warmupPerformance;
+      await store.importData(legacyV3);
+      const [legacyExport, legacyHistory] = await Promise.all([
+        store.exportData(), store.getHistory(10),
+      ]);
       return {
         injectedFailure,
         rejected: rejection === 'fallo inyectado durante el reemplazo',
@@ -568,6 +575,9 @@ def verify_backup_import_abort_is_atomic(page, base_url: str) -> dict[str, objec
         sessionPreserved: history.length === 1 && history[0].sessionId === 'rollback-preserved-session',
         activityAndSummaryPreserved: dashboard.sessionsCompleted === 1 && dashboard.recordedSeries === 1,
         rejectedSessionAbsent: !history.some(item => item.sessionId === 'rollback-rejected-session'),
+        legacyV3Accepted: legacyHistory.length === 1 && legacyHistory[0].sessionId === 'legacy-v3-session',
+        legacyV3ReexportedAsV4: legacyExport.schemaVersion === 4,
+        legacyV3MissingWarmupDefaultsToEmpty: Array.isArray(legacyHistory[0]?.warmupPerformance) && legacyHistory[0].warmupPerformance.length === 0,
       };
     }""")
     if not all(result.values()):
