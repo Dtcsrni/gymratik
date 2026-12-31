@@ -139,20 +139,36 @@ const window = {
   CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
   dispatchEvent() {}, localStorage
 };
-vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+const delayedTransactionCompletion = (callback, delay = 0, ...args) => setTimeout(callback, delay === 10 ? 300 : delay, ...args);
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage, navigator: {}, console, Date, Math, setTimeout: delayedTransactionCompletion, clearTimeout });
 (async () => {
   const startedAt = Date.now() - 1000;
   await window.TrainingProgressStore.capture({ routineId: 'day1', state: {
     e1s1: true,
     __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' } }
   } });
+  const cutoff = Date.now() - 56 * 24 * 60 * 60 * 1000;
+  const sessions = indexedDB._stores.get('sessions').records;
+  const summaries = indexedDB._stores.get('sessionDashboardSummary').records;
+  for (let index = 0; index < 105; index += 1) {
+    const updatedAt = Date.now() - index * 60 * 60 * 1000;
+    const sessionId = `recent-${index}`;
+    const session = { sessionId, routineId: 'day2', startedAt: updatedAt, endedAt: updatedAt, updatedAt, historySortAt: -updatedAt, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 23 };
+    sessions.set(sessionId, structuredClone(session));
+    summaries.set(sessionId, { sessionId, routineId: session.routineId, startedAt: session.startedAt, endedAt: session.endedAt, status: session.status, completionKind: session.completionKind, completedSeries: 1 });
+  }
+  const oldUpdatedAt = Date.now() - 70 * 24 * 60 * 60 * 1000;
+  sessions.set('outside-window', { sessionId: 'outside-window', routineId: 'day3', startedAt: oldUpdatedAt, updatedAt: oldUpdatedAt, historySortAt: -oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 22, totalSeries: 22 });
+  summaries.set('outside-window', { sessionId: 'outside-window', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 22 });
   const reads = [];
   indexedDB._setBeforeTransactionHook((names, mode) => { if (mode === 'readonly') reads.push([...names].sort()); });
-  const snapshot = await window.TrainingProgressStore.getHomeSnapshot(100);
-  assert.strictEqual(snapshot.dashboard.recordedSeries, 1);
-  assert.strictEqual(snapshot.history.length, 1);
-  assert.strictEqual(snapshot.history[0].status, 'active');
-  assert.strictEqual(snapshot.history[0].routineId, 'day1');
+  const snapshot = await window.TrainingProgressStore.getHomeSnapshot(cutoff);
+  assert.strictEqual(snapshot.dashboard.recordedSeries, 128, 'dashboard snapshot still includes all completed and active records');
+  assert.strictEqual(snapshot.history.length, 100, 'display history remains bounded to 100 recent rows');
+  assert.strictEqual(snapshot.analysisHistory.length, 106, 'recommendation history includes every row in the requested time window');
+  assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'recent-104'), true, 'rows beyond display limit remain available to the algorithm');
+  assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'outside-window'), false, 'older rows stop at the IndexedDB history index cutoff');
+  assert.strictEqual(snapshot.history[0].status, 'completed');
   const aggregate = reads.find(names => names.includes('sessionDashboardSummary') && names.includes('sessions'));
   assert.ok(aggregate, 'dashboard summary and detailed history share one readonly transaction');
   assert.deepStrictEqual(aggregate, ['activity', 'routineProgress', 'sessionDashboardSummary', 'sessions']);

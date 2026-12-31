@@ -718,9 +718,9 @@ console.log(JSON.stringify({ ok: true }));
         self.assertIn('activeProgress', next_session)
         self.assertIn('sameLocalDay(Number(session.startedAt))', next_session)
         self.assertIn('recommendedRoutineForWeek(history, now, dashboard.routines)', next_session)
-        self.assertIn('const snapshot = await window.TrainingProgressStore.getHomeSnapshot(100);', self.html)
+        self.assertIn('const snapshot = await window.TrainingProgressStore.getHomeSnapshot();', self.html)
         self.assertIn('recentSessions = snapshot.history;', self.html)
-        self.assertIn('renderProgress(snapshot.dashboard);', self.html)
+        self.assertIn('renderProgress(snapshot.dashboard, recommendationSessions);', self.html)
 
     def test_homepage_weekly_pill_animations_are_finite(self):
         self.assertIn('animation:weekTrainingMuscleGlow 2.8s ease-in-out 2', self.html)
@@ -1358,10 +1358,12 @@ console.log(JSON.stringify({reloads,activationPending:values.get('gymratik-updat
         self.assertIn("updateRecommendationNotice(", progress_refresh)
         self.assertIn("quality: 'unavailable'", progress_refresh)
         self.assertIn("if (!window.TrainingProgressStore) {", progress_refresh)
-        self.assertLess(progress_refresh.index("if (!window.GymratikInstallGate?.isInstalled()) {"), progress_refresh.index("getHomeSnapshot(100)"))
+        self.assertLess(progress_refresh.index("if (!window.GymratikInstallGate?.isInstalled()) {"), progress_refresh.index("getHomeSnapshot()"))
         self.assertIn("const refreshSequence = ++progressRefreshSequence", progress_refresh)
         self.assertIn("if (refreshSequence !== progressRefreshSequence) return", progress_refresh)
         self.assertIn("renderHistory(recentSessions.slice(0, 8))", progress_refresh)
+        self.assertIn("recommendationSessions = snapshot.analysisHistory || snapshot.history", progress_refresh)
+        self.assertIn("renderProgress(snapshot.dashboard, recommendationSessions)", progress_refresh)
 
     def test_late_home_refresh_cannot_replace_a_newer_indexeddb_snapshot(self):
         script = r"""
@@ -1372,23 +1374,25 @@ assert.ok(match, 'homepage refresh function must exist');
 let progressRefreshSequence = 0;
 let activeProfile = {};
 let recentSessions = [];
+let recommendationSessions = [];
 let rendered = null;
+let renderedHistory = null;
 let calls = 0;
 const window = {
   GymratikInstallGate: { isInstalled: () => true },
   TrainingProgressStore: { getHomeSnapshot: () => {
     calls += 1;
     const value = calls;
-    return new Promise(resolve => setTimeout(() => resolve({ dashboard: { value }, history: [{ value }] }), value === 1 ? 30 : 1));
+    return new Promise(resolve => setTimeout(() => resolve({ dashboard: { value }, history: [{ value }], analysisHistory: [{ value: value + 10 }] }), value === 1 ? 30 : 1));
   } }
 };
 function updateRecommendationNotice() {}
-function renderProgress(dashboard) { rendered = dashboard.value; }
+function renderProgress(dashboard, history) { rendered = dashboard.value; renderedHistory = history[0].value; }
 function renderHistory() {}
 function renderRoutineDaySuggestions() {}
 function updateRoutineReminder() {}
 eval(`${match[0]}\nPromise.all([refreshProgress(), refreshProgress()])`)
-  .then(() => { assert.strictEqual(rendered, 2); assert.strictEqual(recentSessions[0].value, 2); console.log(JSON.stringify({ ok: true })); })
+  .then(() => { assert.strictEqual(rendered, 2); assert.strictEqual(renderedHistory, 12); assert.strictEqual(recentSessions[0].value, 2); assert.strictEqual(recommendationSessions[0].value, 12); console.log(JSON.stringify({ ok: true })); })
   .catch(error => { console.error(error); process.exit(1); });
 """
         result = subprocess.run(["node", "-e", script, str(INDEX)], cwd=ROOT, check=False, capture_output=True, text=True)

@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.6] - 2026-12-31
+
+### Fixed
+
+- Las recomendaciones y sugerencias de días ahora consideran todas las sesiones registradas dentro de la ventana de ocho semanas, aunque excedan las 100 filas del historial visible.
+
 ## [0.30.5] - 2026-12-31
 
 ### Fixed

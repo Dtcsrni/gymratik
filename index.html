@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006453025","imageBytes":"000000042999717","totalBytes":"000000049452742"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006453584","imageBytes":"000000042999717","totalBytes":"000000049453301"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -590,7 +590,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.30.5, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.5">v0.30.5</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.30.6, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.6">v0.30.6</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -926,6 +926,7 @@
     let activeProfile = null;
     let latestDashboard = null;
     let recentSessions = [];
+    let recommendationSessions = [];
     let progressRefreshSequence = 0;
     let profileRefreshSequence = 0;
     const WEEKDAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -1110,7 +1111,7 @@
       const profile = await window.TrainingProgressStore.getProfile();
       if (refreshSequence !== profileRefreshSequence) return;
       renderProfile(profile);
-      renderRoutineDaySuggestions(recentSessions, profile);
+      renderRoutineDaySuggestions(recommendationSessions, profile);
       updateRoutineReminder();
     }
 
@@ -1602,12 +1603,12 @@
       return row;
     }
 
-    function renderProgress(rawDashboard) {
+    function renderProgress(rawDashboard, history = recommendationSessions) {
       latestDashboard = rawDashboard;
       const dashboard = normalizeDashboard(rawDashboard);
       const temporal = dashboard.temporal;
       const activityDays = dashboard.activityDays || (dashboard.lastActivity ? 1 : 0);
-      renderNextSession(dashboard, recentSessions);
+      renderNextSession(dashboard, history);
       renderTodayProgress(dashboard);
       const motivation = motivationFor(dashboard);
       updateHomeMotivation(activeProfile?.displayName ? `${activeProfile.displayName}, ${motivation.charAt(0).toLowerCase()}${motivation.slice(1)}` : motivation);
@@ -1618,7 +1619,7 @@
       const mondayOffset = (now.getDay() + 6) % 7;
       const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset).getTime();
       const weekEnd = weekStart + 7 * MILLISECONDS_PER_DAY;
-      const sessionsThisWeek = recentSessions.filter(session => {
+      const sessionsThisWeek = history.filter(session => {
         const startedAt = Number(session.startedAt) || 0;
         return startedAt >= weekStart && startedAt < weekEnd && Number(session.completedSeries) > 0;
       }).length;
@@ -1646,12 +1647,13 @@
         );
         return;
       }
-      const snapshot = await window.TrainingProgressStore.getHomeSnapshot(100);
+      const snapshot = await window.TrainingProgressStore.getHomeSnapshot();
       if (refreshSequence !== progressRefreshSequence) return;
       recentSessions = snapshot.history;
-      renderProgress(snapshot.dashboard);
+      recommendationSessions = snapshot.analysisHistory || snapshot.history;
+      renderProgress(snapshot.dashboard, recommendationSessions);
       renderHistory(recentSessions.slice(0, 8));
-      renderRoutineDaySuggestions(recentSessions, activeProfile);
+      renderRoutineDaySuggestions(recommendationSessions, activeProfile);
       updateRoutineReminder();
     }
 
