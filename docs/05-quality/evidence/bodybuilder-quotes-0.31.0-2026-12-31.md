@@ -1,7 +1,7 @@
 # Evidencia: catálogo ampliado de citas de culturistas
 
 - **Versión candidata:** Gymratik PWA 0.31.0.
-- **Base:** `d679648d1d3bed9e3ec26fc6aea2fc21326cfbba`; el SHA final del candidato se registrará tras el commit.
+- **Base:** `d679648d1d3bed9e3ec26fc6aea2fc21326cfbba`; el contenido de PWA quedó en `ff40efc4e20624d9bc9e0fd3893324b950badfa4` (medición posterior del candidato limpio `a4bccf524d5080fde491a8ff8be5157aa5b2da4c`).
 - **Contenido generado:** 65 citas en español e inglés de ocho culturistas; todas llevan fuente HTTPS, contexto, retrato local, crédito/licencia y enlace de procedencia.
 - **Cambio:** la selección amplía el catálogo de 25 a 65 entradas, elimina frases originales de Gymratik y conserva la rotación sin repetir inmediatamente.
 - **Control de atribución:** se descartaron entradas de una página alojada bajo Arnold Schwarzenegger pero acreditada a Martin Rooney; su autoría no era inequívoca. El fallback offline usa una cita publicada con atribución directa a Schwarzenegger.
