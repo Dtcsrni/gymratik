@@ -64,8 +64,14 @@
     const birthDate = String(value.birthDate || '').trim();
     if (birthDate && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) throw new Error('La fecha de nacimiento no es válida');
     if (birthDate) {
-      const parsed = new Date(`${birthDate}T00:00:00`);
-      if (Number.isNaN(parsed.getTime()) || parsed > new Date()) throw new Error('La fecha de nacimiento no puede estar en el futuro');
+      const [year, month, day] = birthDate.split('-').map(Number);
+      const parsed = new Date(0);
+      parsed.setUTCFullYear(year, month - 1, day);
+      parsed.setUTCHours(0, 0, 0, 0);
+      if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+        throw new Error('La fecha de nacimiento no es válida');
+      }
+      if (birthDate > timeKeys().dayKey) throw new Error('La fecha de nacimiento no puede estar en el futuro');
     }
     const sex = ['', 'female', 'male', 'nonbinary', 'prefer-not-to-say'].includes(value.sex) ? value.sex : '';
     const height = value.heightCm === '' || value.heightCm === null || value.heightCm === undefined ? null : Number(value.heightCm);

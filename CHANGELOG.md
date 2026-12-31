@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.10] - 2026-12-31
+
+### Fixed
+
+- La validación del perfil rechaza fechas de nacimiento inexistentes y futuras antes de escribir, sin reemplazar el último perfil válido.
+
 ## [0.30.9] - 2026-12-31
 
 ### Fixed

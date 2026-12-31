@@ -19,7 +19,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-PWA-013 | RISK-004, RISK-011 | ADR-020 | TST-PWA-035 | Partial |
 | FUN-PWA-014 | RISK-011 | ADR-026 | TST-PWA-036 | Partial |
 | FUN-PWA-015 | RISK-011 | SDD-004 | TST-PWA-039 | Implemented; CI validation pending |
-| FUN-PRO-001 | RISK-004 | ADR-013 | TST-PRO-001 | Verificado en Chromium local: IndexedDB conserva campos; confirmación accesible y actualización en la misma página |
+| FUN-PRO-001 | RISK-004 | ADR-013 | TST-PRO-001 | Verificado: IndexedDB conserva campos; Chromium local confirma guardado accesible in situ; store runtime rechaza fechas imposibles/futuras, acepta año bisiesto y conserva el perfil válido |
 | FUN-PRO-002 | RISK-004, RISK-014 | ADR-015, ADR-028, ADR-029 | TST-PRO-002, TST-PRO-025 | Partial |
 | FUN-PRO-003 | RISK-004 | ADR-013, ADR-029 | TST-PRO-003 | Partial |
 | FUN-PRO-004 | RISK-014 | ADR-015, ADR-028 | TST-PRO-004, TST-PWA-015 | Parcial; aviso manual/no sincronizado y detalles plegables verificados en Chromium local; restauración de release pendiente |

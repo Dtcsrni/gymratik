@@ -62,7 +62,7 @@ La compatibilidad efectiva depende del navegador y el sistema operativo. Las pru
 ### 4.2 Perfil, sesiones e historial local
 
 - **FUN-PRO-001 · P0:** el usuario podrá crear y editar un perfil local básico.
-  - Aceptación: los campos disponibles se validan y persisten tras recargar sin conectividad. Al guardar, la portada refleja el perfil y presenta una confirmación accesible sin recargar ni perder el contexto; un fallo mantiene el formulario disponible y anuncia el error.
+  - Aceptación: los campos disponibles se validan y persisten tras recargar sin conectividad. La fecha de nacimiento, si se indica, debe ser una fecha gregoriana existente y no posterior al día local actual; los valores inválidos no reemplazan el perfil válido almacenado. Al guardar, la portada refleja el perfil y presenta una confirmación accesible sin recargar ni perder el contexto; un fallo mantiene el formulario disponible y anuncia el error.
 - **FUN-PRO-002 · P0:** el progreso y las sesiones deberán almacenarse en IndexedDB v7 del origen PWA.
   - Aceptación: IndexedDB `entrenamiento-progress` es la fuente operativa para series, sesiones, actividad y archivo; Cache API contiene recursos de la aplicación y `localStorage` solo puede ser origen de datos heredados durante migración. La actualización conserva stores/registros existentes. La migración de snapshots y fallback localStorage valida los datos y solo elimina cada clave heredada después de confirmar la transacción que los guarda en IndexedDB; datos inválidos se conservan como archivo bruto, sin limpieza silenciosa.
 - **FUN-PRO-003 · P0:** el usuario podrá consultar sesiones locales recientes.

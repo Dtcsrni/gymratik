@@ -1012,6 +1012,15 @@ window.TrainingProgressStore.saveProfile({ displayName: 'Eva', birthDate: '1990-
   assert.strictEqual(profile.birthDate, '1990-05-12');
   assert.strictEqual(profile.heightCm, 171.5);
   assert.strictEqual(profile.goal, 'hypertrophy');
+  for (const birthDate of ['1900-02-29', '2024-02-30', '2024-04-31', '2024-13-01']) {
+    await assert.rejects(window.TrainingProgressStore.saveProfile({ displayName: 'No guardar', birthDate }), /fecha de nacimiento no es válida/);
+  }
+  await window.TrainingProgressStore.saveProfile({ displayName: 'Eva', birthDate: '2000-02-29' });
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const futureBirthDate = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+  await assert.rejects(window.TrainingProgressStore.saveProfile({ displayName: 'No guardar', birthDate: futureBirthDate }), /no puede estar en el futuro/);
+  assert.strictEqual((await window.TrainingProgressStore.getProfile()).birthDate, '2000-02-29', 'invalid dates do not overwrite the last valid profile');
   await window.TrainingProgressStore.saveProfile({ displayName: 'Eva', reminderDays: [1, 1, 8, 5], remindersEnabled: true });
   const reminderProfile = await window.TrainingProgressStore.getProfile();
   assert.deepStrictEqual(Array.from(reminderProfile.reminderDays), [1, 5]);
