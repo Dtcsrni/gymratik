@@ -23,7 +23,7 @@ la importación compatible de respaldos v3.
 |---|---|---|
 | `index.html` | Shell, splash, preferencias de red, perfil/estadísticas, navegación y avisos | No escribe directamente series |
 | HTML canónicos (Días 1–4) | Prescripción, calentamiento, temporización, una acción de serie y captura de rendimiento | Publica y restaura estado por `progress-store.js`; no persiste snapshots operativos en `localStorage` |
-| `progress-store.js` | API local, esquema IndexedDB v7, perfil, sesiones, resumen compacto de dashboard, actividad, archivo, migración legacy y respaldo | IndexedDB; historial visible y ventana analítica por índices descendentes independientes; restauración por clave; lee `localStorage` solo durante migración heredada |
+| `progress-store.js` | API local, esquema IndexedDB v8, perfil, sesiones, resúmenes compactos de dashboard/análisis, actividad, archivo, migración legacy y respaldo | IndexedDB; sesiones fuente y proyección analítica compacta transaccional; índices por fecha para historial y análisis; restauración por clave; lee `localStorage` solo durante migración heredada |
 | `install-gate.js` | Identificar modo instalado; restringir lectura/escritura de perfil y progreso | Preferencia local de cierre de invitación |
 | `sw.js` | Instalar inventario, cache-first, progreso, versión completa, actualización diferida y limpieza acotada | Cachés `entrenamiento-pwa-*`, separadas del historial |
 | `scripts/build_pwa_service_worker.py` | Generar el inventario esencial reproducible | Reescribe únicamente el artefacto generado `sw.js` |
@@ -35,7 +35,7 @@ la importación compatible de respaldos v3.
 ### 3.1 Inicio y red
 
 ```text
-Abrir shell ─┬─ migrar legacy si existe; inicializar IndexedDB v7 y renderizar estado local
+Abrir shell ─┬─ migrar legacy si existe; inicializar IndexedDB v8 y renderizar estado local
              └─ consultar SW/versión ─ permiso de red ─ precache opcional
 ```
 

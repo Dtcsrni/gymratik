@@ -8,7 +8,7 @@ PWA estática con persistencia local. No hay API de usuario, cuenta, backend de 
 flowchart LR
     U[Usuario] --> UI[Portada y rutinas PWA]
     UI --> PS[progress-store.js]
-    PS --> IDB[IndexedDB v7]
+    PS --> IDB[IndexedDB v8]
     PS --> LS[localStorage legacy solo durante migración]
     SW[Service Worker] --> CACHE[Cache API: recursos estáticos]
     UI --> SW
@@ -32,7 +32,7 @@ flowchart LR
 | Dato | Ubicación | Ciclo de vida |
 |---|---|---|
 | Portada, rutinas, iconos y medios offline | Cache API | Gestionado por la versión de la PWA |
-| Perfil, progreso, sesiones, actividad y archivo | IndexedDB `entrenamiento-progress` v7 (`profiles`, `routineProgress`, `sessions`, `sessionDashboardSummary`, `activity`, `routineArchive`, `meta`) | Fuente operativa local al origen y perfil del navegador; los índices `sessions.historySortAt` y `sessions.startedSortAt` acotan el historial visible y la ventana de análisis y el dashboard lee resúmenes compactos de sesión y omite snapshots archivados |
+| Perfil, progreso, sesiones, actividad y archivo | IndexedDB `entrenamiento-progress` v8 (`profiles`, `routineProgress`, `sessions`, `sessionDashboardSummary`, `sessionAnalysisSummary`, `activity`, `routineArchive`, `meta`) | Fuente operativa local al origen y perfil del navegador; `sessions` conserva el detalle fuente; los índices de fecha acotan historial y análisis, y la portada lee proyecciones compactas transaccionales |
 | Datos legacy | claves antiguas en `localStorage` | Solo se leen durante migración; cada clave se retira después del commit en IndexedDB |
 | Preferencia de pantalla | `gymratik-display-mode-v1` en localStorage | Local al origen/navegador; fuera del perfil y respaldo de entrenamiento |
 | Exportación manual | Archivo JSON `gymratik-backup`, esquema 4 (importa v3 compatible) | Lo elige y guarda el usuario |
@@ -56,5 +56,6 @@ No existe sincronización automática. El archivo exportado es una representaci�
 
 - [ADR-032](adr/ADR-032-resumen-transaccional-de-sesiones-del-dashboard.md): resumen transaccional de sesiones en IndexedDB v6.
 - [ADR-033](adr/ADR-033-indexeddb-startedat-recommendation-window.md): índice por inicio para la ventana de recomendaciones en IndexedDB v7.
+- [ADR-035](adr/ADR-035-indexeddb-v8-compact-recommendation-summary.md): proyección compacta transaccional para las recomendaciones de portada.
 
 Las arquitecturas Android, IA, nube e integraciones descritas en documentos antiguos están diferidas; no aplican a esta vista activa.

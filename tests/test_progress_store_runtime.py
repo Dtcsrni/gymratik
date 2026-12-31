@@ -145,31 +145,40 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   const startedAt = Date.now() - 1000;
   await window.TrainingProgressStore.capture({ routineId: 'day1', state: {
     e1s1: true,
+    __performance: { '1': { e1s1: { reps: 10, load: 40, loadUnit: 'kg' } } },
     __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' } }
   } });
   const cutoff = Date.now() - 56 * 24 * 60 * 60 * 1000;
   const sessions = indexedDB._stores.get('sessions').records;
   const summaries = indexedDB._stores.get('sessionDashboardSummary').records;
+  const analysis = indexedDB._stores.get('sessionAnalysisSummary').records;
+  const addCompactRows = session => {
+    summaries.set(session.sessionId, { sessionId: session.sessionId, routineId: session.routineId, startedAt: session.startedAt, endedAt: session.endedAt, updatedAt: session.updatedAt || session.endedAt || session.startedAt, historySortAt: -(session.updatedAt || session.endedAt || session.startedAt), status: session.status, completionKind: session.completionKind, completedSeries: session.completedSeries, totalSeries: session.totalSeries, warmupCompleted: session.warmupCompleted === true });
+    analysis.set(session.sessionId, { sessionId: session.sessionId, routineId: session.routineId, startedAt: session.startedAt, startedSortAt: -session.startedAt, endedAt: session.endedAt, status: session.status, completionKind: session.completionKind, completedSeries: session.completedSeries, totalSeries: session.totalSeries, warmupCompleted: session.warmupCompleted === true, analysisExerciseIds: [], analysisSetCount: 0, analysisReliable: false });
+  };
   for (let index = 0; index < 105; index += 1) {
     const updatedAt = Date.now() - index * 60 * 60 * 1000;
     const sessionId = `recent-${index}`;
     const session = { sessionId, routineId: 'day2', startedAt: updatedAt, endedAt: updatedAt, updatedAt, historySortAt: -updatedAt, startedSortAt: -updatedAt, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 23 };
     sessions.set(sessionId, structuredClone(session));
-    summaries.set(sessionId, { sessionId, routineId: session.routineId, startedAt: session.startedAt, endedAt: session.endedAt, status: session.status, completionKind: session.completionKind, completedSeries: 1 });
+    addCompactRows(session);
   }
   const oldUpdatedAt = Date.now() - 70 * 24 * 60 * 60 * 1000;
   sessions.set('outside-window', { sessionId: 'outside-window', routineId: 'day3', startedAt: oldUpdatedAt, updatedAt: oldUpdatedAt, historySortAt: -oldUpdatedAt, startedSortAt: -oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 22, totalSeries: 22 });
-  summaries.set('outside-window', { sessionId: 'outside-window', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 22 });
+  addCompactRows({ sessionId: 'outside-window', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 22, totalSeries: 22 });
   const recentStart = Date.now() - 3 * 24 * 60 * 60 * 1000;
   sessions.set('late-update', { sessionId: 'late-update', routineId: 'day4', startedAt: recentStart, endedAt: recentStart + 3600000, updatedAt: oldUpdatedAt, historySortAt: -oldUpdatedAt, startedSortAt: -recentStart, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
-  summaries.set('late-update', { sessionId: 'late-update', routineId: 'day4', startedAt: recentStart, endedAt: recentStart + 3600000, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
-  sessions.set('recent-update-old-session', { sessionId: 'recent-update-old-session', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt + 3600000, updatedAt: Date.now(), historySortAt: -Date.now(), startedSortAt: -oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
-  summaries.set('recent-update-old-session', { sessionId: 'recent-update-old-session', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt + 3600000, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
+  addCompactRows({ sessionId: 'late-update', routineId: 'day4', startedAt: recentStart, endedAt: recentStart + 3600000, updatedAt: oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
+  const recentEdit = Date.now();
+  sessions.set('recent-update-old-session', { sessionId: 'recent-update-old-session', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt + 3600000, updatedAt: recentEdit, historySortAt: -recentEdit, startedSortAt: -oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
+  addCompactRows({ sessionId: 'recent-update-old-session', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt + 3600000, updatedAt: recentEdit, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
   const reads = [];
   indexedDB._setBeforeTransactionHook((names, mode) => { if (mode === 'readonly') reads.push([...names].sort()); });
   const snapshot = await window.TrainingProgressStore.getHomeSnapshot(cutoff);
   assert.strictEqual(snapshot.dashboard.recordedSeries, 130, 'dashboard snapshot still includes all completed and active records');
   assert.strictEqual(snapshot.history.length, 100, 'display history remains bounded to 100 recent rows');
+  assert.strictEqual(snapshot.history.slice(0, 8).some(session => session.performance?.length === 1), true, 'visible home cards retain detailed performance records');
+  assert.strictEqual(snapshot.history.slice(8).every(session => !Object.prototype.hasOwnProperty.call(session, 'performance')), true, 'history summaries beyond the visible cards stay compact');
   assert.strictEqual(snapshot.analysisHistory.length, 107, 'recommendation history includes every session started in the requested time window');
   assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'recent-104'), true, 'rows beyond display limit remain available to the algorithm');
   assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'late-update'), true, 'session start time, not a stale update time, defines the recommendation window');
@@ -178,10 +187,12 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   assert.strictEqual(snapshot.history.some(session => session.sessionId === 'recent-update-old-session'), true, 'recent edits still appear in the visible update-ordered history');
   assert.strictEqual(snapshot.history.some(session => session.sessionId === 'late-update'), false, 'old update time does not move a recent workout into the visible history order');
   assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'outside-window'), false, 'older rows stop at the IndexedDB history index cutoff');
+  assert.strictEqual(snapshot.analysisHistory.every(session => !Object.prototype.hasOwnProperty.call(session, 'performance')), true, 'recommendation reads contain compact analysis metadata instead of full session details');
+  assert.strictEqual(snapshot.analysisHistory.some(session => session.analysisReliable && session.analysisExerciseIds.length === 1), true, 'the compact migration projection retains valid exercise attribution');
   assert.strictEqual(snapshot.history[0].status, 'completed');
   const aggregate = reads.find(names => names.includes('sessionDashboardSummary') && names.includes('sessions'));
   assert.ok(aggregate, 'dashboard summary and detailed history share one readonly transaction');
-  assert.deepStrictEqual(aggregate, ['activity', 'routineProgress', 'sessionDashboardSummary', 'sessions']);
+  assert.deepStrictEqual(aggregate, ['activity', 'routineProgress', 'sessionAnalysisSummary', 'sessionDashboardSummary', 'sessions']);
   console.log(JSON.stringify({ ok: true, readonlyTransactions: reads.length }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
@@ -410,7 +421,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   const result = await window.TrainingProgressStore.checkStorage();
   assert.strictEqual(result.indexedDB, true);
   assert.strictEqual([...records.keys()].some(key => key.includes('health-check-')), false, 'temporary check record must be removed in the same transaction');
-  assert.deepStrictEqual([...stores.keys()].sort(), ['activity', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessionDashboardSummary', 'sessions']);
+  assert.deepStrictEqual([...stores.keys()].sort(), ['activity', 'meta', 'profiles', 'routineArchive', 'routineProgress', 'sessionAnalysisSummary', 'sessionDashboardSummary', 'sessions']);
   console.log(JSON.stringify({ ok: true }));
 })().catch(error => { console.error(error); process.exit(1); });
 """
@@ -1287,7 +1298,7 @@ async function verify(oldVersion) {
   for (let day = 1; day <= 4; day += 1) {
     assert.strictEqual(backup.data.archives.some(item => item.routineId === `day${day}` && item.snapshot[`e${day}s1`] === true), true);
   }
-  assert.deepStrictEqual([...window.indexedDB._stores.keys()].sort(), ['activity', 'meta', 'oldProfile', 'oldProgress', 'profiles', 'routineArchive', 'routineProgress', 'sessionDashboardSummary', 'sessions']);
+  assert.deepStrictEqual([...window.indexedDB._stores.keys()].sort(), ['activity', 'meta', 'oldProfile', 'oldProgress', 'profiles', 'routineArchive', 'routineProgress', 'sessionAnalysisSummary', 'sessionDashboardSummary', 'sessions']);
   assert.strictEqual(events.some(event => event.name === 'training-database-upgraded' && event.detail.previousVersion === oldVersion && event.detail.preservedExistingStores === true), true);
 }
 async function verifyExistingV3Data() {

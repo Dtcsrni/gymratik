@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.25] - 2026-12-31
+
+### Changed
+
+- IndexedDB v8 agrega una proyección compacta y transaccional para las recomendaciones de portada; migra el historial existente y conserva los registros completos como fuente de verdad.
+
 ## [0.30.24] - 2026-12-31
 
 ### Fixed

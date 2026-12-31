@@ -55,10 +55,13 @@ def prepare_runtime(browser, base_url: str, source: str, args: argparse.Namespac
               });
               const storeNames = ['sessions', 'activity', 'routineArchive'];
               if (db.objectStoreNames.contains('sessionDashboardSummary')) storeNames.push('sessionDashboardSummary');
+              if (db.objectStoreNames.contains('sessionAnalysisSummary')) storeNames.push('sessionAnalysisSummary');
               const tx = db.transaction(storeNames, 'readwrite');
               const sessions = tx.objectStore('sessions');
               const dashboardSummaries = db.objectStoreNames.contains('sessionDashboardSummary')
                 ? tx.objectStore('sessionDashboardSummary') : null;
+              const analysisSummaries = db.objectStoreNames.contains('sessionAnalysisSummary')
+                ? tx.objectStore('sessionAnalysisSummary') : null;
               const activity = tx.objectStore('activity');
               const archives = tx.objectStore('routineArchive');
               const now = Date.now();
@@ -67,7 +70,7 @@ def prepare_runtime(browser, base_url: str, source: str, args: argparse.Namespac
                 const session = {
                   sessionId: `bench:${index}`, routineId: `day${index % 4 + 1}`,
                   startedAt: timestamp - 3600000, endedAt: timestamp, updatedAt: timestamp,
-                  historySortAt: -timestamp, status: 'completed', completedSeries: 10,
+                  historySortAt: -timestamp, startedSortAt: -(timestamp - 3600000), status: 'completed', completedSeries: 10,
                   totalSeries: 23,
                   performance: sessionPayloadBytes ? [{ exerciseId: '1', benchmarkPayload: 'x'.repeat(sessionPayloadBytes) }] : [],
                   warmupPerformance: []
@@ -76,8 +79,19 @@ def prepare_runtime(browser, base_url: str, source: str, args: argparse.Namespac
                 if (dashboardSummaries) dashboardSummaries.put({
                   sessionId: session.sessionId, routineId: session.routineId,
                   startedAt: session.startedAt, endedAt: session.endedAt,
+                  updatedAt: session.updatedAt, historySortAt: session.historySortAt,
                   status: session.status, completionKind: session.completionKind,
-                  completedSeries: session.completedSeries
+                  completedSeries: session.completedSeries, totalSeries: session.totalSeries,
+                  warmupCompleted: false
+                });
+                if (analysisSummaries) analysisSummaries.put({
+                  sessionId: session.sessionId, routineId: session.routineId,
+                  startedAt: session.startedAt, startedSortAt: session.startedSortAt,
+                  endedAt: session.endedAt, status: session.status,
+                  completionKind: session.completionKind,
+                  completedSeries: session.completedSeries, totalSeries: session.totalSeries,
+                  warmupCompleted: false, analysisExerciseIds: Array(10).fill('1'),
+                  analysisSetCount: 10, analysisReliable: true
                 });
               }
               for (let index = 0; index < activityCount; index += 1) {
@@ -141,6 +155,22 @@ def measure_dashboard(page) -> tuple[float, dict[str, int]]:
     )
 
 
+def measure_home_analysis(page) -> tuple[float, int, int, int]:
+    """Measure analyzed rows plus compact and visible home history payloads."""
+    return page.evaluate(
+        """async () => {
+          const cutoff = Date.now() - 56 * 24 * 60 * 60 * 1000;
+          const started = performance.now();
+          const snapshot = await window.TrainingProgressStore.getHomeSnapshot(cutoff);
+          const elapsed = Math.round((performance.now() - started) * 100) / 100;
+          const analysis = snapshot.analysisHistory || [];
+          const analysisBytes = new TextEncoder().encode(JSON.stringify(analysis)).byteLength;
+          const homeBytes = new TextEncoder().encode(JSON.stringify({ history: snapshot.history, analysisHistory: analysis })).byteLength;
+          return [elapsed, analysis.length, analysisBytes, homeBytes];
+        }"""
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-ref", required=True, help="SHA o referencia Git con el progress-store.js anterior")
@@ -178,7 +208,7 @@ def main() -> int:
                     page.evaluate("async () => { await window.TrainingProgressStore.getHistory(50); await window.TrainingProgressStore.getDashboard(); }")
 
                 results = {
-                    name: {"elapsedMs": [], "dashboardElapsedMs": [], "resultCount": 0, "dashboardSummary": None}
+                    name: {"elapsedMs": [], "dashboardElapsedMs": [], "homeAnalysisElapsedMs": [], "homeAnalysisCount": 0, "homeAnalysisResponseBytes": 0, "homeResponseBytes": 0, "resultCount": 0, "dashboardSummary": None}
                     for name in pages
                 }
                 for index in range(args.iterations):
@@ -193,6 +223,14 @@ def main() -> int:
                         elapsed, summary = measure_dashboard(pages[name])
                         results[name]["dashboardElapsedMs"].append(elapsed)
                         results[name]["dashboardSummary"] = summary
+                for index in range(args.iterations):
+                    order = ("baseline", "optimized") if index % 2 == 0 else ("optimized", "baseline")
+                    for name in order:
+                        elapsed, count, analysis_bytes, home_bytes = measure_home_analysis(pages[name])
+                        results[name]["homeAnalysisElapsedMs"].append(elapsed)
+                        results[name]["homeAnalysisCount"] = count
+                        results[name]["homeAnalysisResponseBytes"] = analysis_bytes
+                        results[name]["homeResponseBytes"] = home_bytes
                 baseline = results["baseline"]
                 optimized = results["optimized"]
             finally:
@@ -208,10 +246,18 @@ def main() -> int:
             (1 - optimized_dashboard_median / baseline_dashboard_median) * 100
             if baseline_dashboard_median else 0
         )
+        baseline_home_median = statistics.median(baseline["homeAnalysisElapsedMs"])
+        optimized_home_median = statistics.median(optimized["homeAnalysisElapsedMs"])
+        home_reduction = (1 - optimized_home_median / baseline_home_median) * 100 if baseline_home_median else 0
         if baseline["dashboardSummary"] != optimized["dashboardSummary"]:
             raise RuntimeError(
                 "El dashboard cambió sus agregados durante el benchmark: "
                 f"base={baseline['dashboardSummary']}, nuevo={optimized['dashboardSummary']}"
+            )
+        if baseline["homeAnalysisCount"] != optimized["homeAnalysisCount"]:
+            raise RuntimeError(
+                "La cantidad de sesiones analizadas cambió durante el benchmark: "
+                f"base={baseline['homeAnalysisCount']}, nuevo={optimized['homeAnalysisCount']}"
             )
         print(json.dumps({
             "status": "HISTORY_QUERY_BENCHMARK_OK",
@@ -232,6 +278,16 @@ def main() -> int:
                 "optimized": optimized_dashboard_median,
             },
             "dashboardMedianReductionPercent": round(dashboard_reduction, 2),
+            "homeAnalysisMedianMs": {"baseline": baseline_home_median, "optimized": optimized_home_median},
+            "homeAnalysisMedianReductionPercent": round(home_reduction, 2),
+            "homeAnalysisResponseBytes": {
+                "baseline": baseline["homeAnalysisResponseBytes"],
+                "optimized": optimized["homeAnalysisResponseBytes"],
+            },
+            "homeResponseBytes": {
+                "baseline": baseline["homeResponseBytes"],
+                "optimized": optimized["homeResponseBytes"],
+            },
         }, ensure_ascii=False, indent=2))
         return 0
     finally:

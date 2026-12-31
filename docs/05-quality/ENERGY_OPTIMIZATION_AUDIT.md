@@ -26,6 +26,22 @@
 | Medios pesados | Los dos GIF más grandes del Día 2 pesan 7 123 900 y 4 339 552 bytes; los derivados aprobados miden 2 537 714 y 2 354 798 bytes respectivamente, con metadatos de animación validados. | Reduce la transferencia y almacenamiento de esos recursos en instalaciones nuevas sin retirar la animación ni el acceso offline. No es una medición de batería. |
 | Preferencia de energía | `gymratik-display-mode-v1` se guarda localmente, separado de perfil e historial; Lite está apagado por defecto. | No añade migración, exportación ni escritura a datos de entrenamiento. |
 
+## Nueva consulta compacta de recomendaciones
+
+IndexedDB v8 conserva `sessions` como fuente de verdad y agrega
+`sessionAnalysisSummary` para consultar recomendaciones sin materializar los
+arreglos detallados de rendimiento de cada serie. `sessionDashboardSummary`
+ahora incluye metadatos recientes indexados; la portada consulta hasta 100
+resúmenes y obtiene registros completos solo para las ocho tarjetas visibles.
+El benchmark sintético local con 1 000 sesiones de 8 KiB, 1 000 actividades y
+cinco pares redujo el JSON serializado de análisis de 8 451 891 a 287 891 bytes
+(−96,59 %), el payload combinado de portada de 9 297 123 a 374 499 bytes
+(−95,97 %) y la mediana de `getHomeSnapshot()` de 134,9 a 110,7 ms (−17,94 %).
+Son medidas de salida y latencia del host, no de heap ni batería. Los stores
+derivados aumentan disco local y requieren backfill en upgrade; el backup
+conserva el detalle completo. El Realme GT 6 físico y una PWA instalada siguen
+pendientes.
+
 ## Evaluación para Realme GT 6 y equipos similares
 
 Las fichas oficiales regionales no son idénticas. La ficha de realme MEA declara

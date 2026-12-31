@@ -1,16 +1,15 @@
 # Matriz de migración PWA → Android
 
 El baseline inicial del port se congeló con Gymratik PWA **0.10.1**. La
-referencia vigente para paridad Android es Gymratik PWA **0.30.9**, commit
-`52f6520689404d7964d4d38a7e8b90b25eeeaaa8`, con huellas SHA-256 de producto en
-[`android-pwa-baseline.json`](android-pwa-baseline.json). Esta aceptación
-conserva OLED en Full, Lite apagado por defecto, IndexedDB v7 y el inventario
-offline optimizado; además incorpora jerarquía visual compartida para portada,
-rutinas e historial, tokens de color/estado/foco con contraste automatizado,
-superficies OLED consistentes, primera pintura negra verificada con demora de
-CSS y comprobación del modo Lite en seis vistas;
-mantiene estados semánticos, indicadores de progreso, navegación accesible y
-zoom nativo del navegador disponible en todas las vistas.
+referencia vigente para paridad Android es Gymratik PWA **0.30.25**, con huellas
+SHA-256 de producto en [`android-pwa-baseline.json`](android-pwa-baseline.json).
+El baseline se actualizó explícitamente para esta versión; futuras versiones PWA
+requieren revisión y no lo actualizan automáticamente. El contrato
+actual de la PWA conserva OLED en Full, Lite apagado por defecto, historial local
+IndexedDB y el inventario offline; incorpora jerarquía visual compartida,
+contraste automatizado, estados semánticos, indicadores de progreso, navegación
+accesible y zoom de página móvil bloqueado (NFR-USA-006). La matriz Android y sus
+pruebas físicas siguen separadas de la evidencia sintética de la PWA.
 La comprobación de expiración local evita escrituras cuando no existen sesiones
 activas de fechas anteriores y conserva la atomicidad de sesión/resumen cuando
 sí debe cerrar una sesión vencida.
@@ -19,7 +18,7 @@ accesible, con sus límites y el fallback sin perfil.
 También conserva la recuperación limpia de la cola de escrituras, invalidaciones
 de IndexedDB entre pestañas sin payload personal y las consultas acotadas de
 historial/restauración.
-El E2E Playwright actualiza desde IndexedDB v4→v7, verifica el índice y el
+El E2E Playwright actualiza desde IndexedDB v4→v8, verifica el índice y el
 backfill, conserva datos anteriores y restaura tras recarga. Los cambios
 posteriores requieren revisión explícita; la referencia no se actualiza
 automáticamente.
@@ -56,7 +55,7 @@ otra.
   relevantes sin probar el producto cartesiano infinito de cada número.
 - **Offline:** datos locales, medios, inicio y una sesión completa en modo avión;
   transición de conexión sin duplicación ni pérdida.
-- **Restauración:** actualización IndexedDB v4→v7; fixture de respaldo PWA
+- **Restauración:** actualización IndexedDB v4→v8; fixture de respaldo PWA
   esquema 3 compatible, previsualización, fusión/conflicto, archivo dañado,
   exportación Android cifrada y restauración en instalación limpia.
 - **Rendimiento/batería:** TTFD y frames en emulador reproducible; consumo
