@@ -718,8 +718,9 @@ console.log(JSON.stringify({ ok: true }));
         self.assertIn('activeProgress', next_session)
         self.assertIn('sameLocalDay(Number(session.startedAt))', next_session)
         self.assertIn('recommendedRoutineForWeek(history, now, dashboard.routines)', next_session)
-        self.assertIn('const dashboard = await window.TrainingProgressStore.getDashboard();', self.html)
-        self.assertIn('const history = await window.TrainingProgressStore.getHistory(100);', self.html)
+        self.assertIn('const snapshot = await window.TrainingProgressStore.getHomeSnapshot(100);', self.html)
+        self.assertIn('recentSessions = snapshot.history;', self.html)
+        self.assertIn('renderProgress(snapshot.dashboard);', self.html)
 
     def test_homepage_weekly_pill_animations_are_finite(self):
         self.assertIn('animation:weekTrainingMuscleGlow 2.8s ease-in-out 2', self.html)
@@ -1353,7 +1354,37 @@ console.log(JSON.stringify({reloads,activationPending:values.get('gymratik-updat
         self.assertIn("updateRecommendationNotice(", progress_refresh)
         self.assertIn("quality: 'unavailable'", progress_refresh)
         self.assertIn("if (!window.TrainingProgressStore) {", progress_refresh)
-        self.assertLess(progress_refresh.index("if (!window.GymratikInstallGate?.isInstalled()) {"), progress_refresh.index("getDashboard()"))
+        self.assertLess(progress_refresh.index("if (!window.GymratikInstallGate?.isInstalled()) {"), progress_refresh.index("getHomeSnapshot(100)"))
+        self.assertIn("const refreshSequence = ++progressRefreshSequence", progress_refresh)
+        self.assertIn("if (refreshSequence !== progressRefreshSequence) return", progress_refresh)
+
+    def test_late_home_refresh_cannot_replace_a_newer_indexeddb_snapshot(self):
+        script = r"""
+const fs = require('fs'), assert = require('assert');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const match = html.match(/async function refreshProgress\(\) \{[\s\S]*?\n    \}/);
+assert.ok(match, 'homepage refresh function must exist');
+let progressRefreshSequence = 0;
+let recentSessions = [];
+let rendered = null;
+let calls = 0;
+const window = {
+  GymratikInstallGate: { isInstalled: () => true },
+  TrainingProgressStore: { getHomeSnapshot: () => {
+    calls += 1;
+    const value = calls;
+    return new Promise(resolve => setTimeout(() => resolve({ dashboard: { value }, history: [{ value }] }), value === 1 ? 30 : 1));
+  } }
+};
+function updateRecommendationNotice() {}
+function renderProgress(dashboard) { rendered = dashboard.value; }
+eval(`${match[0]}\nPromise.all([refreshProgress(), refreshProgress()])`)
+  .then(() => { assert.strictEqual(rendered, 2); assert.strictEqual(recentSessions[0].value, 2); console.log(JSON.stringify({ ok: true })); })
+  .catch(error => { console.error(error); process.exit(1); });
+"""
+        result = subprocess.run(["node", "-e", script, str(INDEX)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
 
     def test_day1_replaces_cross_day_duplicate_media_id(self):
         day1 = json.loads((ROOT / "data/rutinas_autocontenidas/evidencia/dia1_media_manifest.json").read_text(encoding="utf-8"))

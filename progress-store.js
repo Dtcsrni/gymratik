@@ -1071,6 +1071,36 @@
     };
   }
 
+  async function readHomeDatabase(historyLimit) {
+    const boundedLimit = Math.max(1, Math.min(100, Number(historyLimit) || 100));
+    const db = await openDatabase();
+    const result = await transaction(db, [PROGRESS_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE, SESSION_STORE], 'readonly', (tx) => {
+      const recentSessions = [];
+      const historyRequest = tx.objectStore(SESSION_STORE).index('historySortAt').openCursor(null, 'next');
+      historyRequest.onsuccess = () => {
+        const cursor = historyRequest.result;
+        if (!cursor) return;
+        if (cursor.value?.sessionId) recentSessions.push(cursor.value);
+        if (recentSessions.length < boundedLimit) cursor.continue();
+      };
+      return {
+        progress: tx.objectStore(PROGRESS_STORE).getAll(),
+        sessions: tx.objectStore(SESSION_SUMMARY_STORE).getAll(),
+        activity: tx.objectStore(ACTIVITY_STORE).getAll(),
+        recentSessions,
+      };
+    });
+    return {
+      dashboardData: {
+        progress: result.progress.result || [],
+        sessions: result.sessions.result || [],
+        activity: result.activity.result || [],
+        archives: [],
+      },
+      history: result.recentSessions.map(({ historySortAt, ...session }) => session),
+    };
+  }
+
   async function expireStaleActiveSessions() {
     const today = timeKeys().dayKey;
     const db = await openDatabase();
@@ -1246,6 +1276,15 @@
     return dashboardFrom(data);
   }
 
+  async function getHomeSnapshot(historyLimit = 100) {
+    requireInstalledApp();
+    await migrateLegacyProgressToDatabase();
+    await expireStaleActiveSessions();
+    const snapshot = await readHomeDatabase(historyLimit);
+    const dashboardData = await backfillActivity(snapshot.dashboardData);
+    return { dashboard: dashboardFrom(dashboardData), history: snapshot.history };
+  }
+
   async function requestPersistence() {
     requireInstalledApp();
     if (!navigator.storage?.persist) return false;
@@ -1277,5 +1316,5 @@
     return { indexedDB: true };
   }
 
-  window.TrainingProgressStore = Object.freeze({ capture, archiveAndResetRoutine, clearAll, clearRoutine, getDashboard, getProfile, saveProfile, getHistory, getRoutineState, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
+  window.TrainingProgressStore = Object.freeze({ capture, archiveAndResetRoutine, clearAll, clearRoutine, getDashboard, getHomeSnapshot, getProfile, saveProfile, getHistory, getRoutineState, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
 })();

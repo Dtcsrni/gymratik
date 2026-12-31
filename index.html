@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006450827","imageBytes":"000000042999717","totalBytes":"000000049450544"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006452703","imageBytes":"000000042999717","totalBytes":"000000049452420"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -590,7 +590,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.30.3, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.3">v0.30.3</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.30.4, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.4">v0.30.4</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -926,6 +926,7 @@
     let activeProfile = null;
     let latestDashboard = null;
     let recentSessions = [];
+    let progressRefreshSequence = 0;
     const WEEKDAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
     function numberOr(value, fallback = 0) {
@@ -1627,6 +1628,7 @@
     }
 
     async function refreshProgress() {
+      const refreshSequence = ++progressRefreshSequence;
       if (!window.GymratikInstallGate?.isInstalled()) {
         updateRecommendationNotice(
           { quality: 'unavailable', label: 'Instala Gymratik para analizar tus registros' },
@@ -1643,10 +1645,10 @@
         );
         return;
       }
-      const dashboard = await window.TrainingProgressStore.getDashboard();
-      const history = await window.TrainingProgressStore.getHistory(100);
-      recentSessions = history;
-      renderProgress(dashboard);
+      const snapshot = await window.TrainingProgressStore.getHomeSnapshot(100);
+      if (refreshSequence !== progressRefreshSequence) return;
+      recentSessions = snapshot.history;
+      renderProgress(snapshot.dashboard);
     }
 
     function formatUpdateTimestamp(timestamp) {

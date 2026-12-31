@@ -127,6 +127,42 @@ def run_node(command, *args, **kwargs):
 
 
 class ProgressStoreRuntimeTests(unittest.TestCase):
+    def test_home_snapshot_reads_dashboard_and_recent_history_together(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const indexedDB = createFakeIndexedDB();
+const localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+const window = {
+  indexedDB,
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {}, localStorage
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  const startedAt = Date.now() - 1000;
+  await window.TrainingProgressStore.capture({ routineId: 'day1', state: {
+    e1s1: true,
+    __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' } }
+  } });
+  const reads = [];
+  indexedDB._setBeforeTransactionHook((names, mode) => { if (mode === 'readonly') reads.push([...names].sort()); });
+  const snapshot = await window.TrainingProgressStore.getHomeSnapshot(100);
+  assert.strictEqual(snapshot.dashboard.recordedSeries, 1);
+  assert.strictEqual(snapshot.history.length, 1);
+  assert.strictEqual(snapshot.history[0].status, 'active');
+  assert.strictEqual(snapshot.history[0].routineId, 'day1');
+  const aggregate = reads.find(names => names.includes('sessionDashboardSummary') && names.includes('sessions'));
+  assert.ok(aggregate, 'dashboard summary and detailed history share one readonly transaction');
+  assert.deepStrictEqual(aggregate, ['activity', 'routineProgress', 'sessionDashboardSummary', 'sessions']);
+  console.log(JSON.stringify({ ok: true, readonlyTransactions: reads.length }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["ok"], True)
+
     def test_storage_status_reports_persistence_support_and_granted_state(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');

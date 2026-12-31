@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.4] - 2026-12-31
+
+### Fixed
+
+- La portada compone dashboard e historial desde una única transacción IndexedDB y evita que un refresco lento reemplace una lectura más reciente.
+
 ## [0.30.3] - 2026-12-31
 
 ### Fixed
