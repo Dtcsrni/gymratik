@@ -92,8 +92,12 @@ actual.
   Playwright/Chromium fijados; `.github/workflows/ux-ui-release-gate.yml` lo
   configura como check bloqueante en PR y `main`. Incluye módulos por superficie,
   presupuesto de 30 minutos, reporte de versión/SHA/navegador/duración/log y
-  capturas diagnósticas si falla un módulo. El candidato 0.30.19 (`e819fa5`) pasó
-  los 11 módulos requeridos en GitHub Actions. `six-view-design-system` validó
+  capturas diagnósticas si falla un módulo. Añade el harness de upgrade IndexedDB,
+  restauración y rollback de importación como módulo obligatorio para que los
+  cambios de esquema y la recuperación entre pestañas queden dentro del gate.
+  El candidato 0.30.19 (`e819fa5`) pasó los 11 módulos anteriores requeridos en
+  GitHub Actions; la suite actualizada suma 12 y está pendiente de una corrida
+  completa. `six-view-design-system` validó
   un control positivo de pellizco (escala 1→1.538) y las seis rutas bloqueadas
   en escala 1, con dos puntos táctiles CDP.
 
@@ -120,6 +124,11 @@ actual.
   Es Chromium Linux con fixtures sintéticos; no cubre una PWA instalada ni el
   teléfono físico. La medición de batería y la verificación física del GT 6
   siguen pendientes.
+- El nuevo módulo obligatorio `indexeddb-upgrades-import-rollback` pasó localmente
+  en Edge headless: upgrade desde IndexedDB v1/v2/v4/v5/v6 a v7, recuperación al
+  reabrir, rollback atómico de importación, aviso para cliente obsoleto y bloqueo
+  seguido de reintento. La ejecución local no sustituye la corrida completa de
+  los 12 módulos del gate estable.
 - Los dos escenarios de gesto sostenido con reloj real validan el controlador
   compartido una vez por corrida; las acciones, series y persistencia siguen
   cubiertas en cada día. `python scripts/e2e_routine_activity_check.py

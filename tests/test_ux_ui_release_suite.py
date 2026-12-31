@@ -31,6 +31,7 @@ class UxUiReleaseSuiteContractTests(unittest.TestCase):
             "keyboard-focus-touch-motion",
             "lite-media-resources",
             "routine-functional-all-days",
+            "indexeddb-upgrades-import-rollback",
             "offline-package-and-deep-routes",
         })
         self.assertTrue(all(module.command for module in MODULES))
