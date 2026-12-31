@@ -802,13 +802,13 @@ function recordsFor(routineId) {{ return routineMuscleProfiles[routineId].flatMa
 const now=new Date(2026,10,13,12);
 const fullDay1={{sessionId:'full1',routineId:'day1',startedAt:new Date(2026,10,9,9).getTime(),completedSeries:23,totalSeries:23,status:'completed',completionKind:'complete',performance:recordsFor('day1')}};
 const partialDay2={{sessionId:'partial2',routineId:'day2',startedAt:new Date(2026,10,10,9).getTime(),completedSeries:1,totalSeries:23,status:'completed',completionKind:'partial',performance:[{{exerciseId:'1',setKey:'e1s1'}}]}};
-const measured=measuredMuscleVolume([fullDay1,partialDay2],now);
+const measured=measuredMuscleVolumes([fullDay1,partialDay2],now).sevenDay;
 assert.strictEqual(measured.reliable,true);
 assert.strictEqual(measured.volume.lats,9.5);
 assert.strictEqual(measured.volume.biceps,11.5);
 assert.strictEqual(measured.volume.quads,1);
 assert.strictEqual(measured.volume.glutes,0.5);
-assert.strictEqual(measuredMuscleVolume([fullDay1,partialDay2],now,MUSCLE_RECOVERY_CAUTION_MS).recordedSets,0,'exposure older than 48h is not treated as recent overlap');
+assert.strictEqual(measuredMuscleVolumes([fullDay1,partialDay2],now).recent.recordedSets,0,'exposure older than 48h is not treated as recent overlap');
 const recommendation=recommendedRoutineForWeek([fullDay1,partialDay2],now);
 assert.strictEqual(recommendation.routine.routineId,'day3','after a full upper-body day and one partial lower-body set, the complete upper-body B session best covers the remaining plan deficits');
 assert.strictEqual(recommendation.summary,'Día 3 cubre mejor los grupos con menos series registradas.');
@@ -829,6 +829,14 @@ console.log(JSON.stringify({{measured:measured.volume,recommended:recommendation
         data = json.loads(result.stdout)
         self.assertEqual(data["measured"]["biceps"], 11.5)
         self.assertEqual(data["recommended"], "day3")
+
+    def test_muscle_volume_recommender_orders_history_once_for_both_windows(self):
+        helper = re.search(r"function measuredMuscleVolumes\([\s\S]*?\n    }", self.html)
+        self.assertIsNotNone(helper)
+        self.assertEqual(helper.group(0).count(".sort("), 1)
+        recommendation = re.search(r"function recommendedRoutineForWeek\([\s\S]*?\n    }", self.html)
+        self.assertIsNotNone(recommendation)
+        self.assertEqual(recommendation.group(0).count("measuredMuscleVolumes(detailedHistory, now)"), 1)
 
     def test_recommendation_quality_indicator_explains_measured_fallback_and_session_states(self):
         helper = self.html[self.html.index("function recommendationQualityState"):self.html.index("\n    function renderNextSession")]
@@ -1247,6 +1255,19 @@ assert.match(optionalAfterLower.reason, /Día 4/);
 assert.match(optionalAfterLower.reason, /rotación pendiente/);
 const performanceFor = routineId => context.routineMuscleProfiles[routineId].flatMap(exercise =>
   Array.from({length:exercise.series}, (_, index) => ({exerciseId:exercise.exerciseId, setKey:`e${exercise.exerciseId}s${index + 1}`})));
+const oneValidSet = routineId => performanceFor(routineId).slice(0, 1);
+const windowSessions = [
+  {sessionId:'recent-volume',routineId:'day1',startedAt:now.getTime()-24*60*60*1000,completedSeries:1,performance:oneValidSet('day1')},
+  {sessionId:'recent-volume',routineId:'day1',startedAt:now.getTime()-24*60*60*1000,completedSeries:1,performance:oneValidSet('day1')},
+  {sessionId:'weekly-volume',routineId:'day2',startedAt:now.getTime()-3*24*60*60*1000,completedSeries:1,performance:oneValidSet('day2')},
+  {sessionId:'outside-volume',routineId:'day3',startedAt:now.getTime()-8*24*60*60*1000,completedSeries:1,performance:oneValidSet('day3')},
+  {sessionId:'future-volume',routineId:'day4',startedAt:now.getTime()+1000,completedSeries:1,performance:oneValidSet('day4')}
+];
+const measuredVolumes = context.measuredMuscleVolumes(windowSessions, now);
+assert.strictEqual(measuredVolumes.sevenDay.recordedSets, 2, 'the weekly window includes the recent and three-day sessions once each');
+assert.strictEqual(measuredVolumes.recent.recordedSets, 1, 'the 48-hour window includes only the recent session');
+assert.strictEqual(measuredVolumes.sevenDay.reliable, true);
+assert.strictEqual(measuredVolumes.recent.reliable, true);
 const day1Complete = {sessionId:'e1',routineId:'day1',startedAt:new Date(2026,10,9,9).getTime(),completedSeries:23,totalSeries:23,status:'completed',completionKind:'complete',performance:performanceFor('day1')};
 const day3Complete = {sessionId:'e3',routineId:'day3',startedAt:new Date(2026,10,10,9).getTime(),completedSeries:22,totalSeries:22,status:'completed',completionKind:'complete',performance:performanceFor('day3')};
 const day2PartialPerformance = performanceFor('day2').slice(0,10);

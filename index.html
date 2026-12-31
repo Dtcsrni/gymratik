@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006472646","imageBytes":"000000042999717","totalBytes":"000000049472363"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006474162","imageBytes":"000000042999717","totalBytes":"000000049473879"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -595,7 +595,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.30.23, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.23">v0.30.23</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.30.24, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.24">v0.30.24</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -1219,20 +1219,24 @@
       return volume;
     }
 
-    function measuredMuscleVolume(history, now = new Date(), lookbackMs = MUSCLE_VOLUME_LOOKBACK_MS) {
-      const start = now.getTime() - lookbackMs;
+    function measuredMuscleVolumes(history, now = new Date()) {
+      const nowMs = now.getTime();
+      const windows = [
+        { key: 'sevenDay', start: nowMs - MUSCLE_VOLUME_LOOKBACK_MS },
+        { key: 'recent', start: nowMs - MUSCLE_RECOVERY_CAUTION_MS },
+      ];
+      const results = Object.fromEntries(windows.map(({ key }) => [key, { volume: {}, reliable: true, recordedSets: 0 }]));
+      const seenSessions = Object.fromEntries(windows.map(({ key }) => [key, new Set()]));
       const byRoutine = new Map(routineCatalog.map(routine => [routine.routineId, routine]));
-      const seenSessions = new Set();
-      const volume = {};
-      let reliable = true;
-      let recordedSets = 0;
       const rows = [...(Array.isArray(history) ? history : [])].sort((a, b) => Number(a.startedAt) - Number(b.startedAt));
       rows.forEach(session => {
         const startedAt = Number(session.startedAt) || 0;
-        if (startedAt < start || startedAt > now.getTime() || Number(session.completedSeries) <= 0 || !byRoutine.has(session.routineId)) return;
+        if (startedAt > nowMs || Number(session.completedSeries) <= 0 || !byRoutine.has(session.routineId)) return;
+        const eligibleWindows = windows.filter(({ key, start }) => startedAt >= start
+          && !seenSessions[key].has(session.sessionId || `${session.routineId}:${startedAt}`));
+        if (!eligibleWindows.length) return;
         const sessionKey = session.sessionId || `${session.routineId}:${startedAt}`;
-        if (seenSessions.has(sessionKey)) return;
-        seenSessions.add(sessionKey);
+        eligibleWindows.forEach(({ key }) => seenSessions[key].add(sessionKey));
         const completedSeries = Math.max(0, Math.floor(Number(session.completedSeries) || 0));
         const performance = Array.isArray(session.performance) ? session.performance : [];
         const profileByExercise = new Map((routineMuscleProfiles[session.routineId] || []).map(item => [String(item.exerciseId), item]));
@@ -1241,19 +1245,29 @@
           const exerciseId = String(record?.exerciseId || '').replace(/^e/i, '');
           const setKey = String(record?.setKey || '');
           const match = setKey.match(/^e(\d+)s(\d+)$/i);
-          if (!match || match[1] !== exerciseId) { reliable = false; return; }
+          if (!match || match[1] !== exerciseId) {
+            eligibleWindows.forEach(({ key }) => { results[key].reliable = false; });
+            return;
+          }
           uniqueSets.set(setKey, { record, exerciseId });
         });
-        if (uniqueSets.size !== completedSeries) reliable = false;
+        if (uniqueSets.size !== completedSeries) {
+          eligibleWindows.forEach(({ key }) => { results[key].reliable = false; });
+        }
         uniqueSets.forEach(({ exerciseId }) => {
           const exercise = profileByExercise.get(exerciseId);
-          if (!exercise) { reliable = false; return; }
-          addMuscleVolume(volume, exercise.primary || [], 1, 1);
-          addMuscleVolume(volume, exercise.secondary || [], 1, INDIRECT_SET_WEIGHT);
-          recordedSets += 1;
+          if (!exercise) {
+            eligibleWindows.forEach(({ key }) => { results[key].reliable = false; });
+            return;
+          }
+          eligibleWindows.forEach(({ key }) => {
+            addMuscleVolume(results[key].volume, exercise.primary || [], 1, 1);
+            addMuscleVolume(results[key].volume, exercise.secondary || [], 1, INDIRECT_SET_WEIGHT);
+            results[key].recordedSets += 1;
+          });
         });
       });
-      return { volume, reliable, recordedSets };
+      return results;
     }
 
     function muscleVolumeTargets(routines) {
@@ -1412,8 +1426,9 @@
         return routine && session.status !== 'active' && session.completionKind !== 'partial'
           && Number(session.completedSeries) >= Number(session.totalSeries || routine.totalSeries);
       }).map(session => session.routineId));
-      const sevenDayVolume = measuredMuscleVolume(detailedHistory, now);
-      const recentVolume = measuredMuscleVolume(detailedHistory, now, MUSCLE_RECOVERY_CAUTION_MS);
+      const measuredVolumes = measuredMuscleVolumes(detailedHistory, now);
+      const sevenDayVolume = measuredVolumes.sevenDay;
+      const recentVolume = measuredVolumes.recent;
       const detailedDataAvailable = sevenDayVolume.reliable && recentVolume.reliable && sevenDayVolume.recordedSets > 0;
       const target = muscleVolumeTargets(routines);
       const actual = sevenDayVolume.volume;

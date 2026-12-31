@@ -71,4 +71,6 @@ El gate estático de rendimiento se especifica como **TST-PERF-001** en [TDD-005
 
 **TST-PERF-003** comprueba en los cuatro HTML canónicos y Chromium que los pulsos estáticos del HUD, foco, descanso, progreso y máquina ocupada usan una iteración de hasta 650 ms; los nueve estados del HUD conservan etiqueta/color y movimiento reducido/Lite los apaga. `scripts/e2e_ui_design_system.py` verifica en seis vistas que el movimiento decorativo de Full termina en dos iteraciones, mientras la cuenta regresiva final y el gesto sostenido conservan feedback hasta terminar su interacción. Esto verifica el contrato CSS, no consumo físico.
 
+El contrato nuevo del recomendador se prueba con fixtures sintéticos: calcula sus ventanas de volumen de 7 días y 48 horas con una única ordenación y recorrido, preservando límites, deduplicación, futuro y confiabilidad por ventana. Es una garantía estructural de trabajo; no equivale a un benchmark de CPU ni de batería.
+
 La consistencia visual de seis vistas se verifica con `python -m unittest tests.test_ui_design_system -v` y `python scripts/e2e_ui_design_system.py`; el E2E requiere Playwright y Chromium. Estas pruebas comprueban tokens y superficies, no contraste percibido ni consumo físico en OLED.

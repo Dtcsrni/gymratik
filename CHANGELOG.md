@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.24] - 2026-12-31
+
+### Fixed
+
+- El recomendador comparte una sola ordenación y análisis para los volúmenes de siete días y 48 horas, conservando sus criterios independientes.
+
 ## [0.30.23] - 2026-12-31
 
 ### Fixed
