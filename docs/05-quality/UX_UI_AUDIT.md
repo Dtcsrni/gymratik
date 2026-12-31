@@ -110,6 +110,14 @@ actual.
 
 ## Pendientes con evidencia requerida
 
+- El candidato 0.31.0, SHA `a08230058940040e49cd718fcc255e879e54533a`, pasó
+  localmente los 13 módulos obligatorios en 1 277.41 s con Chromium
+  149.0.7827.55 y Playwright 1.61.0. Incluye 65 citas con retratos, fotos de
+  rutina externalizadas con disponibilidad offline y zoom bloqueado en las
+  seis vistas. Ver [reporte por módulo](evidence/ux-ui-release-0.31.0-2026-12-31.md).
+  El run #25 de CI aún está en curso y la instalación/prueba física del GT 6
+  permanece pendiente.
+
 - Desde 0.30.2, las cuatro rutinas muestran primero póster local y solicitan el
   medio animado solo cuando queda visible en modo Full; Lite, movimiento
   reducido y pestañas ocultas conservan el póster. `--resources-only` comprobó
@@ -182,7 +190,7 @@ actual.
 | PERF-012 | El estado `update-detected` ejecutaba `updateDetectedGlow` indefinidamente en el splash y el aviso, aunque solo comunica que hay una actualización preparándose. | `display-mode.css` limita ambos pulsos a dos ciclos en Full; Lite mantiene cero animaciones. Unit test y Chromium verifican `animationIterationCount=2` en ambas superficies; la descarga y su indicador de progreso siguen operando. No es una medición de batería. |
 
 | PERF-008 | Al cambiar el filtro de periodo, el historial ejecutaba hasta tres veces la misma validación completa de hitos sobre el mismo lote de sesiones: para la tarjeta de hitos, cargas y marcas de revisión. | `records.js` ahora conserva el resultado puro por identidad del arreglo inmutable de sesiones con `WeakMap`; los tres paneles comparten el cálculo y un refresco con otro lote crea un resultado nuevo. `tests.test_records` protege el contrato y el E2E existente compara valores antes/después del filtro. Se reduce el trabajo repetido del hilo principal; no se atribuye ahorro medido de batería ni porcentaje de rendimiento. |
-| PERF-009 | El recomendador ordenaba y recorría dos veces el mismo lote de sesiones para obtener volumen medido de 7 días y exposición reciente de 48 horas, volviendo a validar los mismos registros y series. | `measuredMuscleVolumes` ordena el lote una vez y aporta cada sesión elegible a ambas ventanas en el mismo análisis, manteniendo deduplicación y confiabilidad separadas. `test_muscle_volume_recommendation_counts_confirmed_direct_and_indirect_sets` y `test_homepage_weekly_pills_and_recommendation_use_local_completed_training` protegen límites, duplicados, sesiones futuras y el resultado visible. Reduce una ordenación y evita validar dos veces sesiones compartidas; no se atribuye reducción medida de CPU o batería. |
+| PERF-009 | El recomendador ordenaba y recorría dos veces el mismo lote de sesiones para obtener volumen medido de 7 días y exposición reciente de 48 horas; además, construía el mismo índice de ejercicios para cada sesión. | `measuredMuscleVolumes` ordena el lote una vez, aporta cada sesión elegible a ambas ventanas en un recorrido y reutiliza mapas de ejercicios por rutina. Las pruebas cubren límites, duplicados, sesiones futuras y resultado visible. En 10,000 sesiones sintéticas, 0.31.0→0.31.1 bajó la mediana del cálculo 19.20 % con salidas idénticas; la cifra es del host Node, no equivale a batería ni rendimiento de un teléfono. Ver [benchmark reproducible](evidence/recommendation-profile-cache-0.31.1-2026-12-31.md). |
 
 | UX-027 | El historial convertía cualquier estado distinto de `completed` en «En curso», ocultando si una sesión había sido abandonada, editada o expirada. | Portada e historial ahora traducen `active`, `completed`, `abandoned`, `edited`, `expired` y `completionKind=partial` a rótulos separados. `tests.test_records_e2e` importa fixtures de los seis estados y comprueba sus etiquetas renderizadas; el contrato de portada protege «Expirada». |
 

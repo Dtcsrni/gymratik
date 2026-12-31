@@ -62,7 +62,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-TRN-025 | RISK-004 | SDD-001 | TST-TRN-025 | Verified (4-day synthetic E2E; physical device pending) |
 | FUN-TRN-026 | RISK-004 | SDD-001 | TST-TRN-026 | Implemented; 4-day synthetic browser E2E passed; physical device check pending |
 | FUN-TRN-027 | RISK-004 | SDD-001 | TST-TRN-027 | Implemented; 28 exercise labels verified in 4-day synthetic E2E; physical device check pending |
-| NFR-PRF-001 | RISK-004, RISK-011 | SDD-004 | TST-PERF-001, TST-PERF-007, [auditoría de batería y energía](../05-quality/ENERGY_OPTIMIZATION_AUDIT.md) | 0.31.0 externaliza 24 imágenes embebidas de Día 1–2 sin recomprimirlas; la métrica local y E2E offline se documentan en [evidencia](../05-quality/evidence/inline-routine-images-0.31.0-2026-12-31.md); batería física pendiente |
+| NFR-PRF-001 | RISK-004, RISK-011 | SDD-004 | TST-PERF-001, TST-PERF-007, [auditoría de batería y energía](../05-quality/ENERGY_OPTIMIZATION_AUDIT.md) | 0.31.1 externaliza 24 imágenes embebidas de Día 1–2 y reduce 19.20 % la mediana del recomendador en 10,000 filas sintéticas con salidas idénticas; ver [medios](../05-quality/evidence/inline-routine-images-0.31.0-2026-12-31.md) y [algoritmo](../05-quality/evidence/recommendation-profile-cache-0.31.1-2026-12-31.md); batería física pendiente |
 | NFR-PRF-002 | RISK-004, RISK-011 | SDD-004, ADR-029, ADR-032 | TST-PERF-002, TST-PERF-004, TST-PERF-005, TST-PERF-006 | Snapshot de portada en una transacción y respuesta fuera de orden cubiertos por pruebas runtime; expiración atómica, consultas acotadas, reutilización del análisis del historial y ventanas del recomendador en una pasada verificadas; GT 6 físico pendiente |
 | NFR-PRF-003 | RISK-011 | ADR-027 | TST-PERF-003 indicadores finitos y ciclos decorativos acotados | Verificado en Chromium local: cuatro rutinas y seis vistas; feedback de cuenta regresiva/gesto preservado; consumo físico pendiente |
 | NFR-REL-001 | RISK-004, RISK-014 | ADR-013, ADR-015, ADR-028 | TST-PWA-012, TST-PRO-025 | Partial |
@@ -82,7 +82,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-005 | RISK-004 | ADR-030 | TST-PWA-041 | Verificado en cuatro rutinas a 390×844; destino de calentamiento y movimiento reducido comprobados |
 | NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042, TST-UX-002 | Zoom bloqueado en contrato estático y en E2E de seis vistas; el control positivo de pellizco funciona; validación física pendiente |
 | NFR-USA-007 | RISK-004, RISK-011 | SDD-004 | TST-PWA-043 | Disclosure accesible describe criterios, fallback y límites del algoritmo de cargas; E2E Chromium aprobado; evaluación con usuario pendiente |
-| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | 0.30.29 pasó 13/13 localmente en 1 274.27 s y en CI run #24; cubre seis vistas, zoom, cuatro rutinas, IndexedDB, Lite y offline. GT 6 físico pendiente; ver [evidencia](../05-quality/evidence/ux-ui-release-0.30.29-2026-12-31.md) |
+| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | 0.31.0 pasó 13/13 localmente en 1 277.41 s; cubre seis vistas, zoom, responsividad, cuatro rutinas, IndexedDB, Lite y offline. CI run #25 en curso al actualizar la ficha; GT 6 físico pendiente. Ver [evidencia](../05-quality/evidence/ux-ui-release-0.31.0-2026-12-31.md) |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |
