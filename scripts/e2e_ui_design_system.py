@@ -85,6 +85,40 @@ def verify_functional_motion_is_preserved(page) -> dict[str, str]:
     return motion
 
 
+def verify_mobile_pinch_zoom_locked(browser, base_url: str) -> list[dict[str, object]]:
+    """Comprueba que un pellizco sintético no cambia la escala visual en las seis rutas."""
+    context = browser.new_context(
+        viewport={"width": 390, "height": 844},
+        device_scale_factor=1,
+        is_mobile=True,
+        has_touch=True,
+    )
+    results: list[dict[str, object]] = []
+    try:
+        for route in ROUTES:
+            page = context.new_page()
+            try:
+                page.goto(base_url + route, wait_until="domcontentloaded")
+                before = page.evaluate("window.visualViewport?.scale")
+                if before is None or abs(before - 1) > 0.01:
+                    raise AssertionError(f"La escala inicial no es 1 en {route}: {before!r}")
+                session = context.new_cdp_session(page)
+                session.send(
+                    "Input.synthesizePinchGesture",
+                    {"x": 195, "y": 400, "scaleFactor": 2, "relativeSpeed": 800},
+                )
+                page.wait_for_timeout(250)
+                after = page.evaluate("window.visualViewport?.scale")
+                if after is None or abs(after - 1) > 0.01:
+                    raise AssertionError(f"El pellizco cambió la escala visual en {route}: {before!r} → {after!r}")
+                results.append({"route": route, "scaleBefore": before, "scaleAfter": after})
+            finally:
+                page.close()
+    finally:
+        context.close()
+    return results
+
+
 class QuietHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -168,10 +202,12 @@ def main() -> int:
     base_url = f"http://127.0.0.1:{server.server_port}"
     snapshots = []
     functional_motion = None
+    pinch_zoom = None
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
+                pinch_zoom = verify_mobile_pinch_zoom_locked(browser, base_url)
                 context = browser.new_context(viewport={"width": 412, "height": 915})
                 for route in ROUTES:
                     page = context.new_page()
@@ -283,7 +319,7 @@ def main() -> int:
     for snapshot in snapshots[1:]:
         if snapshot["tokens"] != expected or snapshot["full"] != expected_full:
             raise AssertionError(f"Los tokens difieren entre vistas: {snapshots}")
-    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "homepageRecommendation": snapshots[0]["recommendationQuality"], "ambientMotion": [snapshot["ambientMotion"] for snapshot in snapshots], "functionalMotion": functional_motion, "delayedFirstPaint": first_paint}, ensure_ascii=False))
+    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "homepageRecommendation": snapshots[0]["recommendationQuality"], "ambientMotion": [snapshot["ambientMotion"] for snapshot in snapshots], "functionalMotion": functional_motion, "pinchZoom": pinch_zoom, "delayedFirstPaint": first_paint}, ensure_ascii=False))
     return 0
 
 
