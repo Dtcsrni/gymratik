@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.14] - 2026-12-31
+
+### Fixed
+
+- Los indicadores diarios y las sugerencias de días ignoran sesiones con fecha futura; solo una sesión real de hoy actualiza el avance o descarta el recordatorio.
+
 ## [0.30.13] - 2026-12-31
 
 ### Fixed

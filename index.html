@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006462881","imageBytes":"000000042999717","totalBytes":"000000049462598"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006463365","imageBytes":"000000042999717","totalBytes":"000000049463082"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -590,7 +590,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.30.13, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.13">v0.30.13</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.30.14, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.14">v0.30.14</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -1116,9 +1116,10 @@
     }
 
     function commonTrainingDays(history) {
-      const cutoff = Date.now() - 56 * MILLISECONDS_PER_DAY;
+      const now = Date.now();
+      const cutoff = now - 56 * MILLISECONDS_PER_DAY;
       const counts = Array(7).fill(0);
-      history.filter(session => session.warmupCompleted === true && Number(session.completedSeries) > 0 && Number(session.startedAt) >= cutoff).forEach(session => { counts[new Date(Number(session.startedAt)).getDay()] += 1; });
+      history.filter(session => { const startedAt = Number(session.startedAt); return session.warmupCompleted === true && Number(session.completedSeries) > 0 && Number.isFinite(startedAt) && startedAt >= cutoff && startedAt <= now; }).forEach(session => { counts[new Date(Number(session.startedAt)).getDay()] += 1; });
       return counts.map((count, day) => ({ day, count })).filter(item => item.count).sort((a, b) => b.count - a.count || a.day - b.day);
     }
 
@@ -1135,10 +1136,11 @@
     function updateRoutineReminder() {
       if (!routineReminder || !activeProfile?.remindersEnabled) { if (routineReminder) routineReminder.hidden = true; return; }
       const now = new Date();
+      const currentTime = now.getTime();
       const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       let suppressed = false;
       try { suppressed = localStorage.getItem('gymratik-reminder-dismissed-v1') === dateKey; } catch (_) {}
-      const trainedToday = recentSessions.some(session => { const t = Number(session.startedAt); return session.warmupCompleted === true && Number(session.completedSeries) > 0 && t > 0 && new Date(t).toDateString() === now.toDateString(); });
+      const trainedToday = recentSessions.some(session => { const t = Number(session.startedAt); return session.warmupCompleted === true && Number(session.completedSeries) > 0 && t > 0 && t <= currentTime && new Date(t).toDateString() === now.toDateString(); });
       const due = activeProfile.reminderDays?.includes(now.getDay());
       routineReminder.hidden = !due || trainedToday || suppressed;
       routineReminderText.textContent = 'Hoy suele ser uno de tus días de entrenamiento. Si te viene bien, elige cualquier sesión.';
@@ -1343,8 +1345,9 @@
     function renderTodayProgress(dashboard, now = new Date()) {
       if (!todayProgressCard || !todayProgressValue || !todayProgressTrack || !todayProgressDetail) return;
       const isToday = timestamp => {
-        const date = new Date(Number(timestamp));
-        return Number.isFinite(date.getTime()) && date.getFullYear() === now.getFullYear()
+        const startedAt = Number(timestamp);
+        const date = new Date(startedAt);
+        return Number.isFinite(date.getTime()) && startedAt <= now.getTime() && date.getFullYear() === now.getFullYear()
           && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
       };
       const active = recentSessions

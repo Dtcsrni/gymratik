@@ -1123,6 +1123,55 @@ console.log(JSON.stringify({ ok: true }));
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"ok": True})
 
+    def test_homepage_ignores_future_sessions_in_day_indicators(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const dayHelpers = html.match(/function commonTrainingDays\([\s\S]*?(?=\n    function localWeekBounds)/);
+const todayHelper = html.match(/function renderTodayProgress\([\s\S]*?(?=\n    function recommendedRoutineForWeek)/);
+assert.ok(dayHelpers && todayHelper, 'day indicators must expose testable helpers');
+const fixedNow = new Date(2026, 10, 13, 12).getTime();
+const RealDate = Date;
+class FixedDate extends RealDate { constructor(...args) { super(...(args.length ? args : [fixedNow])); } static now() { return fixedNow; } }
+const trackSpan = { style: { setProperty() {} } };
+const context = {
+  Date: FixedDate,
+  MILLISECONDS_PER_DAY: 86400000,
+  localStorage: { getItem: () => null },
+  activeProfile: { remindersEnabled: true, reminderDays: [new FixedDate().getDay()] },
+  recentSessions: [],
+  routineReminder: { hidden: true },
+  routineReminderText: { textContent: '' },
+  todayProgressCard: { hidden: true },
+  todayProgressValue: { textContent: '' },
+  todayProgressTrack: { hidden: true, setAttribute() {}, querySelector: () => trackSpan },
+  todayProgressDetail: { textContent: '' },
+  boundedNumber: (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback,
+  routineCatalog: [{ routineId: 'day1', day: 'Día 1' }],
+};
+vm.createContext(context);
+vm.runInContext(`${dayHelpers[0]}\n${todayHelper[0]}`, context);
+const future = { startedAt: fixedNow + 60*60*1000, warmupCompleted: true, completedSeries: 1, totalSeries: 20, status: 'active', routineId: 'day1' };
+assert.deepStrictEqual(Array.from(context.commonTrainingDays([future])), [], 'future sessions must not suggest a training day');
+context.recentSessions = [future];
+context.updateRoutineReminder();
+assert.strictEqual(context.routineReminder.hidden, false, 'a future session must not dismiss today reminder');
+context.renderTodayProgress({ todaySeries: 0 }, new FixedDate());
+assert.strictEqual(context.todayProgressCard.hidden, true, 'a future session must not appear as active today progress');
+const valid = { ...future, startedAt: fixedNow - 60*60*1000 };
+assert.strictEqual(context.commonTrainingDays([valid]).length, 1);
+context.recentSessions = [valid];
+context.updateRoutineReminder();
+assert.strictEqual(context.routineReminder.hidden, true, 'a valid session today still dismisses the reminder');
+context.renderTodayProgress({ todaySeries: 0 }, new FixedDate());
+assert.strictEqual(context.todayProgressCard.hidden, false);
+assert.strictEqual(context.todayProgressValue.textContent, '1/20 series');
+console.log(JSON.stringify({ ok: true }));
+"""
+        result = subprocess.run(["node", "-e", script, str(INDEX)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
     def test_homepage_weekly_pills_and_recommendation_use_local_completed_training(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
