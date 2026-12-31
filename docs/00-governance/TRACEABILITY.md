@@ -17,7 +17,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-PWA-011 | RISK-011 | ADR-019 | TST-PWA-033 | Partial |
 | FUN-PWA-012 | RISK-011 | ADR-019 | TST-PWA-034 | Partial |
 | FUN-PWA-013 | RISK-004, RISK-011 | ADR-020 | TST-PWA-035 | Partial |
-| FUN-PWA-014 | RISK-011 | ADR-026 | TST-PWA-036 | Partial |
+| FUN-PWA-014 | RISK-011 | ADR-026 | TST-PWA-036 | PWA 0.30.29 publicada y verificada en run #121; manifiesto y 223 rutas precargadas respondieron HTTP 200 |
 | FUN-PWA-015 | RISK-011 | SDD-004 | TST-PWA-039 | Implemented; CI validation pending |
 | FUN-PRO-001 | RISK-004 | ADR-013 | TST-PRO-001 | Verificado: IndexedDB conserva campos; Chromium local confirma guardado accesible in situ; store runtime rechaza fechas imposibles/futuras, acepta año bisiesto y conserva el perfil válido |
 | FUN-PRO-002 | RISK-004, RISK-014 | ADR-015, ADR-028, ADR-029, ADR-034 | TST-PRO-002, TST-PRO-025 | Upgrade, rollback y E2E local de dos pestañas verificados; actualización PWA instalada pendiente |
@@ -43,7 +43,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-PRO-022 | RISK-004 | SDD-001 | TST-PRO-022 | Partial |
 | FUN-PRO-023 | RISK-004, RISK-011 | ADR-027 | TST-PRO-023, TST-PERF-001 | Partial; medición física pendiente |
 | FUN-PRO-024 | RISK-004 | SDD-004 | TST-PRO-024 | Implemented; navegador móvil pendiente |
-| FUN-PRO-025 | RISK-004, RISK-014 | ADR-028, ADR-029, ADR-032, ADR-033, ADR-035 | TST-PRO-025 | Partial; upgrade v7→v8 y coherencia de la proyección compacta en validación; PWA instalada y GT6 pendientes |
+| FUN-PRO-025 | RISK-004, RISK-014 | ADR-028, ADR-029, ADR-032, ADR-033, ADR-035 | TST-PRO-025 | Upgrade v7→v8, proyección compacta, rollback/importación y reintento entre pestañas verificados en E2E local; PWA instalada y GT 6 pendientes |
 | FUN-TRN-010 | RISK-004 | SDD-001 | TST-TRN-010 | Partial |
 | FUN-TRN-011 | RISK-004 | SDD-001 | TST-TRN-011 | Partial |
 | FUN-TRN-012 | RISK-004 | SDD-001 | TST-TRN-012 | Partial |
@@ -67,8 +67,8 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-PRF-003 | RISK-011 | ADR-027 | TST-PERF-003 indicadores finitos y ciclos decorativos acotados | Verificado en Chromium local: cuatro rutinas y seis vistas; feedback de cuenta regresiva/gesto preservado; consumo físico pendiente |
 | NFR-REL-001 | RISK-004, RISK-014 | ADR-013, ADR-015, ADR-028 | TST-PWA-012, TST-PRO-025 | Partial |
 | NFR-REL-002 | RISK-004 | ADR-015 | TST-PWA-013 | Partial |
-| NFR-REL-003 | RISK-011 | SDD-005 | TST-PWA-037, TST-PWA-038 | SemVer CI pasó en run #249; `TST-PWA-038` y el gate UX/UI de 13 módulos pasaron en run #16, incluido progreso accesible de actualización; GT 6 físico pendiente |
-| NFR-AVA-001 | RISK-011 | ADR-017 | TST-PWA-014 | Partial; navegador físico pendiente |
+| NFR-REL-003 | RISK-011 | SDD-005 | TST-PWA-037, TST-PWA-038 | 0.30.29 SemVer validado localmente; publicación verificada en run #121; gate UX/UI 13/13 pasó en CI run #24 con progreso accesible de actualización; GT 6 físico pendiente |
+| NFR-AVA-001 | RISK-011 | ADR-017 | TST-PWA-014 | E2E offline de 0.30.29 pasó para paquete y rutas profundas; verificación en navegador instalado pendiente |
 | NFR-REC-001 | RISK-014 | ADR-015, ADR-028 | TST-PWA-015 | Partial |
 | NFR-SEC-002 | RISK-003 | SDD-004 | TST-PWA-020 | Partial |
 | NFR-SEC-003 | RISK-003 | ADR-015 | TST-PWA-021 | Partial |
@@ -82,7 +82,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-005 | RISK-004 | ADR-030 | TST-PWA-041 | Verificado en cuatro rutinas a 390×844; destino de calentamiento y movimiento reducido comprobados |
 | NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042, TST-UX-002 | Zoom bloqueado en contrato estático y en E2E de seis vistas; el control positivo de pellizco funciona; validación física pendiente |
 | NFR-USA-007 | RISK-004, RISK-011 | SDD-004 | TST-PWA-043 | Disclosure accesible describe criterios, fallback y límites del algoritmo de cargas; E2E Chromium aprobado; evaluación con usuario pendiente |
-| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | Run #16 aprobó 13/13 módulos en SHA `de9df9ef9303c7c5d8fad14b56cac0da5b2ec957` en 1427.66 s; incluye zoom bloqueado en seis vistas, IndexedDB/importación/offline y progreso accesible de actualización. Realme GT 6 físico pendiente; ver [evidencia detallada](../05-quality/evidence/ux-ui-release-0.30.20-2026-12-31.md) |
+| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | 0.30.29 pasó 13/13 localmente en 1 274.27 s y en CI run #24; cubre seis vistas, zoom, cuatro rutinas, IndexedDB, Lite y offline. GT 6 físico pendiente; ver [evidencia](../05-quality/evidence/ux-ui-release-0.30.29-2026-12-31.md) |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |

@@ -240,4 +240,6 @@ actual.
   Playwright 1.61.0 fijado. En Historial, el globo decorativo se oculta hasta
   560 px para no cubrir la explicación; los seis flujos y el zoom bloqueado
   quedaron incluidos en el gate. Ver [evidencia de 0.30.29](evidence/ux-ui-release-0.30.29-2026-12-31.md).
-  La validación CI y física en GT 6 siguen pendientes.
+  El gate UX/UI de CI también pasó en el run 24 para el commit documental
+  `6af580751063ebe11ad00d5cd3b3e2d75a0fa20b`; la validación física en GT 6 y la
+  medición de batería siguen pendientes.
