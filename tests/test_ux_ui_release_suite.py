@@ -20,7 +20,7 @@ class UxUiReleaseSuiteContractTests(unittest.TestCase):
         names = {module.name for module in MODULES}
         self.assertEqual(len(names), len(MODULES), "module names must be unique")
         self.assertEqual(names, {
-            "contracts-home-history-contrast-zoom",
+            "contracts-home-history-contrast-zoom-lock",
             "six-view-design-system",
             "history-states-actions-keyboard-touch",
             "first-run-profile-dialogs",

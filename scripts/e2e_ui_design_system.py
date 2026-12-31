@@ -188,9 +188,13 @@ def main() -> int:
                         "const probe=document.createElement('div');document.documentElement.append(probe);"
                         "const resolved={};for(const token of ['--gk-canvas','--gk-surface','--gk-surface-raised']){"
                         "probe.style.backgroundColor=`var(${token})`;resolved[token]=getComputedStyle(probe).backgroundColor}"
-                        "probe.remove();return {tokens:Object.fromEntries(tokens.map(token=>[token,style.getPropertyValue(token).trim()])),resolved}}",
+                        "probe.remove();const viewport=document.querySelector('meta[name=viewport]')?.content||'';"
+                        "return {tokens:Object.fromEntries(tokens.map(token=>[token,style.getPropertyValue(token).trim()])),resolved,"
+                        "zoomDisabled:/maximum-scale\\s*=\\s*1/i.test(viewport)&&/user-scalable\\s*=\\s*no/i.test(viewport),viewport}}",
                         list(TOKENS),
                     )
+                    if not values["zoomDisabled"]:
+                        raise AssertionError(f"La política de zoom móvil no está desactivada en {route}: {values['viewport']!r}")
                     if values["resolved"]["--gk-canvas"] != "rgb(0, 0, 0)":
                         raise AssertionError(f"El lienzo no es negro en {route}: {values}")
                     if values["resolved"]["--gk-surface"] != "rgb(8, 13, 18)" or values["resolved"]["--gk-surface-raised"] != "rgb(13, 20, 26)":

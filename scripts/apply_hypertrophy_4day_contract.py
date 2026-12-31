@@ -45,12 +45,13 @@ REST_INTERVALS = {
 }
 
 
-def allow_browser_zoom(source: str) -> str:
-    """Remove viewport directives that disable user-controlled page zoom."""
+def disable_browser_zoom(source: str) -> str:
+    """Constrain mobile page scaling while preserving responsive safe-area settings."""
     return re.sub(
         r'(<meta\b(?=[^>]*\bname=["\']viewport["\'])[^>]*\bcontent=["\'])([^"\']*)(["\'][^>]*>)',
         lambda match: match.group(1)
-        + re.sub(r',?\s*(?:maximum-scale|user-scalable)=[^,]+', '', match.group(2))
+        + re.sub(r',?\s*(?:maximum-scale|user-scalable)=[^,]+', '', match.group(2), flags=re.I).rstrip().rstrip(",")
+        + ", maximum-scale=1, user-scalable=no"
         + match.group(3),
         source,
         count=1,
@@ -1101,7 +1102,7 @@ def apply_interaction_redesign(source: str) -> str:
             count=1,
             flags=re.I | re.S,
         )
-    source = allow_browser_zoom(source)
+    source = disable_browser_zoom(source)
     interaction_style = re.search(
         r'<style\s+data-enhancement="exercise-focus-occupied-quote-v12">.*?</style>',
         INTERACTION_REDESIGN,

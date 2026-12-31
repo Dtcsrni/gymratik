@@ -33,7 +33,7 @@ class Module:
 
 
 MODULES = (
-    Module("contracts-home-history-contrast-zoom", ("-m", "unittest", "tests.test_homepage", "tests.test_records", "tests.test_ui_design_system")),
+    Module("contracts-home-history-contrast-zoom-lock", ("-m", "unittest", "tests.test_homepage", "tests.test_records", "tests.test_ui_design_system")),
     Module("six-view-design-system", ("scripts/e2e_ui_design_system.py",), "E2E_UI_DESIGN_SYSTEM_OK"),
     Module("history-states-actions-keyboard-touch", ("-m", "unittest", "tests.test_records_e2e"), screenshot_route="/records.html"),
     Module("first-run-profile-dialogs", ("scripts/e2e_routine_activity_check.py", "--first-run-only"), "E2E_FIRST_RUN_HOME_OK"),

@@ -33,12 +33,12 @@ class RecordsScreenContractTests(unittest.TestCase):
         self.assertIn('href="./#profile"', nav)
         self.assertIn('href="./app-navigation.css"', self.page)
 
-    def test_records_allow_browser_zoom_for_accessibility(self):
+    def test_records_disables_mobile_page_zoom(self):
         viewport = re.search(r'<meta name="viewport" content="([^"]+)"', self.page)
         self.assertIsNotNone(viewport)
         self.assertIn("width=device-width", viewport.group(1))
-        self.assertNotIn("maximum-scale", viewport.group(1))
-        self.assertNotIn("user-scalable", viewport.group(1))
+        self.assertIn("maximum-scale=1", viewport.group(1))
+        self.assertIn("user-scalable=no", viewport.group(1))
 
     def test_hidden_page_pauses_css_animations(self):
         self.assertIn(':root[data-page-hidden="true"] *', (ROOT / "display-mode.css").read_text(encoding="utf-8"))

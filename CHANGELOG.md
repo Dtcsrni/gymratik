@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.17] - 2026-12-31
+
+### Fixed
+
+- Se desactiva el zoom de página móvil en portada, historial y rutinas, con una política común en las seis vistas y el generador canónico.
+
 ## [0.30.16] - 2026-12-31
 
 ### Fixed
