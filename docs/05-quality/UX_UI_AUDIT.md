@@ -225,3 +225,10 @@ actual.
   del historial medida en PERF-010. Ver
   [reporte de suite](evidence/ux-ui-release-0.30.27-2026-12-31.md). La prueba
   física en GT 6 y medición de batería siguen pendientes.
+
+- El candidato 0.30.28, SHA `8781434d7bdf5fcae679950a23d0bc7c254707ff`, pasó
+  13/13 módulos del gate UX/UI en 1 263.25 s, con Chromium 149.0.7827.55 y
+  Playwright 1.61.0 fijado. El nuevo E2E confirma dos pulsos para ambas
+  superficies de actualización; temporizador y gesto sostenido conservan su
+  repetición funcional. Ver [evidencia de 0.30.28](evidence/ux-ui-release-0.30.28-2026-12-31.md).
+  La validación física en GT 6 y el ahorro de batería siguen pendientes.
