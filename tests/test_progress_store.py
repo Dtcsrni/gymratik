@@ -66,6 +66,7 @@ class ProgressStoreContractTests(unittest.TestCase):
                 self.assertIn("__progressUpdatedAt", source)
                 self.assertEqual(source.count("const storedRoutineState = () =>"), 1)
                 self.assertIn("routineStorageFailure", source)
+                self.assertIn("Cierra esa pestaña y pulsa Reintentar recuperación", source)
 
     def test_progress_store_serializes_database_writes_and_has_no_operational_localstorage_fallback(self):
         self.assertIn("writeQueues", self.source)

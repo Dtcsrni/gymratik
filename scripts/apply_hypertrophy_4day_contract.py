@@ -250,7 +250,9 @@ def standardize_central_progress_restore(source: str) -> str:
       }
       notice.replaceChildren();
       const message = document.createElement('p');
-      message.textContent = 'No se pudo recuperar el avance desde la base de datos. El registro guardado no se ha borrado; reintenta para habilitar los controles.';
+      message.textContent = error?.message === 'IndexedDB está bloqueada por otra pestaña'
+        ? 'IndexedDB está bloqueada por otra pestaña. Cierra esa pestaña y pulsa Reintentar recuperación; el avance guardado sigue intacto.'
+        : 'No se pudo recuperar el avance desde la base de datos. El registro guardado no se ha borrado; reintenta para habilitar los controles.';
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.textContent = 'Reintentar recuperación';
@@ -1496,8 +1498,9 @@ def apply() -> list[str]:
         updated = _ensure_routine_display_head(updated)
         updated = _move_routine_display_stylesheets_to_tail(updated)
         updated = standardize_progress_indicator_motion(updated)
-        files[day].write_text(updated, encoding="utf-8", newline="\n")
-        changed.append(filename)
+        if updated != texts[day]:
+            files[day].write_text(updated, encoding="utf-8", newline="\n")
+            changed.append(filename)
     media_manifest = ROOT / "media-optimization-manifest.json"
     if media_manifest.is_file():
         from apply_optimized_media_references import apply_references

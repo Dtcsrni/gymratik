@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.12] - 2026-12-31
+
+### Fixed
+
+- Las rutinas explican cuando otra pestaña bloquea la recuperación de IndexedDB e indican cómo reintentar sin perder el avance guardado.
+
 ## [0.30.11] - 2026-12-31
 
 ### Fixed

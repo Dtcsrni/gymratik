@@ -7631,7 +7631,9 @@ Aceptar: marcar máquina ocupada. Cancelar: descartar solo la serie en curso. La
       }
       notice.replaceChildren();
       const message = document.createElement('p');
-      message.textContent = 'No se pudo recuperar el avance desde la base de datos. El registro guardado no se ha borrado; reintenta para habilitar los controles.';
+      message.textContent = error?.message === 'IndexedDB está bloqueada por otra pestaña'
+        ? 'IndexedDB está bloqueada por otra pestaña. Cierra esa pestaña y pulsa Reintentar recuperación; el avance guardado sigue intacto.'
+        : 'No se pudo recuperar el avance desde la base de datos. El registro guardado no se ha borrado; reintenta para habilitar los controles.';
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.textContent = 'Reintentar recuperación';
