@@ -214,3 +214,12 @@ actual.
   importación/rollback y precache offline. Ver
   [evidencia de citas](evidence/bodybuilder-quotes-2026-12-31.md). La prueba
   física en GT 6 y medición de batería siguen pendientes.
+
+- El candidato 0.30.27, SHA `60f28a92432bd5f5346ec095a08964f20f5a6e4a`, pasó
+  localmente 13/13 módulos UX/UI en 1 267.57 s con Chromium 149.0.7827.55 y
+  Playwright 1.61.0 fijado. El gate confirmó seis vistas con zoom bloqueado,
+  navegación, acciones, cuatro rutinas, estados Lite, IndexedDB, actualización
+  del Service Worker y rutas offline. También incluye la agregación de periodos
+  del historial medida en PERF-010. Ver
+  [reporte de suite](evidence/ux-ui-release-0.30.27-2026-12-31.md). La prueba
+  física en GT 6 y medición de batería siguen pendientes.
