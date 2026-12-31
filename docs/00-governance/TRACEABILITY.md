@@ -67,7 +67,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-PRF-003 | RISK-011 | ADR-027 | TST-PERF-003 indicadores finitos y ciclos decorativos acotados | Verificado en Chromium local: cuatro rutinas y seis vistas; feedback de cuenta regresiva/gesto preservado; consumo físico pendiente |
 | NFR-REL-001 | RISK-004, RISK-014 | ADR-013, ADR-015, ADR-028 | TST-PWA-012, TST-PRO-025 | Partial |
 | NFR-REL-002 | RISK-004 | ADR-015 | TST-PWA-013 | Partial |
-| NFR-REL-003 | RISK-011 | SDD-005 | TST-PWA-037, TST-PWA-038 | SemVer CI pasó en run #243; `TST-PWA-038` y el gate UX/UI de 13 módulos pasaron en run #14, incluido progreso accesible de actualización |
+| NFR-REL-003 | RISK-011 | SDD-005 | TST-PWA-037, TST-PWA-038 | SemVer CI pasó en run #249; `TST-PWA-038` y el gate UX/UI de 13 módulos pasaron en run #16, incluido progreso accesible de actualización; GT 6 físico pendiente |
 | NFR-AVA-001 | RISK-011 | ADR-017 | TST-PWA-014 | Partial; navegador físico pendiente |
 | NFR-REC-001 | RISK-014 | ADR-015, ADR-028 | TST-PWA-015 | Partial |
 | NFR-SEC-002 | RISK-003 | SDD-004 | TST-PWA-020 | Partial |
@@ -82,7 +82,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-005 | RISK-004 | ADR-030 | TST-PWA-041 | Verificado en cuatro rutinas a 390×844; destino de calentamiento y movimiento reducido comprobados |
 | NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042, TST-UX-002 | Zoom bloqueado en contrato estático y en E2E de seis vistas; el control positivo de pellizco funciona; validación física pendiente |
 | NFR-USA-007 | RISK-004, RISK-011 | SDD-004 | TST-PWA-043 | Disclosure accesible describe criterios, fallback y límites del algoritmo de cargas; E2E Chromium aprobado; evaluación con usuario pendiente |
-| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | Run #14 aprobó 13/13 módulos en SHA `0beb2da2c20d3173c038c68fa5d657f20efea545` en 1320.19 s; incluye E2E de progreso accesible de actualización. Realme GT 6 físico pendiente |
+| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | Run #16 aprobó 13/13 módulos en SHA `de9df9ef9303c7c5d8fad14b56cac0da5b2ec957` en 1427.66 s; incluye zoom bloqueado en seis vistas, IndexedDB/importación/offline y progreso accesible de actualización. Realme GT 6 físico pendiente; ver [evidencia detallada](../05-quality/evidence/ux-ui-release-0.30.20-2026-12-31.md) |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |

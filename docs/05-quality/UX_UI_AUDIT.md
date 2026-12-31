@@ -143,6 +143,13 @@ actual.
   en 1320.19 s, con PWA 0.30.19, Chromium 149.0.7827.55 y Playwright 1.61.0;
   el módulo emitió `E2E_UPDATE_NOTICE_OK` en 2.07 s. [Evidencia del run #14](https://github.com/Dtcsrni/gymratik/actions/runs/52925993482).
   La prueba sintética no valida la PWA instalada ni el teléfono físico.
+- El candidato 0.30.20, SHA `de9df9ef9303c7c5d8fad14b56cac0da5b2ec957`, pasó
+  13/13 módulos UX/UI en el run [#16](https://github.com/Dtcsrni/gymratik/actions/runs/52932735404)
+  en 1427.66 s, con Chromium 149.0.7827.55 y Playwright 1.61.0. Incluye zoom
+  bloqueado en seis vistas, previsualización de respaldo, upgrade/rollback
+  IndexedDB, navegación offline y flujos de las cuatro rutinas. El reporte por
+  módulo está en [evidencia 0.30.20](evidence/ux-ui-release-0.30.20-2026-12-31.md);
+  no sustituye la prueba física del GT 6 ni mediciones de energía.
 - Los dos escenarios de gesto sostenido con reloj real validan el controlador
   compartido una vez por corrida; las acciones, series y persistencia se cubren
   en cada día. El módulo `routine-functional-all-days` del run #13 pasó en las
