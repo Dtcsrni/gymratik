@@ -41,7 +41,7 @@ actual.
 | UX-016 | La confirmación del reemplazo de respaldo y del reinicio general usaba el diálogo del navegador, con una presentación ajena a la app y sin un resumen visual de la acción. | Un diálogo de Gymratik explica el alcance, muestra «Volver» y una acción destructiva explícita, mantiene Tab/Shift+Tab dentro, recibe foco en cancelar, restaura el foco al cerrar, admite Escape y respeta movimiento reducido. No usa blur en el fondo. |
 | UX-017 | El panel de progreso de cada rutina reemplazaba el total canónico por el número fijo 28 después de cargar JavaScript; el Día 1 mostraba 0/23 en el resumen y 0/28 en el panel gamificado. | El denominador ahora se deriva de las series planificadas por rutina y se etiqueta «series efectivas». El calentamiento permanece como hito independiente. `test_gamification_series_counter_matches_each_routine_plan` y `scripts/e2e_routine_activity_check.py --gamification-only` cubren los cuatro días. |
 | UX-018 | El primer paso de la sesión quedaba varios bloques debajo de una cabecera visual extensa, sin un acceso directo que explicara cómo comenzar. | Cada cabecera muestra «Empezar por el calentamiento» con un indicador de paso y lleva al control real de seguimiento. La llegada animada es breve y se apaga con movimiento reducido o Lite. `test_each_routine_exposes_a_guided_start_link_to_warmup` y `scripts/e2e_routine_activity_check.py --guided-start-only` lo verifican en los cuatro días. |
-| UX-022 | La explicación plegable de almacenamiento en Ajustes aún nombraba IndexedDB v5 después de migrar el producto a v6, lo que contradecía el esquema real y podía confundir la recuperación de datos. | El texto visible indica el esquema vigente; una prueba lo compara directamente con `DB_VERSION` para mantener sincronizados la interfaz y la base local. |
+| UX-022 | La explicación plegable de almacenamiento en Ajustes aún nombraba IndexedDB v5 después de migrar el producto a v7, lo que contradecía el esquema real y podía confundir la recuperación de datos. | El texto visible indica el esquema vigente; una prueba lo compara directamente con `DB_VERSION` para mantener sincronizados la interfaz y la base local. |
 | UX-023 | La portada justificaba la rutina sugerida, pero no explicaba qué significaba el conteo de músculos secundarios ni que la señal de 48 h era solo una cautela; podía parecer una valoración personalizada de recuperación. | El disclosure «Ver explicación completa» presenta el motivo dinámico y el método, incluida la ventana, los pesos y el desempate no clínico. Es accesible por teclado y no cambia la recomendación ni oculta la opción de descansar. `test_recommendation_explains_its_estimates_and_non_clinical_limits` y `scripts/e2e_ui_design_system.py` validan contenido y apertura/overflow a 320 px. |
 | UX-024 | La explicación completa del recomendador ocupaba 6–7 líneas junto al CTA y empujaba acciones secundarias fuera del primer viewport móvil. | La portada muestra una síntesis de una frase y concentra el motivo detallado más el método en un solo disclosure nativo. En Chromium móvil sintético 390×844, el bloque pasó de 282 a 107 px y «Mi perfil» quedó visible encima de la navegación fija. La elección y evidencia del algoritmo no cambian; los tests verifican motivo breve/detallado, disclosure plegado y altura/overflow a 320 px. |
 | UX-025 | La portada, el historial y las cuatro rutinas limitaban la ampliación de pantalla con `maximum-scale=1` y `user-scalable=no`, lo que impedía el zoom manual a personas que lo necesitan. | Se retiraron las restricciones de escala en las seis vistas y del generador de rutinas. Pruebas de contrato verifican que el zoom nativo queda permitido y que se conserva el ajuste adaptable/áreas seguras. |
@@ -97,21 +97,23 @@ actual.
   28 tarjetas y la alternancia Lite/Full; `--offline-only` comprobó el paquete
   completo y las rutas profundas. Esto valida solicitudes/renderizado, no
   consumo físico de energía.
-- El manifiesto 0.30.7 incluye 223 URL y suma 49 313 099 bytes, bajo el
+- El manifiesto 0.30.8 incluye 223 URL y suma 49 314 334 bytes, bajo el
   presupuesto de 50 000 000. La estimación visible de paquete conocido suma
-  49 453 301 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
+  49 454 536 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium móvil sintético validó la versión 0.30.7 con
+- Chromium móvil sintético validó la versión 0.30.8 con
   `python scripts/e2e_routine_activity_check.py --offline-only`: las cuatro
   rutinas y rutas profundas estuvieron disponibles desde el precache sin
   solicitudes requeridas fallidas. El recorrido funcional de cuatro días,
   28 ejercicios y 90 series se ejecutó previamente en 0.26.6; aún no se
-  repitió tras 0.30.7. No se conectó un Realme GT 6 ni se midió energía física.
+  repitió tras 0.30.8. No se conectó un Realme GT 6 ni se midió energía física.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el
   tamaño del paquete ni modifica la frecuencia del panel.
+
+| DB-001 | El algoritmo filtra sesiones por `startedAt`, mientras la portada cortaba el cursor por `updatedAt`; una actualización tardía podía excluir un entreno reciente o incluir uno antiguo. | IndexedDB v7 añade `sessions.startedSortAt` y migra/backfillea el índice sin sustituir `historySortAt`; la ventana de recomendación y sugerencias ahora sigue la fecha de inicio, conserva el historial visible por fecha de actualización y no expone índices en API o backup. Tests unitarios cubren ambos desfases y Playwright verifica upgrades v4/v5/v6→v7; la actualización instalada sigue pendiente. |

@@ -2,7 +2,7 @@
   'use strict';
 
   const DB_NAME = 'entrenamiento-progress';
-  const DB_VERSION = 6;
+  const DB_VERSION = 7;
   const PROGRESS_STORE = 'routineProgress';
   const SESSION_STORE = 'sessions';
   const SESSION_SUMMARY_STORE = 'sessionDashboardSummary';
@@ -197,12 +197,14 @@
         const summaryStore = request.transaction.objectStore(SESSION_SUMMARY_STORE);
         if (!sessionStore.indexNames.contains('profileId')) sessionStore.createIndex('profileId', 'profileId');
         if (!sessionStore.indexNames.contains('historySortAt')) sessionStore.createIndex('historySortAt', 'historySortAt');
+        if (!sessionStore.indexNames.contains('startedSortAt')) sessionStore.createIndex('startedSortAt', 'startedSortAt');
         const sessionCursor = sessionStore.openCursor();
         sessionCursor.onsuccess = () => {
           const cursor = sessionCursor.result;
           if (!cursor) return;
           const session = cursor.value;
           const historySortAt = -(Number(session.updatedAt) || Number(session.endedAt) || Number(session.startedAt) || 0);
+          const startedSortAt = -(Number(session.startedAt) || 0);
           let changed = false;
           if (!session.profileId) {
             session.profileId = DEFAULT_PROFILE_ID;
@@ -210,6 +212,10 @@
           }
           if (session.historySortAt !== historySortAt) {
             session.historySortAt = historySortAt;
+            changed = true;
+          }
+          if (session.startedSortAt !== startedSortAt) {
+            session.startedSortAt = startedSortAt;
             changed = true;
           }
           if (changed) cursor.update(session);
@@ -436,6 +442,7 @@
       totalSeries: nonNegativeNumber(record.totalSeries),
       updatedAt: record.updatedAt,
       historySortAt: -(Number(record.updatedAt) || Number(record.sessionEndedAt) || Number(record.sessionStartedAt) || 0),
+      startedSortAt: -(Number(record.sessionStartedAt) || 0),
       performance: Array.isArray(record.performance) ? record.performance : [],
       warmupPerformance: normalizeWarmupPerformance(record.warmupPerformance, Number(record.updatedAt) || Date.now()),
     };
@@ -663,6 +670,7 @@
               putSession(tx, {
                 ...session,
                 historySortAt: -(Number(session.updatedAt) || Number(session.endedAt) || Number(session.startedAt) || 0),
+                startedSortAt: -(Number(session.startedAt) || 0),
               });
             }
           });
@@ -805,7 +813,7 @@
       };
       return recent;
     });
-    return sessions.map(({ historySortAt, ...session }) => session);
+    return sessions.map(({ historySortAt, startedSortAt, ...session }) => session);
   }
 
   async function getRoutineState(routineId) {
@@ -917,7 +925,7 @@
     await expireStaleActiveSessions();
     const profile = await getProfile();
     const data = await readDatabase();
-    data.sessions = data.sessions.map(({ historySortAt, ...session }) => session);
+    data.sessions = data.sessions.map(({ historySortAt, startedSortAt, ...session }) => session);
     return {
       format: 'gymratik-backup',
       schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -952,8 +960,10 @@
       });
       const normalizedSession = { ...session };
       delete normalizedSession.historySortAt;
+      delete normalizedSession.startedSortAt;
       const historySortAt = -(Number(session.updatedAt) || Number(session.endedAt) || Number(session.startedAt) || 0);
-      return { ...normalizedSession, historySortAt, performance: cleanPerformance, warmupPerformance: normalizeWarmupPerformance(warmupPerformance, Number(session.updatedAt) || Date.now(), true), profileId: DEFAULT_PROFILE_ID };
+      const startedSortAt = -(Number(session.startedAt) || 0);
+      return { ...normalizedSession, historySortAt, startedSortAt, performance: cleanPerformance, warmupPerformance: normalizeWarmupPerformance(warmupPerformance, Number(session.updatedAt) || Date.now(), true), profileId: DEFAULT_PROFILE_ID };
     });
     const activity = data.activity.filter((item) => item && typeof item.activityKey === 'string' && ROUTINES[item.routineId]).map((item) => ({ ...item, profileId: DEFAULT_PROFILE_ID }));
     const archives = Array.isArray(data.archives)
@@ -1076,12 +1086,21 @@
     const db = await openDatabase();
     const result = await transaction(db, [PROGRESS_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE, SESSION_STORE], 'readonly', (tx) => {
       const analysisSessions = [];
-      const historyRequest = tx.objectStore(SESSION_STORE).index('historySortAt').openCursor(null, 'next');
+      const recentSessions = [];
+      const sessionStore = tx.objectStore(SESSION_STORE);
+      const historyRequest = sessionStore.index('historySortAt').openCursor(null, 'next');
       historyRequest.onsuccess = () => {
         const cursor = historyRequest.result;
         if (!cursor) return;
-        const updatedAt = -Number(cursor.value?.historySortAt);
-        if (cutoff && Number.isFinite(updatedAt) && updatedAt < cutoff) return;
+        if (cursor.value?.sessionId) recentSessions.push(cursor.value);
+        if (recentSessions.length < 100) cursor.continue();
+      };
+      const analysisRequest = sessionStore.index('startedSortAt').openCursor(null, 'next');
+      analysisRequest.onsuccess = () => {
+        const cursor = analysisRequest.result;
+        if (!cursor) return;
+        const startedAt = -Number(cursor.value?.startedSortAt);
+        if (cutoff && Number.isFinite(startedAt) && startedAt < cutoff) return;
         if (cursor.value?.sessionId) analysisSessions.push(cursor.value);
         cursor.continue();
       };
@@ -1089,6 +1108,7 @@
         progress: tx.objectStore(PROGRESS_STORE).getAll(),
         sessions: tx.objectStore(SESSION_SUMMARY_STORE).getAll(),
         activity: tx.objectStore(ACTIVITY_STORE).getAll(),
+        recentSessions,
         analysisSessions,
       };
     });
@@ -1099,7 +1119,8 @@
         activity: result.activity.result || [],
         archives: [],
       },
-      analysisHistory: result.analysisSessions.map(({ historySortAt, ...session }) => session),
+      history: result.recentSessions.map(({ historySortAt, startedSortAt, ...session }) => session),
+      analysisHistory: result.analysisSessions.map(({ historySortAt, startedSortAt, ...session }) => session),
     };
   }
 
@@ -1156,6 +1177,7 @@
             session.expiredAt = now;
             session.updatedAt = now;
             session.historySortAt = -now;
+            session.startedSortAt = -(Number(session.startedAt) || 0);
             sessionStore.put(session);
             summaryStore.put(toDashboardSession(session));
           };
@@ -1286,7 +1308,7 @@
     const dashboardData = await backfillActivity(snapshot.dashboardData);
     return {
       dashboard: dashboardFrom(dashboardData),
-      history: snapshot.analysisHistory.slice(0, 100),
+      history: snapshot.history,
       analysisHistory: snapshot.analysisHistory,
     };
   }

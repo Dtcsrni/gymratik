@@ -88,7 +88,7 @@ function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
           return;
         }
         tx.oncomplete?.();
-      }, 10);
+      }, 100);
       return tx;
     }, close() {}
   };
@@ -153,20 +153,30 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   for (let index = 0; index < 105; index += 1) {
     const updatedAt = Date.now() - index * 60 * 60 * 1000;
     const sessionId = `recent-${index}`;
-    const session = { sessionId, routineId: 'day2', startedAt: updatedAt, endedAt: updatedAt, updatedAt, historySortAt: -updatedAt, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 23 };
+    const session = { sessionId, routineId: 'day2', startedAt: updatedAt, endedAt: updatedAt, updatedAt, historySortAt: -updatedAt, startedSortAt: -updatedAt, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 23 };
     sessions.set(sessionId, structuredClone(session));
     summaries.set(sessionId, { sessionId, routineId: session.routineId, startedAt: session.startedAt, endedAt: session.endedAt, status: session.status, completionKind: session.completionKind, completedSeries: 1 });
   }
   const oldUpdatedAt = Date.now() - 70 * 24 * 60 * 60 * 1000;
-  sessions.set('outside-window', { sessionId: 'outside-window', routineId: 'day3', startedAt: oldUpdatedAt, updatedAt: oldUpdatedAt, historySortAt: -oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 22, totalSeries: 22 });
+  sessions.set('outside-window', { sessionId: 'outside-window', routineId: 'day3', startedAt: oldUpdatedAt, updatedAt: oldUpdatedAt, historySortAt: -oldUpdatedAt, startedSortAt: -oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 22, totalSeries: 22 });
   summaries.set('outside-window', { sessionId: 'outside-window', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 22 });
+  const recentStart = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  sessions.set('late-update', { sessionId: 'late-update', routineId: 'day4', startedAt: recentStart, endedAt: recentStart + 3600000, updatedAt: oldUpdatedAt, historySortAt: -oldUpdatedAt, startedSortAt: -recentStart, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
+  summaries.set('late-update', { sessionId: 'late-update', routineId: 'day4', startedAt: recentStart, endedAt: recentStart + 3600000, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
+  sessions.set('recent-update-old-session', { sessionId: 'recent-update-old-session', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt + 3600000, updatedAt: Date.now(), historySortAt: -Date.now(), startedSortAt: -oldUpdatedAt, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
+  summaries.set('recent-update-old-session', { sessionId: 'recent-update-old-session', routineId: 'day3', startedAt: oldUpdatedAt, endedAt: oldUpdatedAt + 3600000, status: 'completed', completionKind: 'complete', completedSeries: 1, totalSeries: 22 });
   const reads = [];
   indexedDB._setBeforeTransactionHook((names, mode) => { if (mode === 'readonly') reads.push([...names].sort()); });
   const snapshot = await window.TrainingProgressStore.getHomeSnapshot(cutoff);
-  assert.strictEqual(snapshot.dashboard.recordedSeries, 128, 'dashboard snapshot still includes all completed and active records');
+  assert.strictEqual(snapshot.dashboard.recordedSeries, 130, 'dashboard snapshot still includes all completed and active records');
   assert.strictEqual(snapshot.history.length, 100, 'display history remains bounded to 100 recent rows');
-  assert.strictEqual(snapshot.analysisHistory.length, 106, 'recommendation history includes every row in the requested time window');
+  assert.strictEqual(snapshot.analysisHistory.length, 107, 'recommendation history includes every session started in the requested time window');
   assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'recent-104'), true, 'rows beyond display limit remain available to the algorithm');
+  assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'late-update'), true, 'session start time, not a stale update time, defines the recommendation window');
+  assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'recent-update-old-session'), false, 'a recent edit does not make an older workout part of the recommendation window');
+  assert.strictEqual(snapshot.history.length, 100, 'visible history remains independently bounded by the update-time index');
+  assert.strictEqual(snapshot.history.some(session => session.sessionId === 'recent-update-old-session'), true, 'recent edits still appear in the visible update-ordered history');
+  assert.strictEqual(snapshot.history.some(session => session.sessionId === 'late-update'), false, 'old update time does not move a recent workout into the visible history order');
   assert.strictEqual(snapshot.analysisHistory.some(session => session.sessionId === 'outside-window'), false, 'older rows stop at the IndexedDB history index cutoff');
   assert.strictEqual(snapshot.history[0].status, 'completed');
   const aggregate = reads.find(names => names.includes('sessionDashboardSummary') && names.includes('sessions'));

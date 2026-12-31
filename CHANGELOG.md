@@ -4,6 +4,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.8] - 2026-12-31
+
+### Fixed
+
+- El recomendador usa la fecha de inicio de cada sesión y una ventana IndexedDB v7 independiente del orden visual del historial.
+- La migración v6→v7 rellena el índice nuevo sin borrar sesiones; API y respaldos omiten sus claves internas.
+- El historial visible conserva el orden por última actualización y su límite de 100 filas; el análisis mantiene toda la ventana de 56 días.
+
 ## [0.30.7] - 2026-12-31
 
 ### Fixed
