@@ -43,6 +43,9 @@ class HomepageContractTests(unittest.TestCase):
         self.assertIn("maximum-scale=1", viewport.group(1))
         self.assertIn("user-scalable=no", viewport.group(1))
 
+    def test_homepage_labels_expired_sessions_explicitly(self):
+        self.assertIn("expired: 'Expirada'", self.html)
+
     def test_homepage_exposes_all_canonical_routines(self):
         routine_paths = (
             "Rutina_Dia_1_Espalda_Biceps_V1.html",

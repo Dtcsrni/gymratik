@@ -7,7 +7,7 @@ Este modelo describe los datos que la PWA mantiene en el origen del navegador. N
 ## Registros principales
 
 - **Perfil local:** preferencias mínimas para personalizar la interfaz. No es una cuenta ni identidad autenticada.
-- **Sesión:** fecha local/instante, día de rutina y estado (`active`, `completed`, `abandoned` o `edited`) según el esquema vigente. Las sesiones cerradas guardan `completionKind` (`complete` o `partial`) para distinguir terminar toda la rutina de cerrar voluntariamente con avance parcial; es un campo opcional compatible con respaldos previos.
+- **Sesión:** fecha local/instante, día de rutina y estado (`active`, `completed`, `abandoned`, `edited` o `expired`) según el esquema vigente. Las sesiones cerradas guardan `completionKind` (`complete`, `partial` o `expired`) para distinguir terminar toda la rutina, cerrar voluntariamente con avance parcial o expirar por fecha; el campo es opcional compatible con respaldos previos.
 - **Serie:** ejercicio, repeticiones, carga opcional y unidad; solo una serie confirmada cuenta como completada.
 - **Snapshot operativo:** progreso temporal de una rutina para continuar la sesión y reflejar la semana local.
 - **Metadata:** versión de esquema y datos auxiliares necesarios para migrar o restaurar.

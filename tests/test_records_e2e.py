@@ -63,6 +63,19 @@ def milestone_fixture() -> dict:
             "performance": performance,
         }
 
+    def status_session(session_id: str, status: str, completion_kind: str) -> dict:
+        record = session(session_id, 6, 0)
+        record.update({
+            "label": f"Fixture {session_id}",
+            "status": status,
+            "completionKind": completion_kind,
+            "completedSeries": 0,
+            "performance": [],
+        })
+        if status == "active":
+            record["endedAt"] = None
+        return record
+
     return {
         "format": "gymratik-backup",
         "schemaVersion": 3,
@@ -80,13 +93,18 @@ def milestone_fixture() -> dict:
                 session("fixture-3", 10, 80),
                 session("fixture-4", 5, 20),
                 session("fixture-5", 1, 12.5, reps=10),
+                status_session("active", "active", "active"),
+                status_session("partial", "completed", "partial"),
+                status_session("abandoned", "abandoned", "complete"),
+                status_session("edited", "edited", "complete"),
+                status_session("expired", "expired", "expired"),
             ],
         },
     }
 
 
 class RecordsMilestoneE2ETests(unittest.TestCase):
-    def test_installed_records_flow_filters_and_excludes_implausible_loads(self) -> None:
+    def test_installed_records_flow_filters_validates_loads_and_labels_session_states(self) -> None:
         handler = functools.partial(QuietStaticHandler, directory=str(ROOT))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -133,6 +151,9 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
                     self.assertIn("ANTERIOR", page.locator("#sessionComparison").inner_text())
                     self.assertRegex(page.locator("#sessionComparison .comparison-metric").nth(1).locator(".metric-delta").inner_text(), r"\+2 · \+25(?:[,.]0)? %")
                     self.assertEqual(page.locator("#periodComparison .period-compare-card").count(), 2)
+                    status_labels = page.locator("#sessionHistory .session-meta").all_inner_texts()
+                    for expected_status in ("Completada", "En curso", "Terminada · parcial", "Abandonada", "Editada", "Expirada"):
+                        self.assertTrue(any(expected_status in label for label in status_labels), (expected_status, status_labels))
                     self.assertEqual(page.locator("#weeklyChart .week-column").count(), 12)
                     self.assertEqual(page.locator("#dailyChart .daily-column").count(), 14)
                     self.assertEqual(page.locator("#monthlyChart .month-column").count(), 6)
@@ -157,10 +178,10 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
                     self.assertEqual(page.locator("#statSessions").inner_text(), "2")
                     page.locator("#periodFilter").select_option("all")
                     self.assertEqual(page.locator("#statSessions").inner_text(), "5")
-                    self.assertIn("5 sesiones más recientes (límite 50)", page.locator("#dataStatus").inner_text())
+                    self.assertIn("10 sesiones más recientes (límite 50)", page.locator("#dataStatus").inner_text())
                     self.assertIn("gráficas completas de los últimos 6 meses", page.locator("#dataStatus").inner_text())
                     stored = page.evaluate("window.TrainingProgressStore.exportData()")
-                    self.assertEqual(len(stored["data"]["sessions"]), 5)
+                    self.assertEqual(len(stored["data"]["sessions"]), 10)
                     raw_loads = [record["load"] for session in stored["data"]["sessions"] for record in session["performance"]]
                     self.assertIn(80, raw_loads)
                     self.assertIn(2, raw_loads)

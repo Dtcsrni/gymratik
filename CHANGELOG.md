@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.22] - 2026-12-31
+
+### Fixed
+
+- El historial y la portada distinguen sesiones activas, completas, parciales, abandonadas, editadas y expiradas.
+
 ## [0.30.21] - 2026-12-31
 
 ### Fixed

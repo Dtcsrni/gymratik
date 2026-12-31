@@ -12,6 +12,10 @@
   const dateOf = session => Number(session?.startedAt) || Number(session?.updatedAt) || Number(session?.endedAt) || 0;
   const dateLabel = value => value ? new Intl.DateTimeFormat('es-MX', { day:'numeric', month:'short', year:'numeric' }).format(new Date(value)) : 'Fecha no disponible';
   const sessionTitle = session => String(session?.label || session?.routineId || 'Sesión de entrenamiento');
+  const SESSION_STATUS_LABELS = Object.freeze({ active:'En curso', completed:'Completada', abandoned:'Abandonada', edited:'Editada', expired:'Expirada' });
+  const sessionStatusLabel = session => session?.completionKind === 'partial'
+    ? 'Terminada · parcial'
+    : (SESSION_STATUS_LABELS[session?.status] || 'Registrada');
   const safeRecords = session => Array.isArray(session?.performance) ? session.performance.filter(item => item && typeof item === 'object') : [];
   const historyRecordKey = (session, record) => `${String(session?.sessionId || dateOf(session))}:${String(session?.routineId || '')}:${String(record?.exerciseId || normalizeName(record?.exerciseName))}:${String(record?.setKey || record?.setNumber || '')}`;
   const LOAD_PROFILES = [
@@ -525,7 +529,7 @@
       const details = make('details');
       const summary = make('summary');
       summary.append(make('span', 'session-title', sessionTitle(session)));
-      summary.append(make('span', 'session-meta', `${dateLabel(dateOf(session))} · ${session.status === 'completed' ? 'Completada' : 'En curso'}`));
+      summary.append(make('span', 'session-meta', `${dateLabel(dateOf(session))} · ${sessionStatusLabel(session)}`));
       summary.append(make('span', 'session-badge', `${number(session.completedSeries)}/${number(session.totalSeries)} series`));
       const performance = make('div', 'session-performance');
       const rows = safeRecords(session).sort((a,b) => number(a.setNumber) - number(b.setNumber));

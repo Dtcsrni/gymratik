@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006472201","imageBytes":"000000042999717","totalBytes":"000000049471918"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006472539","imageBytes":"000000042999717","totalBytes":"000000049472256"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -595,7 +595,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.30.21, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.21">v0.30.21</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.30.22, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.22">v0.30.22</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -1030,7 +1030,7 @@
       window.setTimeout(() => motivationMessage.classList.remove('motivation-updating'), 700);
     }
 
-    const sessionStatusLabels = { active: 'En curso', completed: 'Completada', abandoned: 'Abandonada', edited: 'Editada' };
+    const sessionStatusLabels = { active: 'En curso', completed: 'Completada', abandoned: 'Abandonada', edited: 'Editada', expired: 'Expirada' };
     const profileAvatars = {
       female: { src: './data/profile/mouse-female-effort.webp', alt: 'Ratona haciendo press con mancuerna, con expresión de esfuerzo' },
       male: { src: './data/profile/mouse-male-effort.webp', alt: 'Ratón haciendo press con mancuerna, con expresión de esfuerzo' },
