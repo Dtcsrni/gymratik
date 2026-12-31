@@ -115,8 +115,16 @@ actual.
   149.0.7827.55 y Playwright 1.61.0. Incluye 65 citas con retratos, fotos de
   rutina externalizadas con disponibilidad offline y zoom bloqueado en las
   seis vistas. Ver [reporte por módulo](evidence/ux-ui-release-0.31.0-2026-12-31.md).
-  El run #25 de CI aún está en curso y la instalación/prueba física del GT 6
-  permanece pendiente.
+  El gate de CI #25 terminó correctamente; la instalación/prueba física del GT
+  6 permanece pendiente.
+- El candidato 0.31.1, SHA `089fbb2e41cc45990da0ab46dbaeec2a82ae0c08`, también
+  pasó 13/13 módulos localmente en 1 276.57 s con Chromium 149.0.7827.55 y
+  Playwright 1.61.0. Incluye reutilización del índice de ejercicios del
+  recomendador, con equivalencia funcional y benchmark −19.20 % en 10 000
+  sesiones sintéticas. Ver [suite 0.31.1](evidence/ux-ui-release-0.31.1-2026-12-31.md)
+  y [benchmark del algoritmo](evidence/recommendation-profile-cache-0.31.1-2026-12-31.md).
+  El gate remoto 0.31.1 se ejecutará al sincronizar; prueba física GT 6 y
+  consumo real siguen pendientes.
 
 - Desde 0.30.2, las cuatro rutinas muestran primero póster local y solicitan el
   medio animado solo cuando queda visible en modo Full; Lite, movimiento
