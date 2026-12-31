@@ -150,6 +150,12 @@ actual.
   IndexedDB, navegación offline y flujos de las cuatro rutinas. El reporte por
   módulo está en [evidencia 0.30.20](evidence/ux-ui-release-0.30.20-2026-12-31.md);
   no sustituye la prueba física del GT 6 ni mediciones de energía.
+- El candidato 0.30.21, SHA `92991abfb19c0b228334627b4f62bd448c8549b4`, pasó
+  13/13 módulos UX/UI localmente en 1 306.95 s con Chromium 149.0.7827.55 y
+  Playwright 1.61.0 fijado. Incluye el nuevo análisis compartido del historial,
+  zoom bloqueado, las cuatro rutinas, Lite/medios, upgrade/rollback IndexedDB y
+  rutas offline. Ver [evidencia detallada](evidence/ux-ui-release-0.30.21-2026-12-31.md).
+  La publicación en CI y la validación física del GT 6 siguen pendientes.
 - Los dos escenarios de gesto sostenido con reloj real validan el controlador
   compartido una vez por corrida; las acciones, series y persistencia se cubren
   en cada día. El módulo `routine-functional-all-days` del run #13 pasó en las
