@@ -96,8 +96,10 @@ actual.
   restauración y rollback de importación como módulo obligatorio para que los
   cambios de esquema y la recuperación entre pestañas queden dentro del gate.
   El candidato 0.30.19 (`e819fa5`) pasó los 11 módulos anteriores requeridos en
-  GitHub Actions; la suite actualizada suma 12 y está pendiente de una corrida
-  completa. `six-view-design-system` validó
+  GitHub Actions. El gate de 12 módulos pasó en el commit `64c06d1` (run
+  [#12](https://github.com/Dtcsrni/gymratik/actions/runs/52918058673)); el run
+  actual `#13` sobre `efd9a41` valida además la importación v3 corregida y sigue
+  pendiente. `six-view-design-system` validó
   un control positivo de pellizco (escala 1→1.538) y las seis rutas bloqueadas
   en escala 1, con dos puntos táctiles CDP.
 
@@ -128,8 +130,8 @@ actual.
   en Edge headless: upgrade desde IndexedDB v1/v2/v4/v5/v6 a v7, recuperación al
   reabrir, rollback atómico de importación, aceptación real de respaldo v3 y
   reexportación a v4, aviso para cliente obsoleto y bloqueo seguido de reintento.
-  La ejecución local no sustituye la corrida completa de los 12 módulos del gate
-  estable.
+  El run #12 aprobó los 12 módulos antes de corregir el fixture v3; la ejecución
+  local actual no sustituye la corrida #13 del candidato corregido.
 - Los dos escenarios de gesto sostenido con reloj real validan el controlador
   compartido una vez por corrida; las acciones, series y persistencia siguen
   cubiertas en cada día. `python scripts/e2e_routine_activity_check.py
