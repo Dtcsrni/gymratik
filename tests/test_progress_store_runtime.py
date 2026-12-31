@@ -1208,6 +1208,9 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
     __performance: { '1': { e1s1: { reps: 10, load: 40, loadUnit: 'kg' } } }
   } });
   const before = await store.exportData();
+  const preview = store.previewImport(before);
+  assert.strictEqual(preview.schemaVersion, 4);
+  assert.deepStrictEqual({ ...preview.counts }, { routines: 1, sessions: 1, performanceRecords: 1, activity: 1, archives: 0 });
   const invalid = {
     format: 'gymratik-backup', schemaVersion: 4,
     profile: { schemaVersion: 3, displayName: 'No debe reemplazar', units: 'imperial' },
@@ -1243,6 +1246,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
     data: { progress: [{ routineId: 'day2', snapshot: deeplyNestedSnapshot }], sessions: [], activity: [], archives: [] }
   };
   await assert.rejects(store.importData(deeplyNested));
+  assert.throws(() => store.previewImport(deeplyNested));
   const after = await store.exportData();
   const withoutExportTimestamp = value => { const copy = JSON.parse(JSON.stringify(value)); delete copy.exportedAt; return copy; };
   assert.deepStrictEqual(withoutExportTimestamp(after), withoutExportTimestamp(before), 'invalid import must leave profile, progress, sessions, activity and archives unchanged');

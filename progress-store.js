@@ -1060,6 +1060,20 @@
     return { profile: normalizeProfile(payload.profile), data: { progress, sessions, activity, archives } };
   }
 
+  function previewImport(payload) {
+    const imported = normalizeImport(payload);
+    return {
+      schemaVersion: payload.schemaVersion,
+      counts: {
+        routines: imported.data.progress.length,
+        sessions: imported.data.sessions.length,
+        performanceRecords: imported.data.sessions.reduce((total, session) => total + session.performance.length, 0),
+        activity: imported.data.activity.length,
+        archives: imported.data.archives.length,
+      },
+    };
+  }
+
   async function importData(payload) {
     requireInstalledApp();
     const imported = normalizeImport(payload);
@@ -1427,5 +1441,5 @@
     return { indexedDB: true };
   }
 
-  window.TrainingProgressStore = Object.freeze({ capture, archiveAndResetRoutine, clearAll, clearRoutine, getDashboard, getHomeSnapshot, getProfile, saveProfile, getHistory, getHistoryWindow, getRoutineState, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
+  window.TrainingProgressStore = Object.freeze({ capture, archiveAndResetRoutine, clearAll, clearRoutine, getDashboard, getHomeSnapshot, getProfile, saveProfile, getHistory, getHistoryWindow, getRoutineState, exportData, previewImport, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
 })();

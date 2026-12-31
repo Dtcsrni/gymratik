@@ -924,6 +924,9 @@ console.log(JSON.stringify({{ok:true}}));
         self.assertIn('id="importDataButton" class="button secondary" type="button">Importar respaldo</button>', settings_area)
         self.assertIn('id="dataBackupStatus" class="profile-status data-backup-status" role="status" aria-live="polite"', settings_area)
         self.assertIn('<dialog id="dataActionDialog" class="data-action-dialog" aria-labelledby="dataActionTitle" aria-describedby="dataActionMessage">', self.html)
+        self.assertIn('id="dataActionPreview" class="data-action-preview" role="group" aria-label="Contenido del respaldo" hidden', self.html)
+        self.assertIn("window.TrainingProgressStore.previewImport(payload)", self.html)
+        self.assertIn("dataActionDialog.setAttribute('aria-describedby', counts ? 'dataActionMessage dataActionPreview' : 'dataActionMessage')", self.html)
         self.assertIn('@media (prefers-reduced-motion:reduce) { .data-action-dialog[open] { animation:none; } }', self.html)
         self.assertIn("if (event.key !== 'Tab') return", self.html)
         self.assertIn('if (event.shiftKey && activeIndex <= 0)', self.html)
@@ -932,7 +935,8 @@ console.log(JSON.stringify({{ok:true}}));
         self.assertIn("setDataBackupStatus('Respaldo descargado. Guárdalo fuera del dispositivo para recuperarlo después.', 'success')", self.html)
         self.assertIn("setDataBackupStatus('Preparando el respaldo local…', 'pending')", self.html)
         self.assertIn("setDataBackupStatus('Importación cancelada; tus datos locales siguen igual.', 'idle')", self.html)
-        self.assertIn("No se importó el respaldo; los datos locales actuales siguen igual.", self.html)
+        self.assertIn("El archivo no es JSON válido. No se importó nada y tus datos locales siguen igual.", self.html)
+        self.assertIn("El respaldo supera los límites de tamaño o estructura. No se importó nada y tus datos locales siguen igual.", self.html)
         self.assertIn('.data-backup-status[data-state="error"]::before', self.html)
         import_handler = self.html.split("importDataInput.addEventListener('change'", 1)[1].split("resetAllButton.addEventListener('click'", 1)[0]
         reset_handler = self.html.split("resetAllButton.addEventListener('click'", 1)[1].split("window.addEventListener('training-progress-updated'", 1)[0]

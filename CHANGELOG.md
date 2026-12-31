@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.20] - 2026-12-31
+
+### Fixed
+
+- Antes de reemplazar datos, la importación valida el respaldo y muestra un resumen accesible de su contenido; los errores de JSON, versión y límites ahora tienen mensajes accionables.
+
 ## [0.30.19] - 2026-12-31
 
 ### Fixed

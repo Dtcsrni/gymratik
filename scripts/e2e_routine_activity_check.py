@@ -3943,9 +3943,25 @@ def validate_first_run_home(browser) -> dict:
     page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'success'", timeout=5_000)
     backup_json = page.evaluate("async () => JSON.stringify(await window.TrainingProgressStore.exportData())")
     page.locator('#importDataInput').set_input_files({"name": "respaldo-invalido.json", "mimeType": "application/json", "buffer": b"{"})
-    page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'error'", timeout=5_000)
+    page.wait_for_function("document.querySelector('#dataBackupStatus')?.dataset.state === 'error' && document.querySelector('#dataBackupStatus')?.textContent.includes('JSON válido')", timeout=5_000)
+    invalid_json_feedback = page.evaluate("() => ({ message:document.querySelector('#dataBackupStatus')?.textContent.trim(), dialogOpen:document.querySelector('#dataActionDialog')?.open })")
+    expected_import_preview = page.evaluate("json => window.TrainingProgressStore.previewImport(JSON.parse(json))", backup_json)
     page.locator('#importDataInput').set_input_files({"name": "respaldo-prueba.json", "mimeType": "application/json", "buffer": backup_json.encode("utf-8")})
     page.locator('#dataActionDialog').wait_for(state="visible", timeout=5_000)
+    import_preview_state = page.evaluate(
+        """() => ({
+          visible: !document.querySelector('#dataActionPreview')?.hidden,
+          describedBy: document.querySelector('#dataActionDialog')?.getAttribute('aria-describedby'),
+          counts: {
+            routines: document.querySelector('#importPreviewRoutines')?.textContent.trim(),
+            sessions: document.querySelector('#importPreviewSessions')?.textContent.trim(),
+            performanceRecords: document.querySelector('#importPreviewPerformance')?.textContent.trim(),
+            activity: document.querySelector('#importPreviewActivity')?.textContent.trim(),
+            archives: document.querySelector('#importPreviewArchives')?.textContent.trim()
+          },
+          message: document.querySelector('#dataActionMessage')?.textContent.trim()
+        })"""
+    )
     dialog_copy = page.evaluate(
         """() => ({
           title: document.querySelector('#dataActionTitle').textContent.trim(),
@@ -3984,7 +4000,9 @@ def validate_first_run_home(browser) -> dict:
         """() => ({
           title: document.querySelector('#dataActionTitle').textContent.trim(),
           message: document.querySelector('#dataActionMessage').textContent.trim(),
-          confirmLabel: document.querySelector('#dataActionConfirm').textContent.trim()
+          confirmLabel: document.querySelector('#dataActionConfirm').textContent.trim(),
+          importPreviewHidden: document.querySelector('#dataActionPreview')?.hidden === true,
+          describedBy: document.querySelector('#dataActionDialog')?.getAttribute('aria-describedby')
         })"""
     )
     page.locator('#dataActionCancel').click()
@@ -4007,15 +4025,20 @@ def validate_first_run_home(browser) -> dict:
         raise AssertionError(f"Los ajustes no están disponibles sin abrir el perfil opcional: {settings}")
     if backup_settings["profileOpen"] or backup_settings["legend"] != "Datos locales y respaldo" or backup_settings["manualTitle"] != "El respaldo es manual" or "no se crea ni se sincroniza automáticamente" not in backup_settings["manualCopy"].lower() or not backup_settings["manualCalloutVisible"] or not backup_settings["detailsInitiallyClosed"] or backup_settings["detailsSummary"] != "Ver qué se guarda y cómo funciona" or not backup_settings["detailsExpandWorks"] or not backup_settings["exportVisible"] or not backup_settings["importVisible"] or not backup_settings["statusAccessible"]:
         raise AssertionError(f"El respaldo local no está disponible con feedback accesible fuera del perfil: {backup_settings}")
+    expected_preview_counts = {key: str(value) for key, value in expected_import_preview["counts"].items()}
+    if invalid_json_feedback["dialogOpen"] or "JSON válido" not in invalid_json_feedback["message"]:
+        raise AssertionError(f"Un archivo JSON corrupto debe mostrar un error accionable antes de confirmar: {invalid_json_feedback}")
+    if not import_preview_state["visible"] or import_preview_state["counts"] != expected_preview_counts or import_preview_state["describedBy"] != "dataActionMessage dataActionPreview" or "reemplazará los datos locales actuales" not in import_preview_state["message"]:
+        raise AssertionError(f"El diálogo no muestra o anuncia con precisión el contenido que reemplazará: expected={expected_preview_counts}, actual={import_preview_state}")
     if not download.suggested_filename.startswith("gymratik-respaldo-") or not backup_actions["exportedFile"] or backup_actions["statusState"] != "blocked" or "Instala Gymratik" not in backup_actions["statusText"]:
         raise AssertionError(f"El flujo de respaldo no entregó el archivo o el estado contextual esperado: {backup_actions}")
-    if dialog_copy["title"] != "Reemplazar datos locales" or "reemplazará el perfil" not in dialog_copy["message"] or dialog_copy["confirmLabel"] != "Importar y reemplazar" or not dialog_copy["focusedCancel"] or not dialog_copy["tabMovesToConfirm"] or not dialog_copy["tabCyclesInsideDialog"] or not dialog_copy["reverseTabCyclesInsideDialog"] or not cancel_focus_restored or not escape_focus_restored:
+    if dialog_copy["title"] != "Reemplazar datos locales" or "reemplazará los datos locales actuales" not in dialog_copy["message"] or dialog_copy["confirmLabel"] != "Importar y reemplazar" or not dialog_copy["focusedCancel"] or not dialog_copy["tabMovesToConfirm"] or not dialog_copy["tabCyclesInsideDialog"] or not dialog_copy["reverseTabCyclesInsideDialog"] or not cancel_focus_restored or not escape_focus_restored:
         raise AssertionError(f"La confirmación de importación no explica el reemplazo o no administra el foco: {dialog_copy}, cancelFocus={cancel_focus_restored}, escapeFocus={escape_focus_restored}")
-    if reset_dialog_copy["title"] != "Reiniciar registros locales" or "Se borrarán sesiones, series, actividad y snapshots" not in reset_dialog_copy["message"] or reset_dialog_copy["confirmLabel"] != "Reiniciar registros" or not reset_cancel_focus_restored or not reset_confirm_focus_restored:
+    if reset_dialog_copy["title"] != "Reiniciar registros locales" or "Se borrarán sesiones, series, actividad y snapshots" not in reset_dialog_copy["message"] or reset_dialog_copy["confirmLabel"] != "Reiniciar registros" or not reset_dialog_copy["importPreviewHidden"] or reset_dialog_copy["describedBy"] != "dataActionMessage" or not reset_cancel_focus_restored or not reset_confirm_focus_restored:
         raise AssertionError(f"La confirmación de reinicio no explica el alcance o no restaura el foco: {reset_dialog_copy}, cancelFocus={reset_cancel_focus_restored}, confirmFocus={reset_confirm_focus_restored}")
     state["settings"] = settings
     state["backupSettings"] = backup_settings
-    state["backupActions"] = {"filename": download.suggested_filename, "validatedStates": ["success", "error", "cancelled", "blocked"], "confirmationDialog": dialog_copy, "cancelFocusRestored": cancel_focus_restored, "escapeFocusRestored": escape_focus_restored, "resetDialog": reset_dialog_copy, "resetCancelFocusRestored": reset_cancel_focus_restored, "resetConfirmFocusRestored": reset_confirm_focus_restored}
+    state["backupActions"] = {"filename": download.suggested_filename, "validatedStates": ["success", "error", "cancelled", "blocked"], "invalidJsonFeedback": invalid_json_feedback, "importPreview": import_preview_state, "confirmationDialog": dialog_copy, "cancelFocusRestored": cancel_focus_restored, "escapeFocusRestored": escape_focus_restored, "resetDialog": reset_dialog_copy, "resetCancelFocusRestored": reset_cancel_focus_restored, "resetConfirmFocusRestored": reset_confirm_focus_restored}
     return state
 
 

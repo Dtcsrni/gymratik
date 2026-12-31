@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gymratik">
   <meta name="description" content="Rutinas visuales para entrenar en el gimnasio con calentamiento, técnica y registro de series.">
   <script src="./display-preferences.js"></script>
-<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006464374","imageBytes":"000000042999717","totalBytes":"000000049464091"}'>
+<meta name="gymratik-resource-estimate" content='{"applicationBytes":"000000006471664","imageBytes":"000000042999717","totalBytes":"000000049471381"}'>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" type="image/png">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/branding/gymratik-pwa-icon-v8-192.png">
@@ -376,6 +376,11 @@
     .data-action-mark { display:grid; width:38px; height:38px; place-items:center; border:1px solid rgba(255,159,170,.44); border-radius:13px; color:var(--gk-color-danger); background:rgba(255,159,170,.1); font-size:1.12rem; font-weight:950; }
     .data-action-dialog h2 { margin:1px 0 0; color:var(--gk-color-text); font-size:clamp(1.15rem,4vw,1.4rem); line-height:1.15; }
     .data-action-message { margin:0; color:var(--gk-color-muted); font-size:.9rem; line-height:1.5; }
+    .data-action-preview { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:8px; margin:0; padding:0; border:0; }
+    .data-action-preview[hidden] { display:none; }
+    .data-action-preview-item { display:grid; gap:2px; min-width:0; padding:10px 11px; border:1px solid rgba(120,239,208,.2); border-radius:13px; background:rgba(0,0,0,.24); }
+    .data-action-preview-item strong { color:var(--gk-color-text); font-size:1.05rem; font-variant-numeric:tabular-nums; line-height:1.2; }
+    .data-action-preview-item span { color:var(--gk-color-muted); font-size:.7rem; line-height:1.25; }
     .data-action-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:9px; margin-top:2px; }
     .data-action-actions .button { min-height:48px; }
     .data-action-confirm { border-color:var(--gk-color-danger)!important; color:#21080c!important; background:var(--gk-color-danger)!important; }
@@ -590,7 +595,7 @@
   </div>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Gymratik v0.30.19, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.19">v0.30.19</span></span></a>
+      <a class="brand" href="./" aria-label="Gymratik v0.30.20, inicio"><span class="brand-mark" aria-hidden="true"><img src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt=""></span><span class="brand-name">Gymratik <span class="brand-version" aria-label="Versión 0.30.20">v0.30.20</span></span></a>
       <div class="topbar-meta"><span class="plan-pill">4 días en rotación · 90 series</span><a class="topbar-link" href="#progress">Mi avance</a><a class="topbar-link" href="./records.html">Registros</a><a class="profile-chip" href="#profile"><img id="profileAvatarCompact" src="./assets/branding/gymratik-mascots-mark-v2.png.optimized.webp" alt="Pareja de mascotas de entrenamiento de Gymratik"><span>Perfil</span></a></div>
     </header>
     <nav class="mobile-primary-nav" aria-label="Navegación principal">
@@ -615,6 +620,13 @@
       <div class="data-action-content">
         <div class="data-action-heading"><span class="data-action-mark" aria-hidden="true">!</span><h2 id="dataActionTitle">Confirmar cambio en datos</h2></div>
         <p id="dataActionMessage" class="data-action-message"></p>
+        <div id="dataActionPreview" class="data-action-preview" role="group" aria-label="Contenido del respaldo" hidden>
+          <div class="data-action-preview-item"><strong id="importPreviewRoutines">0</strong><span>avances de rutina</span></div>
+          <div class="data-action-preview-item"><strong id="importPreviewSessions">0</strong><span>sesiones</span></div>
+          <div class="data-action-preview-item"><strong id="importPreviewPerformance">0</strong><span>series detalladas</span></div>
+          <div class="data-action-preview-item"><strong id="importPreviewActivity">0</strong><span>registros de actividad</span></div>
+          <div class="data-action-preview-item"><strong id="importPreviewArchives">0</strong><span>avances archivados</span></div>
+        </div>
         <div class="data-action-actions"><button id="dataActionCancel" class="button secondary" type="button">Volver</button><button id="dataActionConfirm" class="button data-action-confirm" type="button">Confirmar</button></div>
       </div>
     </dialog>
@@ -870,6 +882,14 @@
     const dataActionDialog = document.querySelector('#dataActionDialog');
     const dataActionTitle = document.querySelector('#dataActionTitle');
     const dataActionMessage = document.querySelector('#dataActionMessage');
+    const dataActionPreview = document.querySelector('#dataActionPreview');
+    const importPreviewFields = {
+      routines: document.querySelector('#importPreviewRoutines'),
+      sessions: document.querySelector('#importPreviewSessions'),
+      performanceRecords: document.querySelector('#importPreviewPerformance'),
+      activity: document.querySelector('#importPreviewActivity'),
+      archives: document.querySelector('#importPreviewArchives'),
+    };
     const dataActionCancel = document.querySelector('#dataActionCancel');
     const dataActionConfirm = document.querySelector('#dataActionConfirm');
     const shareInviteForm = document.querySelector('#shareInviteForm');
@@ -1862,11 +1882,17 @@
       if (pending.returnFocus?.isConnected && !pending.returnFocus.disabled) pending.returnFocus.focus({ preventScroll: true });
       pending.resolve(dataActionDialog.returnValue === 'confirm');
     });
-    const confirmDataAction = ({ title, message, confirmLabel, returnFocus }) => {
+    const confirmDataAction = ({ title, message, confirmLabel, returnFocus, importPreview }) => {
       if (typeof dataActionDialog.showModal !== 'function') return Promise.resolve(window.confirm(message));
       if (dataActionDialog.open || pendingDataConfirmation) return Promise.resolve(false);
       dataActionTitle.textContent = title;
       dataActionMessage.textContent = message;
+      const counts = importPreview?.counts;
+      dataActionPreview.hidden = !counts;
+      dataActionDialog.setAttribute('aria-describedby', counts ? 'dataActionMessage dataActionPreview' : 'dataActionMessage');
+      if (counts) {
+        Object.entries(importPreviewFields).forEach(([key, field]) => { field.textContent = new Intl.NumberFormat('es-MX').format(counts[key]); });
+      }
       dataActionConfirm.textContent = confirmLabel;
       dataActionDialog.returnValue = '';
       return new Promise(resolve => {
@@ -1920,11 +1946,14 @@
       try {
         setDataBackupStatus('Leyendo y validando el archivo…', 'pending');
         const payload = JSON.parse(await file.text());
+        const importPreview = window.TrainingProgressStore.previewImport(payload);
+        const number = value => new Intl.NumberFormat('es-MX').format(value);
         const confirmed = await confirmDataAction({
           title: 'Reemplazar datos locales',
-          message: 'Importar reemplazará el perfil, las sesiones, la actividad y los snapshots guardados en este dispositivo. Descarga un respaldo actual si quieres conservar una copia.',
+          message: `El respaldo (esquema ${importPreview.schemaVersion}) contiene ${number(importPreview.counts.routines)} avances de rutina, ${number(importPreview.counts.sessions)} sesiones, ${number(importPreview.counts.performanceRecords)} series detalladas, ${number(importPreview.counts.activity)} registros de actividad y ${number(importPreview.counts.archives)} avances archivados. Al continuar, reemplazará los datos locales actuales; descarga otro respaldo si quieres conservarlos.`,
           confirmLabel: 'Importar y reemplazar',
           returnFocus: importDataButton,
+          importPreview,
         });
         if (!confirmed) {
           setDataBackupStatus('Importación cancelada; tus datos locales siguen igual.', 'idle');
@@ -1939,7 +1968,13 @@
         setDataBackupStatus(
           importCommitted
             ? 'El respaldo se importó, pero no se pudo actualizar la vista. Recarga la página para ver los datos.'
-            : 'No se importó el respaldo; los datos locales actuales siguen igual.',
+            : error instanceof SyntaxError
+              ? 'El archivo no es JSON válido. No se importó nada y tus datos locales siguen igual.'
+              : error?.name === 'RangeError' || /excede el tamaño permitido/i.test(String(error?.message || ''))
+                ? 'El respaldo supera los límites de tamaño o estructura. No se importó nada y tus datos locales siguen igual.'
+                : /esquemas 3 o 4/i.test(String(error?.message || ''))
+                  ? 'El respaldo no es compatible. Se aceptan los esquemas 3 y 4; tus datos locales siguen igual.'
+                  : 'El respaldo es inválido o no se pudo guardar. No se cambiaron tus datos locales; verifica el archivo y vuelve a intentarlo.',
           'error'
         );
         console.error('Profile import failed', error);
