@@ -46,6 +46,7 @@ class ProgressStoreContractTests(unittest.TestCase):
 
     def test_progress_store_exposes_dashboard_and_persistence_request(self):
         self.assertIn("getDashboard", self.source)
+        self.assertIn("getHistoryWindow", self.source)
         self.assertIn("getRoutineState", self.source)
         self.assertIn("requestPersistence", self.source)
         self.assertIn("training-progress-updated", self.source)

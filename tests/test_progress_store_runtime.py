@@ -189,6 +189,44 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["ok"], True)
 
+    def test_history_window_uses_started_index_without_the_display_limit(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const indexedDB = createFakeIndexedDB();
+const localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+const window = {
+  indexedDB,
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {}, localStorage
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+(async () => {
+  await window.TrainingProgressStore.getDashboard();
+  const cutoff = Date.now() - 180 * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const sessions = indexedDB._stores.get('sessions').records;
+  for (let index = 0; index < 65; index += 1) {
+    const startedAt = now - index * 24 * 60 * 60 * 1000;
+    const sessionId = `window-${index}`;
+    sessions.set(sessionId, { sessionId, routineId: 'day1', startedAt, updatedAt: startedAt, historySortAt: -startedAt, startedSortAt: -startedAt, status: 'completed', completionKind: 'complete', completedSeries: 1 });
+  }
+  const olderStart = now - 220 * 24 * 60 * 60 * 1000;
+  sessions.set('edited-old-session', { sessionId: 'edited-old-session', routineId: 'day2', startedAt: olderStart, updatedAt: now, historySortAt: -now, startedSortAt: -olderStart, status: 'completed', completionKind: 'complete', completedSeries: 2 });
+  const result = await window.TrainingProgressStore.getHistoryWindow(cutoff);
+  const rows = result.window;
+  assert.strictEqual(rows.length, 65, 'the date-window query returns every matching session beyond the 50-row display limit');
+  assert.ok(rows.every(session => session.startedAt >= cutoff && session.startedAt <= now), 'rows are bounded by workout start, not later update time');
+  assert.ok(rows.every(session => !Object.prototype.hasOwnProperty.call(session, 'startedSortAt') && !Object.prototype.hasOwnProperty.call(session, 'historySortAt')), 'internal index keys stay private');
+  assert.strictEqual(result.recent.length, 50, 'the general history API keeps its current limit');
+  console.log(JSON.stringify({ ok: true, windowRows: rows.length, visibleRows: result.recent.length }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True, "windowRows": 65, "visibleRows": 50})
+
     def test_storage_status_reports_persistence_support_and_granted_state(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');

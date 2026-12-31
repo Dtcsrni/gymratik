@@ -73,9 +73,10 @@
     const startedAt = dateOf(session);
     return startedAt > 0 && startedAt <= now && startedAt >= now - days * 86400000;
   };
+  const sixMonthWindowStart = (now = new Date()) => new Date(now.getFullYear(), now.getMonth() - 5, 1).getTime();
   function selectedSessions() {
     const value = filter.value;
-    if (value === 'all') return allSessions.slice();
+    if (value === 'all') return recentSessions.slice();
     const days = Number(value);
     const now = Date.now();
     return allSessions.filter(session => startedWithin(session, days, now));
@@ -551,13 +552,16 @@
       ? 'Aún no hay sesiones registradas en este dispositivo.'
       : !sessions.length
         ? 'No hay sesiones en este periodo. Cambia el filtro para ver otros entrenamientos.'
-        : `${sessions.length} de ${allSessions.length} sesiones disponibles · lectura local, sin cambios en tus datos.`;
+        : filter.value === 'all'
+          ? `${sessions.length} sesiones más recientes (límite 50) · gráficas completas de los últimos 6 meses.`
+          : `${sessions.length} sesiones en este periodo · gráficas con todos los datos de los últimos 6 meses.`;
     content.hidden = false;
   }
   let allSessions = [];
+  let recentSessions = [];
   let currentProfile = null;
   async function refresh() {
-    if (!window.GymratikInstallGate?.isInstalled() || !window.TrainingProgressStore?.getHistory) {
+    if (!window.GymratikInstallGate?.isInstalled() || !window.TrainingProgressStore?.getHistoryWindow) {
       status.textContent = 'Para proteger tu privacidad, los registros solo se consultan desde la PWA instalada en este dispositivo.';
       milestoneStatus.textContent = 'Abre esta vista desde la PWA instalada de Gymratik para preparar tus hitos locales.';
       status.dataset.state = 'notice';
@@ -568,11 +572,17 @@
     try {
       status.dataset.state = 'loading';
       milestoneStatus.dataset.state = 'loading';
-      const [history, profile] = await Promise.all([
-        window.TrainingProgressStore.getHistory(50),
+      const [historyWindow, profile] = await Promise.all([
+        window.TrainingProgressStore.getHistoryWindow(sixMonthWindowStart(), 50),
         window.TrainingProgressStore.getProfile ? window.TrainingProgressStore.getProfile() : Promise.resolve(null),
       ]);
-      allSessions = Array.isArray(history) ? history : [];
+      recentSessions = Array.isArray(historyWindow?.recent) ? historyWindow.recent : [];
+      const sessionsById = new Map();
+      for (const session of [...recentSessions, ...(Array.isArray(historyWindow?.window) ? historyWindow.window : [])]) {
+        const key = String(session?.sessionId || `${session?.routineId || ''}:${dateOf(session)}`);
+        if (!sessionsById.has(key)) sessionsById.set(key, session);
+      }
+      allSessions = [...sessionsById.values()];
       currentProfile = profile;
       setMascotPreference(profile?.sex);
       render();

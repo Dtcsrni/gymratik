@@ -97,23 +97,25 @@ actual.
   28 tarjetas y la alternancia Lite/Full; `--offline-only` comprobó el paquete
   completo y las rutas profundas. Esto valida solicitudes/renderizado, no
   consumo físico de energía.
-- El manifiesto 0.30.8 incluye 223 URL y suma 49 314 334 bytes, bajo el
+- El manifiesto 0.30.9 incluye 223 URL y suma 49 317 197 bytes, bajo el
   presupuesto de 50 000 000. La estimación visible de paquete conocido suma
-  49 454 536 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
+  49 457 399 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium móvil sintético validó la versión 0.30.8 con
+- Chromium móvil sintético validó la versión 0.30.9 con
   `python scripts/e2e_routine_activity_check.py --offline-only`: las cuatro
   rutinas y rutas profundas estuvieron disponibles desde el precache sin
   solicitudes requeridas fallidas. El recorrido funcional de cuatro días,
   28 ejercicios y 90 series se ejecutó previamente en 0.26.6; aún no se
-  repitió tras 0.30.8. No se conectó un Realme GT 6 ni se midió energía física.
+  repitió tras 0.30.9. No se conectó un Realme GT 6 ni se midió energía física.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el
   tamaño del paquete ni modifica la frecuencia del panel.
 
 | DB-001 | El algoritmo filtra sesiones por `startedAt`, mientras la portada cortaba el cursor por `updatedAt`; una actualización tardía podía excluir un entreno reciente o incluir uno antiguo. | IndexedDB v7 añade `sessions.startedSortAt` y migra/backfillea el índice sin sustituir `historySortAt`; la ventana de recomendación y sugerencias ahora sigue la fecha de inicio, conserva el historial visible por fecha de actualización y no expone índices en API o backup. Tests unitarios cubren ambos desfases y Playwright verifica upgrades v4/v5/v6→v7; la actualización instalada sigue pendiente. |
+
+| DB-002 | La vista de registros limitaba toda analítica al mismo lote de 50 sesiones del historial; con alta frecuencia, filtros de 7/30 días y gráficas de seis meses podían omitir sesiones aunque el periodo las incluía. | `getHistoryWindow(startedAt, 50)` consulta el índice de historial y el de inicio en una sola transacción readonly: deja el listado general en ≤50 y entrega todas las sesiones de seis meses al análisis, deduplicando por `sessionId`. La interfaz explica la diferencia; pruebas cubren 65 sesiones en ventana y 50 visibles. E2E de navegador confirma el flujo de registros; fixture de 65 sesiones prueba la ventana completa y límite visual 50. |

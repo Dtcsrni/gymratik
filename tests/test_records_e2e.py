@@ -152,7 +152,8 @@ class RecordsMilestoneE2ETests(unittest.TestCase):
                     self.assertEqual(page.locator("#statSessions").inner_text(), "2")
                     page.locator("#periodFilter").select_option("all")
                     self.assertEqual(page.locator("#statSessions").inner_text(), "5")
-                    self.assertIn("5 de 5 sesiones", page.locator("#dataStatus").inner_text())
+                    self.assertIn("5 sesiones más recientes (límite 50)", page.locator("#dataStatus").inner_text())
+                    self.assertIn("gráficas completas de los últimos 6 meses", page.locator("#dataStatus").inner_text())
                     stored = page.evaluate("window.TrainingProgressStore.exportData()")
                     self.assertEqual(len(stored["data"]["sessions"]), 5)
                     raw_loads = [record["load"] for session in stored["data"]["sessions"] for record in session["performance"]]

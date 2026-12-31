@@ -79,7 +79,7 @@ class RecordsScreenContractTests(unittest.TestCase):
         self.assertIn('Última sesión frente a la anterior', self.page)
 
     def test_records_are_read_from_local_store_without_mutation_or_html_injection(self):
-        self.assertIn('TrainingProgressStore.getHistory(50)', self.script)
+        self.assertIn('TrainingProgressStore.getHistoryWindow', self.script)
         self.assertIn('GymratikInstallGate?.isInstalled()', self.script)
         self.assertIn('node.textContent = String(text)', self.script)
         self.assertNotIn('.innerHTML', self.script)
@@ -100,7 +100,7 @@ function renderCase(installed, getHistory) {
   const window = {
     addEventListener() {},
     GymratikInstallGate: { isInstalled: () => installed },
-    TrainingProgressStore: { getHistory, getProfile: () => Promise.resolve({ units: 'metric' }) }
+    TrainingProgressStore: { getHistoryWindow: async () => ({ recent: await getHistory(), window: await getHistory() }), getProfile: () => Promise.resolve({ units: 'metric' }) }
   };
   vm.runInNewContext(source, { window, document, console: { error(...args) { process.stderr.write(args.map(value => value?.stack || String(value)).join(' ')); } }, Date, Intl, Map, Set, Number, Math, String, Array, Object, JSON });
   return elements;
@@ -182,10 +182,11 @@ historyRows = [
   session('fixture-4',2000,20),
   session('fixture-5',1000,12.5),
 ];
+let analysisRows = [...historyRows, ...Array.from({length:65}, (_,index) => ({...session(`window-${index}`,120*86400000 + index*1000,20), performance:[]}))];
 global.window = { addEventListener(name, callback){ windowListeners[name]=callback; }, GymratikInstallGate:{isInstalled:()=>true}, TrainingProgressStore:{getHistory:async limit=>{
   assert.equal(limit,50);
   return historyRows;
-},getProfile:async()=>({units:'metric',sex:'female'}),capture(){throw new Error('la vista no debe escribir');},clearAll(){throw new Error('la vista no debe borrar');}} };
+},getHistoryWindow:async(cutoff,limit)=>{assert.ok(cutoff>0);assert.equal(limit,50);return {recent:historyRows,window:analysisRows};},getProfile:async()=>({units:'metric',sex:'female'}),capture(){throw new Error('la vista no debe escribir');},clearAll(){throw new Error('la vista no debe borrar');}} };
 require(__SCRIPT__);
 setTimeout(async()=>{
   assert.equal(elements.statSessions.textContent,'5');
@@ -201,6 +202,7 @@ setTimeout(async()=>{
   assert.equal(elements.weeklyChart.children.length,12);
   assert.equal(elements.dailyChart.children.length,14);
   assert.equal(elements.monthlyChart.children.length,6);
+  assert.match(elements.monthlyChart['aria-label'], /65 sesiones/);
   assert.match(elements.dailyTrendSummary.textContent,/series en \d+ día(?:s)? activ(?:o|os)/);
   assert.match(elements.monthlyTrendSummary.textContent,/mes anterior completo/);
   assert.equal(elements.heroLoad.textContent,'22.5 kg · 49.6 lb');
@@ -222,11 +224,13 @@ setTimeout(async()=>{
   assert.equal(elements.recordsContent.hidden,false);
   assert.equal(elements.dataStatus.dataset.state,'ready');
   historyRows = [session('fixture-old',40*86400000,20)];
+  analysisRows = historyRows;
   elements.periodFilter.value = '7';
   await windowListeners.pageshow();
   assert.equal(elements.dataStatus.dataset.state,'empty');
   assert.match(elements.dataStatus.textContent,/No hay sesiones en este periodo/);
   historyRows = [];
+  analysisRows = [];
   await windowListeners.pageshow();
   assert.equal(elements.dataStatus.dataset.state,'empty');
   assert.match(elements.dataStatus.textContent,/Aún no hay sesiones registradas/);

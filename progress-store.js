@@ -816,6 +816,45 @@
     return sessions.map(({ historySortAt, startedSortAt, ...session }) => session);
   }
 
+  async function getHistoryWindow(startedAt, recentLimit = 50) {
+    requireInstalledApp();
+    const cutoff = Math.floor(Number(startedAt));
+    if (!Number.isFinite(cutoff) || cutoff <= 0) throw new Error('La fecha inicial del historial no es válida');
+    const boundedLimit = Math.max(1, Math.min(50, Number(recentLimit) || 50));
+    const now = Date.now();
+    await migrateLegacyProgressToDatabase();
+    await expireStaleActiveSessions();
+    const db = await openDatabase();
+    const result = await transaction(db, [SESSION_STORE], 'readonly', (tx) => {
+      const recent = [];
+      const windowRows = [];
+      const store = tx.objectStore(SESSION_STORE);
+      const historyRequest = store.index('historySortAt').openCursor(null, 'next');
+      historyRequest.onsuccess = () => {
+        const cursor = historyRequest.result;
+        if (!cursor) return;
+        if (cursor.value?.sessionId) recent.push(cursor.value);
+        if (recent.length < boundedLimit) cursor.continue();
+      };
+      const windowRequest = store.index('startedSortAt').openCursor(null, 'next');
+      windowRequest.onsuccess = () => {
+        const cursor = windowRequest.result;
+        if (!cursor) return;
+        const sessionStartedAt = -Number(cursor.value?.startedSortAt);
+        if (Number.isFinite(sessionStartedAt) && sessionStartedAt < cutoff) return;
+        if (!Number.isFinite(sessionStartedAt) || sessionStartedAt <= 0 || sessionStartedAt > now) {
+          cursor.continue();
+          return;
+        }
+        if (cursor.value?.sessionId) windowRows.push(cursor.value);
+        cursor.continue();
+      };
+      return { recent, windowRows };
+    });
+    const withoutIndexes = rows => rows.map(({ historySortAt, startedSortAt, ...session }) => session);
+    return { recent: withoutIndexes(result.recent), window: withoutIndexes(result.windowRows) };
+  }
+
   async function getRoutineState(routineId) {
     requireInstalledApp();
     if (!ROUTINES[routineId]) throw new Error(`Rutina no reconocida: ${routineId}`);
@@ -1344,5 +1383,5 @@
     return { indexedDB: true };
   }
 
-  window.TrainingProgressStore = Object.freeze({ capture, archiveAndResetRoutine, clearAll, clearRoutine, getDashboard, getHomeSnapshot, getProfile, saveProfile, getHistory, getRoutineState, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
+  window.TrainingProgressStore = Object.freeze({ capture, archiveAndResetRoutine, clearAll, clearRoutine, getDashboard, getHomeSnapshot, getProfile, saveProfile, getHistory, getHistoryWindow, getRoutineState, exportData, importData, requestPersistence, storageStatus, checkStorage, classifyTemporalRelation: temporalRelation });
 })();

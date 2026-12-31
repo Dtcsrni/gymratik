@@ -12,9 +12,9 @@ La portada filtra recomendaciones por `session.startedAt`, pero el corte del cur
 
 1. IndexedDB pasa a v7 y agrega el índice no único `sessions.startedSortAt`, con `-(Number(startedAt) || 0)` como clave.
 2. La actualización crea el índice y recorre las sesiones existentes dentro de la transacción de upgrade para rellenar la clave sin borrar ni reemplazar registros. `historySortAt` conserva su contrato independiente para el orden de historial visible.
-3. `getHomeSnapshot(historySince)` recorre `startedSortAt` ascendente y detiene el cursor cuando el inicio cae antes del corte. Recomendaciones y sugerencias reciben así sesiones por fecha real de inicio; el historial visual sigue limitado y ordenado por `historySortAt`.
+3. `getHomeSnapshot(historySince)` recorre `startedSortAt` para la recomendación. `getHistoryWindow(startedAt, recentLimit)` devuelve en una sola transacción readonly las sesiones recientes por `historySortAt` (máximo 50) y toda la ventana analítica por `startedSortAt`. El historial general conserva su límite y orden; los filtros de 7/30 días y gráficas de seis meses reciben todas sus sesiones sin truncamiento silencioso.
 4. Las dos claves son internas. Se eliminan de respuestas públicas y del respaldo JSON esquema 4; no se cambia el formato de respaldo ni la versión del perfil.
-5. El dashboard y el historial continúan compartiendo la misma transacción readonly. El nuevo índice solo cambia la selección temporal del historial analítico.
+5. El dashboard y su historial reciente continúan compartiendo una transacción readonly. La vista de registros también comparte una transacción readonly entre su lista reciente y la ventana analítica; no repite migración ni expiración para hacer ambas lecturas.
 
 ## Alternativas
 
@@ -28,7 +28,7 @@ Se elige un segundo índice para conservar las dos semánticas y hacer que el mo
 
 - Migrar datos sintéticos desde IndexedDB v4, v5 y v6 a v7; conservar stores/registros, backfillear ambos índices y resúmenes, restaurar tras recarga y preservar rollback/importación.
 - Probar dos límites: inicio reciente con actualización antigua debe incluirse; inicio antiguo con actualización reciente debe excluirse.
-- Verificar que `getHistory`, `getHomeSnapshot`, exportación e importación no filtran claves internas.
+- Verificar que `getHistory`, `getHistoryWindow`, `getHomeSnapshot`, exportación e importación no filtran claves internas; probar más de 50 sesiones en la ventana y conservar exactamente 50 en el listado general.
 - Ejecutar `python -m unittest -q tests.test_progress_store tests.test_progress_store_runtime tests.test_homepage` y `python scripts/e2e_progress_store_browser.py`.
 
 La migración se verifica en Edge de escritorio sintético; la actualización de una PWA instalada y el comportamiento en Realme GT 6 quedan pendientes de prueba física.

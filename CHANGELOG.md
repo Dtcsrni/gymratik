@@ -4,6 +4,13 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.9] - 2026-12-31
+
+### Fixed
+
+- La vista de registros mantiene el historial general en 50 filas, mientras filtros de 7/30 días y gráficas de seis meses incluyen todas las sesiones del rango.
+- Ambas lecturas se hacen en una transacción IndexedDB con índices separados, sin repetir expiración ni migración; la UI explica el alcance de cada vista.
+
 ## [0.30.8] - 2026-12-31
 
 ### Fixed
