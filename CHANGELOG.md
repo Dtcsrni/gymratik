@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-31
+
+### Fixed
+
+- El recomendador reutiliza los índices de ejercicios por rutina al analizar sesiones, en lugar de reconstruirlos por cada fila.
+
 ## [0.31.0] - 2026-12-31
 
 ### Added

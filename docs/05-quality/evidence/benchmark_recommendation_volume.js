@@ -52,9 +52,10 @@ if (!profileMatch) throw new Error('No se encontró routineMuscleProfileData.');
 const profileData = JSON.parse(profileMatch[1]);
 const baseline = createContext(baselineHtml, profileData);
 const current = createContext(currentHtml, profileData);
-if (typeof baseline.measuredMuscleVolume !== 'function'
+if ((typeof baseline.measuredMuscleVolume !== 'function'
+    && typeof baseline.measuredMuscleVolumes !== 'function')
   || typeof current.measuredMuscleVolumes !== 'function') {
-  throw new Error('La referencia debe exponer measuredMuscleVolume y el checkout measuredMuscleVolumes.');
+  throw new Error('La referencia y el checkout deben exponer algoritmos de volumen compatibles.');
 }
 
 const now = new Date(2026, 11, 31, 12);
@@ -72,6 +73,9 @@ const history = Array.from({ length: sessionCount }, (_, index) => ({
 }));
 
 function runBaseline() {
+  if (typeof baseline.measuredMuscleVolumes === 'function') {
+    return baseline.measuredMuscleVolumes(history, now);
+  }
   return {
     sevenDay: baseline.measuredMuscleVolume(history, now),
     recent: baseline.measuredMuscleVolume(history, now, baseline.MUSCLE_RECOVERY_CAUTION_MS),

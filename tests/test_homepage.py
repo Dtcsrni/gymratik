@@ -838,6 +838,13 @@ console.log(JSON.stringify({{measured:measured.volume,recommended:recommendation
         self.assertIsNotNone(recommendation)
         self.assertEqual(recommendation.group(0).count("measuredMuscleVolumes(detailedHistory, now)"), 1)
 
+    def test_muscle_volume_reuses_exercise_profile_indexes_across_sessions(self):
+        helper = re.search(r"function measuredMuscleVolumes\([\s\S]*?\n    }", self.html)
+        self.assertIsNotNone(helper)
+        rows_loop = helper.group(0).split("rows.forEach(session => {", maxsplit=1)[1]
+        self.assertIn("exerciseProfilesByRoutine", helper.group(0))
+        self.assertNotIn("const profileByExercise = new Map(", rows_loop)
+
     def test_recommendation_quality_indicator_explains_measured_fallback_and_session_states(self):
         helper = self.html[self.html.index("function recommendationQualityState"):self.html.index("\n    function renderNextSession")]
         script = f"""
