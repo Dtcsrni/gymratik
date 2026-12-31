@@ -3933,7 +3933,7 @@ def validate_first_run_home(browser) -> dict:
     )
     page.locator('#backupStorageDetails > summary').click()
     page.wait_for_function("document.querySelector('#backupStorageDetails')?.open === true", timeout=2_000)
-    backup_settings["detailsExpandWorks"] = "IndexedDB «entrenamiento-progress» v7" in page.locator("#backupStorageDetails").inner_text()
+    backup_settings["detailsExpandWorks"] = "IndexedDB «entrenamiento-progress» v8" in page.locator("#backupStorageDetails").inner_text()
     page.locator('#backupStorageDetails > summary').click()
     page.wait_for_function("document.querySelector('#backupStorageDetails')?.open === false", timeout=2_000)
     with page.expect_download(timeout=10_000) as download_info:
