@@ -234,3 +234,10 @@ actual.
   El workflow obligatorio de GitHub Actions también pasó en el commit
   `45574b071df058464d373ab510f6dfcbb73f06e0` (run 23). La validación física en
   GT 6 y el ahorro de batería siguen pendientes.
+
+- El candidato 0.30.29, SHA `629e081765dd01bc275dc19de9854118d9201122`, pasó
+  localmente 13/13 módulos UX/UI en 1 274.27 s con Chromium 149.0.7827.55 y
+  Playwright 1.61.0 fijado. En Historial, el globo decorativo se oculta hasta
+  560 px para no cubrir la explicación; los seis flujos y el zoom bloqueado
+  quedaron incluidos en el gate. Ver [evidencia de 0.30.29](evidence/ux-ui-release-0.30.29-2026-12-31.md).
+  La validación CI y física en GT 6 siguen pendientes.

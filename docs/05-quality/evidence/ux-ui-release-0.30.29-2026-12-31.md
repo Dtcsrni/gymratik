@@ -1,0 +1,25 @@
+# Gate UX/UI de Gymratik PWA 0.30.29
+
+- **SHA candidato:** `629e081765dd01bc275dc19de9854118d9201122`.
+- **Resultado:** `UX_UI_RELEASE_SUITE_OK`, 13/13 módulos requeridos.
+- **Duración:** 1 274.27 s; presupuesto configurado: 1 800 s.
+- **Navegador:** Chromium 149.0.7827.55.
+- **Playwright:** 1.61.0; coincide con la versión fijada.
+- **Integridad:** candidato comprometido, inputs y recursos del manifiesto
+  rastreados, árbol rastreado limpio durante la corrida.
+- **Cambio visual:** el globo decorativo de Historial está oculto hasta 560 px;
+  el módulo de historial comprueba 320, 390 y 1280 px. La captura móvil de
+  390 px confirma que el texto del periodo queda despejado.
+
+Pasaron contratos de portada/historial/contraste/zoom bloqueado, seis vistas,
+estados y acciones del historial, progreso de actualización del Service Worker,
+primera visita/perfil/diálogos, persistencia de configuración, navegación y
+orientación, responsive, teclado/foco/táctil/movimiento, Lite/medios, flujo
+funcional de cuatro días, upgrade/importación/rollback de IndexedDB y offline.
+
+El resultado es de navegador automatizado en este host. No acredita instalación
+ni consumo de batería medidos físicamente en un Realme GT 6. La verificación de
+CI para este commit sigue pendiente.
+
+El JSON completo y logs quedaron en el scratch de QA de E:. Esta nota conserva
+el resumen auditable del candidato sin copiar artefactos grandes al checkout.
