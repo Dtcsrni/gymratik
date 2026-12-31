@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.19] - 2026-12-31
+
+### Fixed
+
+- El hero de hitos permite que la columna móvil de CSS Grid se contraiga al ancho disponible, evitando que el título se desborde en Chromium a 320 px.
+
 ## [0.30.18] - 2026-12-31
 
 ### Fixed
