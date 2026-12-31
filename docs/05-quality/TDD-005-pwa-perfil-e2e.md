@@ -83,7 +83,7 @@ dispositivo/validación humana. Un check estático no equivale a E2E.
 | NFR-AVA-001 | TST-PWA-014 shell y fichas sin Internet | inventario y cache-first tests | instalar paquete, modo avión, abrir cuatro días | A+V; modo avión H | Pendiente H |
 | NFR-REC-001 | TST-PWA-015 restauración íntegra v4 y compatibilidad v3 | round-trip/invalid schema tests | comparar perfil, progreso, sesión, actividad, archivo y rendimiento | A+V; gate de release H | Parcial |
 | NFR-SEC-002 | TST-PWA-020 ausencia de secretos | `validate_repository.py` | revisar bundle publicado y consola/logs | A+V | Parcial |
-| NFR-SEC-003 | TST-PWA-021 entradas locales no confiables | import v3 rechaza esquemas inválidos | probar JSON corrupto, grande, mal tipado y nombre HTML | A+V | Parcial |
+| NFR-SEC-003 | TST-PWA-021 entradas locales no confiables | `test_invalid_backup_does_not_mutate_existing_indexeddb_state` | importar JSON corrupto, grande, profundamente anidado, mal tipado y con nombre HTML; comprobar rechazo y conservación integral de IndexedDB | A+V | Parcial |
 | NFR-PRI-001 | TST-PWA-022 retención de imágenes | PWA no captura ni persiste fotos personales | verificar import/export e IndexedDB no guardan fotos | A | Parcial |
 | NFR-PRI-002 | TST-PWA-023 logs sin contenido personal por defecto | static/runtime log tests | simular error de perfil y revisar console/logs | A+V | Parcial |
 | NFR-PRI-003 | TST-PWA-024 no guardar tokens/credenciales | PWA no implementa autenticación | escanear `localStorage`, IndexedDB y bundle | A | Parcial |
@@ -168,7 +168,7 @@ fotos personales.
 - **TST-PWA-014 — Offline:** servir shell y cuatro rutinas tras precache y modo avión; verificar imágenes esenciales y marcar evidencia H solo en dispositivo real.
 - **TST-PWA-015 — Restauración:** export v4/import v4 y compatibilidad import v3 con comparación exacta de entidades; requiere gate humano de release.
 - **TST-PWA-020 — Secretos:** escanear repo y recursos servidos; no incluir tokens/contraseñas en source o logs.
-- **TST-PWA-021 — Entrada no confiable:** importar JSON corrupto, estructura profunda/grande y nombre con HTML; rechazar sin cambio parcial ni ejecución.
+- **TST-PWA-021 — Entrada no confiable:** importar JSON corrupto, estructura profunda/grande y nombre con HTML; rechazar sin cambio parcial ni ejecución. `test_invalid_backup_does_not_mutate_existing_indexeddb_state` verifica el estado previo, duplicados y tipos inválidos, y también comprueba que snapshots mayores a 1 MiB y profundamente anidados se rechazan sin cambiar los datos originales.
 - **TST-PWA-022 — Retención de imágenes:** confirmar que PWA no captura ni persiste fotos personales; no atribuirle capacidades de borrado inexistentes.
 - **TST-PWA-023 — Logs privados:** provocar errores con datos de fixture y revisar consola/logs sin nombre, fecha de nacimiento ni contenido de registro.
 - **TST-PWA-024 — Sin credenciales:** buscar tokens/contraseñas/identificadores de autenticación en `localStorage`, IndexedDB y bundles.

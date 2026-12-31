@@ -1229,6 +1229,20 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
       data
     }), /clave primaria duplicada/);
   }
+  const oversizedSnapshot = {
+    format: 'gymratik-backup', schemaVersion: 4,
+    profile: { schemaVersion: 3, displayName: 'No debe reemplazar', units: 'imperial' },
+    data: { progress: [{ routineId: 'day2', snapshot: { payload: 'x'.repeat(1024 * 1024 + 1) } }], sessions: [], activity: [], archives: [] }
+  };
+  await assert.rejects(store.importData(oversizedSnapshot), /excede el tamaño permitido/);
+  let deeplyNestedSnapshot = null;
+  for (let depth = 0; depth < 20_000; depth += 1) deeplyNestedSnapshot = { child: deeplyNestedSnapshot };
+  const deeplyNested = {
+    format: 'gymratik-backup', schemaVersion: 4,
+    profile: { schemaVersion: 3, displayName: 'No debe reemplazar', units: 'imperial' },
+    data: { progress: [{ routineId: 'day2', snapshot: deeplyNestedSnapshot }], sessions: [], activity: [], archives: [] }
+  };
+  await assert.rejects(store.importData(deeplyNested));
   const after = await store.exportData();
   const withoutExportTimestamp = value => { const copy = JSON.parse(JSON.stringify(value)); delete copy.exportedAt; return copy; };
   assert.deepStrictEqual(withoutExportTimestamp(after), withoutExportTimestamp(before), 'invalid import must leave profile, progress, sessions, activity and archives unchanged');
