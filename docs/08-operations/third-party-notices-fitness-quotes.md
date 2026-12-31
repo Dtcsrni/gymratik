@@ -1,19 +1,19 @@
 # Atribuciones de frases y retratos
 
-El catálogo runtime contiene mensajes originales de Gymratik y extractos
-breves de entrevistas o publicaciones enlazadas. `quoteOriginal` conserva el
-texto de la fuente; `quoteEs` es una traducción de Gymratik. La interfaz marca
-cada categoría, enlaza la fuente de la cita y muestra el crédito del retrato.
-Las citas rotan al azar y evitan repetir la selección inmediatamente anterior.
+El catálogo runtime contiene 25 citas breves de ocho culturistas. No incluye
+frases originales de Gymratik. `quoteOriginal` conserva el extracto de la
+fuente; `quoteEs` es su traducción al español. Cada cita muestra autor,
+contexto y enlace a su publicación, y usa un retrato local con crédito y fuente
+de licencia. La rotación evita repetir inmediatamente la cita anterior.
 
-- Arnold Schwarzenegger — “Don't wait for motivation to find you; go find it today.” y “Give me 15 minutes a day.” — [The Spark](https://www.schwarzenegger.com/index.php/fitness/post/the-spark).
-- Ronnie Coleman — “Bodybuilding is about quality, not quantity.” — [How Many Reps?](https://www.muscleandfitness.com/flexonline/training/how-many-reps/); “I try to lift as heavy as I can but always get at least 10 reps.” — [Ronnie Talks Biceps](https://www.muscleandfitness.com/flexonline/training/ronnie-talks-biceps/).
-- Lee Haney — “You can’t rush it. Building a great physique takes time—years, not months.” — [Lee Haney Talks Patience in the Pursuit of Perfection](https://www.muscleandfitness.com/flexonline/training/you-cant-rush-great-physique/).
-- Dorian Yates — “I combined that information with my own training experience and listened to my body.” — [A conversation with Dorian Yates](https://www.fitness.ee/en/dorian-yates-interview/).
-- Frank Zane — “Pain is sort of a messenger to tell you when to stop, how much you should do.” y “My goal is to get a good pump—that's it.” — [Frank Zane’s Tips for Reaching Your Physique Goals](https://www.muscleandfitness.com/workouts/workout-tips/frank-zanes-tips-for-reaching-your-physique-goals/).
-- Phil Heath — “Perfect practice makes perfect.” y “You have to first learn how to do exercises correctly.” — [Phil Heath on Proper Technique and Back Training](https://www.muscleandfitness.com/flexonline/training/phil-heath-proper-technique-and-back-training/).
-- Kai Greene — “Motivation is something that is within.” — [Kai Greene on Training Abs and Finding Motivation](https://www.muscleandfitness.com/flexonline/training/kai-greene-training-abs-and-finding-motivation/); “I just worry about getting into the muscle as effectively as possible—even if you think it's light.” — [Training Day: Kai Greene](https://www.muscleandfitness.com/flexonline/training/training-day-kai-greene/).
-- Jay Cutler — “I say be patient and be consistent.” — [The Evolution of Jay Cutler’s Training](https://www.muscleandfitness.com/flexonline/training/evolution-jay-cutlers-training/).
+- Arnold Schwarzenegger — [The Spark](https://www.schwarzenegger.com/index.php/fitness/post/the-spark); [Got Resistance?](https://www.schwarzenegger.com/fitness/post/got-resistance).
+- Ronnie Coleman — [How Many Reps?](https://www.muscleandfitness.com/flexonline/training/how-many-reps/); [Ronnie Talks Biceps](https://www.muscleandfitness.com/flexonline/training/ronnie-talks-biceps/); [10 Bodybuilding Training Tips From Ronnie Coleman](https://www.muscleandfitness.com/flexonline/training/10-training-tips-legendary-ronnie-coleman/).
+- Lee Haney — [Lee Haney Talks Patience in the Pursuit of Perfection](https://www.muscleandfitness.com/flexonline/training/you-cant-rush-great-physique/); [The Gentle Giant](https://www.latimes.com/archives/la-xpm-1988-07-07-sp-8234-story.html).
+- Dorian Yates — [A conversation with Dorian Yates](https://www.fitness.ee/en/dorian-yates-interview/); [Dorian Yates Talks Old-School Training](https://www.muscleandfitness.com/athletes-celebrities/interviews/dorian-yates-talks-old-school-training-on-the-menace-podcast/).
+- Frank Zane — [Frank Zane’s Tips for Reaching Your Physique Goals](https://www.muscleandfitness.com/workouts/workout-tips/frank-zanes-tips-for-reaching-your-physique-goals/); [Bodybuilding Legend Frank Zane](https://www.muscleandfitness.com/athletes-celebrities/bodybuilding-legend-frank-zane/).
+- Phil Heath — [Phil Heath on Proper Technique and Back Training](https://www.muscleandfitness.com/flexonline/training/phil-heath-proper-technique-and-back-training/); [Training Tips from Mr. Olympia Phil Heath](https://www.muscleandfitness.com/workouts/workout-tips/training-tips-2011-mr-olympia-phil-heath/).
+- Kai Greene — [Kai Greene on Training Abs and Finding Motivation](https://www.muscleandfitness.com/flexonline/training/kai-greene-training-abs-and-finding-motivation/); [Training Day: Kai Greene](https://www.muscleandfitness.com/flexonline/training/training-day-kai-greene/); [Bi’s Like Kai’s](https://www.muscleandfitness.com/flexonline/training/bis-kais/).
+- Jay Cutler — [The Evolution of Jay Cutler’s Training](https://www.muscleandfitness.com/flexonline/training/evolution-jay-cutlers-training/); [Retro Athlete: Jay Cutler](https://www.muscleandfitness.com/flexonline/training/retro-athlete-jay-cutler/).
 
 ## Retratos locales
 

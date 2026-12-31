@@ -4009,11 +4009,7 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
   const authorContextTopicOrder = ["bodybuilding", "powerlifting", "weightlifting", "boxing", "basketball", "football", "soccer", "tennis", "wrestling", "swimming", "swim", "cycling", "marathon", "sprint", "running", "skating", "surfing", "yoga", "pilates", "athlete", "sportsman", "athletic", "fitness", "workout", "training", "gym"];
   const fallbackAuthorContext = item => { const topic = authorContextTopicOrder.find(value => (item.topics || []).includes(value)); return topic ? `ámbito: ${topicLabels[topic]}` : "ámbito: entrenamiento y fitness"; };
   let motivationalQuotes = (fitnessQuotePayload.quotes || []).map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || "", context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : "", quoteLink: item.sourceUrl || "", photoLink: item.photoSourceUrl || "", photoLine: item.photoCredit || "" }));
-  if (!motivationalQuotes.length) motivationalQuotes.push(
-    { content: 'La constancia convierte cada entrenamiento en progreso.', author: '', portrait: '' },
-    { content: 'Una serie bien hecha también cuenta.', author: '', portrait: '' },
-    { content: 'El avance se construye repetición a repetición.', author: '', portrait: '' }
-  );
+  if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'No cuento las repeticiones: hago que cada una cuente.', author: 'Arnold Schwarzenegger', context: 'Intención en cada repetición · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/got-resistance', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });
   const quoteEl = document.getElementById('motivationMessage');
   const sourceEl = document.getElementById('motivationNote');
   const portraitEl = document.getElementById('motivationPortrait');
@@ -4029,25 +4025,16 @@ html.is-document-hidden,html.is-document-hidden *,html.is-document-hidden::befor
     if (!quoteEl || !sourceEl) return;
     if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes = window.fitnessQuotesData.quotes.map(item => ({ content: item.quoteEs || item.quoteOriginal, author: item.author || '', context: item.authorContext || fallbackAuthorContext(item), portrait: item.portrait ? `../frases_fitness/${item.portrait}` : '', quoteLink: item.sourceUrl || '', photoLink: item.photoSourceUrl || '', photoLine: item.photoCredit || '' , quoteType: item.quoteType || (item.author === 'Gymratik' ? 'original' : 'bodybuilder')}));
     const quoteCount = motivationalQuotes.length;
-    const featuredQuoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteLink && quote.quoteType === 'bodybuilder' ? [index] : []);
-    const originalQuoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteType !== 'bodybuilder' ? [index] : []);
-    const motivationCategoryKey = 'gymratik-motivation-category-v1';
-    let lastMotivationCategory = 'original';
-    try { lastMotivationCategory = localStorage.getItem(motivationCategoryKey) || 'original'; } catch (_) {}
-    const featuredPool = featuredQuoteIndexes.length > 0 && lastMotivationCategory !== 'featured';
-    const sourcePool = featuredPool ? featuredQuoteIndexes : originalQuoteIndexes.length ? originalQuoteIndexes : motivationalQuotes.map((_, index) => index);
-    const eligiblePool = sourcePool.filter(index => quoteCount <= 1 || index !== lastMotivationIndex);
-    const selectionPool = eligiblePool.length ? eligiblePool : sourcePool;
+    const quoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteType === 'bodybuilder' && quote.quoteLink && quote.portrait ? [index] : []);
+    const eligiblePool = quoteIndexes.filter(index => quoteCount <= 1 || index !== lastMotivationIndex);
+    const selectionPool = eligiblePool.length ? eligiblePool : quoteIndexes;
     const motivationIndex = selectionPool[Math.floor(Math.random() * selectionPool.length)] ?? 0;
-    const phrase = motivationalQuotes[motivationIndex % motivationalQuotes.length];
+    const phrase = motivationalQuotes[motivationIndex];
     lastMotivationIndex = motivationIndex;
-    lastMotivationCategory = featuredPool ? 'featured' : 'original';
-    try { localStorage.setItem(motivationKey, String(lastMotivationIndex)); localStorage.setItem(motivationCategoryKey, lastMotivationCategory); } catch (_) {}
+    try { localStorage.setItem(motivationKey, String(lastMotivationIndex)); } catch (_) {}
     quoteEl.textContent = `“${phrase.content}”`;
-    const quoteType = phrase.quoteType === 'bodybuilder' ? 'bodybuilder' : 'original';
-    sourceEl.dataset.quoteType = quoteType;
-    const quoteLabel = quoteType === 'bodybuilder' ? 'CITA DE CULTURISTA' : 'FRASE ORIGINAL · GYMRATIK';
-    sourceEl.textContent = `${quoteLabel} · ${phrase.author}${phrase.context ? ` · ${phrase.context}` : ""}${phrase.quoteLink ? ' · Ver fuente ↗' : ""}`;
+    sourceEl.dataset.quoteType = 'bodybuilder';
+    sourceEl.textContent = `CITA DE CULTURISTA · ${phrase.author}${phrase.context ? ` · ${phrase.context}` : ""}${phrase.quoteLink ? ' · Ver fuente ↗' : ""}`;
     sourceEl.hidden = !phrase.author;
     if (phrase.quoteLink) { sourceEl.href = phrase.quoteLink; sourceEl.target = '_blank'; sourceEl.rel = 'noopener noreferrer'; } else sourceEl.removeAttribute('href');
     if (photoCreditEl && phrase.photoLine && phrase.photoLink) { photoCreditEl.textContent = phrase.photoLine; photoCreditEl.href = phrase.photoLink; photoCreditEl.hidden = false; } else if (photoCreditEl) photoCreditEl.hidden = true;

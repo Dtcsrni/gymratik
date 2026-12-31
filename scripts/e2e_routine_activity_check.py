@@ -3603,7 +3603,7 @@ def validate_motivation_card(browser, widths=(320, 360, 412, 530)) -> dict:
         page.on("requestfailed", lambda request: portrait_failures.append({"url": request.url, "failure": request.failure}) if "/frases_fitness/retratos/" in request.url else None)
         page.on("response", lambda response: portrait_responses.append({"url": response.url, "status": response.status}) if "/frases_fitness/retratos/" in response.url else None)
         page.goto(f"http://127.0.0.1:{PORT}/data/rutinas_autocontenidas/canonicas/{quote(ROUTINES[0][0])}", wait_until="domcontentloaded")
-        page.wait_for_function("window.fitnessQuotesData?.quotes?.length >= 50")
+        page.wait_for_function("window.fitnessQuotesData?.quotes?.length >= 24")
         page.locator("#sessionCompletionPanel").evaluate("element => { element.hidden = false; }")
         page.locator("#summaryToggle").evaluate("element => element.setAttribute('aria-expanded', 'false')")
         page.locator("#summaryBody").evaluate("element => { element.hidden = true; }")
@@ -3627,7 +3627,7 @@ def validate_motivation_card(browser, widths=(320, 360, 412, 530)) -> dict:
                 raise AssertionError(f"El resumen final no respeta movimiento reducido: {reduced_completion_motion}")
         bodybuilder_quotes = page.evaluate("() => window.fitnessQuotesData.quotes.filter(item => item.quoteType === 'bodybuilder')")
         authors = {item["author"] for item in bodybuilder_quotes}
-        if len(bodybuilder_quotes) < 12 or len(authors) < 8:
+        if len(bodybuilder_quotes) < 24 or len(authors) < 8:
             context.close()
             raise AssertionError(f"El catálogo no tiene variedad suficiente: quotes={len(bodybuilder_quotes)}, authors={sorted(authors)}")
         last_quote_index = -1
@@ -3640,7 +3640,6 @@ def validate_motivation_card(browser, widths=(320, 360, 412, 530)) -> dict:
               const eligible=featured.filter(index=>index!==previous);
               const position=eligible.indexOf(targetIndex);
               if(targetIndex<0||position<0)throw new Error(`No se pudo seleccionar sin repetir ${target.author}`);
-              localStorage.setItem('gymratik-motivation-category-v1','original');
               Math.random=()=>(position+.1)/eligible.length;
               document.getElementById('newMotivation').click();
               return targetIndex;
@@ -4585,7 +4584,7 @@ def main() -> None:
     parser.add_argument("--navigation-only", action="store_true", help="valida navegación móvil entre portada, historial y secciones principales")
     parser.add_argument("--day", type=int, choices=range(1, 5), help="limita el E2E funcional a un día para diagnóstico reproducible")
     parser.add_argument("--offline-only", action="store_true", help="ejecuta solo la validación offline del precache y rutas profundas")
-    parser.add_argument("--quote-only", action="store_true", help="valida citas atribuidas de culturistas, alternancia Gymratik, enlaces, retrato/iniciales y layout móvil")
+    parser.add_argument("--quote-only", action="store_true", help="valida rotación de citas atribuidas, fuentes, retratos locales, crédito visible y layout móvil")
     parser.add_argument("--configuration-only", action="store_true", help="valida preferencias de red, perfil y persistencia")
     parser.add_argument("--first-run-only", action="store_true", help="valida la primera visita móvil, el CTA principal y el acceso a ajustes sin abrir el perfil")
     parser.add_argument("--load-warning-only", action="store_true", help="valida solo la confirmación de cargas sospechosas kg/lb")

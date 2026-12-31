@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from validate_canonical_routines import validate_path  # noqa: E402
-from build_fitness_quotes_js import BODYBUILDER_QUOTES, EDITORIAL_QUOTES, compact_payload  # noqa: E402
+from build_fitness_quotes_js import BODYBUILDER_QUOTES, compact_payload  # noqa: E402
 from build_day4_canonical import EXERCISES as DAY4_EXERCISES, build_card as build_day4_card  # noqa: E402
 from apply_hypertrophy_4day_contract import disable_browser_zoom, apply_interaction_redesign, cards_of, close_div_offset, normalize_exercise_section_layout, REST_INTERVALS  # noqa: E402
 import validate_repository  # noqa: E402
@@ -1749,35 +1749,25 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn("String(Number(Number(record.load).toFixed(2)))", source)
                 self.assertNotIn("Serie completada con ${detail.load} ${detail.loadUnit}", source)
 
-    def test_motivation_button_has_multiple_offline_fallback_phrases(self) -> None:
-        fallback_phrases = (
-            "La constancia convierte cada entrenamiento en progreso.",
-            "Una serie bien hecha también cuenta.",
-            "El avance se construye repetición a repetición.",
-        )
+    def test_motivation_fallback_remains_sourced_and_uses_local_portrait(self) -> None:
         for path in sorted(CANONICAL.glob("Rutina_Dia_*_V1.html")):
             source = path.read_text(encoding="utf-8")
             with self.subTest(path=path.name):
-                self.assertIn("if (!motivationalQuotes.length) motivationalQuotes.push(", source)
-                for phrase in fallback_phrases:
-                    self.assertIn(phrase, source)
+                self.assertIn("if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'No cuento las repeticiones: hago que cada una cuente.'", source)
+                self.assertIn("portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg'", source)
+                self.assertIn("quoteType: 'bodybuilder'", source)
 
-    def test_motivation_quotes_alternate_credited_featured_and_original_across_days(self) -> None:
+    def test_motivation_catalog_contains_only_sourced_bodybuilders_and_local_portraits(self) -> None:
         bank_path = ROOT / "data" / "rutinas_autocontenidas" / "frases_fitness" / "fitness_quotes.json"
         compact = compact_payload()
-        self.assertEqual(compact["count"], len(EDITORIAL_QUOTES) + len(BODYBUILDER_QUOTES))
-        self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), len({quote["author"] for quote in BODYBUILDER_QUOTES}) + 1)
+        self.assertEqual(compact["count"], len(BODYBUILDER_QUOTES))
+        self.assertEqual(compact["count"], 25)
+        self.assertEqual(len({quote["author"] for quote in compact["quotes"]}), 8)
         self.assertTrue(all(len(quote["quoteEs"]) <= 220 for quote in compact["quotes"]))
         self.assertNotIn("Jerry Ferrara", {quote["author"] for quote in compact["quotes"]})
-        editorial = [quote for quote in compact["quotes"] if quote["author"] == "Gymratik"]
-        self.assertEqual([quote["quoteEs"] for quote in editorial], list(EDITORIAL_QUOTES))
-        self.assertTrue(all(quote["quoteType"] == "original" for quote in editorial))
-        self.assertTrue(all("fuerza" in quote["authorContext"].lower() or "entrenamiento" in quote["authorContext"].lower() for quote in editorial))
-        self.assertTrue(all("portrait" not in quote and "sourceUrl" not in quote for quote in editorial))
         bodybuilders = [quote for quote in compact["quotes"] if quote["quoteType"] == "bodybuilder"]
         self.assertEqual({quote["author"] for quote in bodybuilders}, {quote["author"] for quote in BODYBUILDER_QUOTES})
         self.assertEqual(len(bodybuilders), len(BODYBUILDER_QUOTES))
-        self.assertEqual(len(bodybuilders), 13)
         self.assertEqual(len({quote["author"] for quote in bodybuilders}), 8)
         self.assertTrue(all(quote["quoteOriginal"] and quote["sourceUrl"].startswith("https://") for quote in bodybuilders))
         self.assertTrue(all("traducción al español" in quote["authorContext"].lower() for quote in bodybuilders))
@@ -1806,18 +1796,17 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn('<script defer src="../frases_fitness/fitness_quotes.js"></script>', source)
                 self.assertIn("const fitnessQuotePayload = window.fitnessQuotesData || {};", source)
                 self.assertIn("const motivationKey = 'gymratik-motivation-rotation-v1';", source)
-                self.assertIn("const featuredQuoteIndexes = motivationalQuotes.flatMap", source)
-                self.assertIn("quote.quoteLink && quote.quoteType === 'bodybuilder'", source)
-                self.assertIn("const originalQuoteIndexes = motivationalQuotes.flatMap", source)
-                self.assertIn("quote.quoteType !== 'bodybuilder'", source)
-                self.assertIn("gymratik-motivation-category-v1", source)
-                self.assertIn("lastMotivationCategory !== 'featured'", source)
+                self.assertIn("const quoteIndexes = motivationalQuotes.flatMap", source)
+                self.assertIn("quote.quoteType === 'bodybuilder' && quote.quoteLink && quote.portrait", source)
+                self.assertNotIn("originalQuoteIndexes", source)
+                self.assertNotIn("gymratik-motivation-category-v1", source)
                 self.assertIn("const selectionPool = eligiblePool.length ? eligiblePool", source)
                 self.assertNotIn("motivationIndex = (motivationIndex + 1)", source)
                 self.assertEqual(source.count("if (window.fitnessQuotesData?.quotes?.length) motivationalQuotes ="), 1)
                 self.assertIn("Math.floor(Math.random() * selectionPool.length)", source)
                 self.assertIn("CITA DE CULTURISTA", source)
-                self.assertIn("FRASE ORIGINAL · GYMRATIK", source)
+                self.assertNotIn("FRASE ORIGINAL · GYMRATIK", source)
+                self.assertNotIn("'author': 'Gymratik'", source)
                 self.assertIn("window.fitnessQuotesData?.quotes?.length", source)
                 self.assertTrue(
                     "photoCreditEl.textContent = phrase.photoLine" in source,
@@ -1834,6 +1823,8 @@ console.log(JSON.stringify({{profiles:profiles.length,units:2}}));
                 self.assertIn(".motivationPhotoCredit:not([hidden]){display:block!important", source)
                 self.assertIn("portraitEl.hidden = true; initialsEl.hidden = false;", source)
                 self.assertNotIn('id="fitnessQuotesPayload"', source)
+        self.assertNotIn('"author":"Gymratik"', runtime)
+        self.assertNotIn('"quoteType":"original"', runtime)
 
     def test_shared_technique_template_is_compact_and_identical_across_all_days(self) -> None:
         seen_titles: set[str] = set()

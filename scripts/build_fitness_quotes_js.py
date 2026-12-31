@@ -7,48 +7,6 @@ import json
 root = Path(__file__).resolve().parents[1]
 target = root / "data" / "rutinas_autocontenidas" / "frases_fitness" / "fitness_quotes.js"
 MAX_QUOTE_LENGTH = 220
-EDITORIAL_QUOTES = (
-    "Una repetición controlada vale más que una repetición hecha con prisa.",
-    "La técnica se mantiene también cuando aumenta la carga.",
-    "Registra cada serie: el progreso se construye con constancia.",
-    "Entrena con intención y descansa para volver a rendir.",
-    "No persigas el peso de otra persona; construye tu siguiente paso.",
-    "Hoy no hace falta un récord: hace falta una serie bien hecha.",
-    "Controla la bajada. Gana cada centímetro del recorrido.",
-    "Aumenta la carga solo cuando puedas repetir la técnica.",
-    "El descanso también forma parte de tu entrenamiento.",
-    "La fuerza se construye con esfuerzo y ejecución consistente.",
-    "Calidad en cada repetición; progreso sesión tras sesión.",
-    "Una carga adecuada te reta sin obligarte a compensar.",
-    "Vuelve a intentarlo con control, no con impulso.",
-    "Tu mejor referencia es tu propio registro.",
-    "La siguiente repetición empieza con una buena postura.",
-    "Entrena fuerte. Muévete con control.",
-    "La paciencia también cuenta entre una sesión y otra.",
-    "Una serie a la vez, con atención en cada movimiento.",
-    "Técnica sólida hoy; progreso sostenible mañana.",
-    "No tienes que impresionar a nadie: completa bien tu serie.",
-    "Respeta el recorrido y deja que la fuerza se acumule.",
-    "Cada entrenamiento suma cuando cuidas la ejecución.",
-    "La constancia pesa más que la prisa.",
-    "Haz que cada serie tenga un propósito.",
-    "La constancia convierte un buen plan en resultados que puedes medir.",
-    "Controlar el recorrido también es progresar.",
-    "Una repetición limpia construye más que un impulso.",
-    "Descansar lo suficiente te prepara para la siguiente serie.",
-    "Registra lo que haces; los datos ayudan a avanzar.",
-    "Ajusta la carga para terminar fuerte y mantener la técnica.",
-    "Tu ritmo importa más que competir con quien entrena a tu lado.",
-    "Si la técnica se rompe, baja el peso y recupera el control.",
-    "Entrena con paciencia: los cambios sólidos toman tiempo.",
-    "Haz una pausa, recupera el aliento y vuelve con intención.",
-    "Mantén el esfuerzo dentro de un rango que puedas repetir.",
-    "La movilidad también abre espacio para moverte mejor.",
-    "Un buen calentamiento prepara el cuerpo para el trabajo principal.",
-    "Cada lado merece el mismo control, no la misma prisa.",
-    "Celebra el avance y guarda energía para la próxima sesión.",
-    "El objetivo es entrenar bien hoy y poder volver mañana.",
-)
 BODYBUILDER_QUOTES = (
     {
         "quoteOriginal": "Don't wait for motivation to find you; go find it today.",
@@ -65,6 +23,20 @@ BODYBUILDER_QUOTES = (
         "sourceUrl": "https://www.schwarzenegger.com/index.php/fitness/post/the-spark",
     },
     {
+        "quoteOriginal": "I don’t count the reps, I make the reps count.",
+        "quoteEs": "No cuento las repeticiones: hago que cada una cuente.",
+        "author": "Arnold Schwarzenegger",
+        "authorContext": "Intención en cada repetición · traducción al español",
+        "sourceUrl": "https://www.schwarzenegger.com/fitness/post/got-resistance",
+    },
+    {
+        "quoteOriginal": "I love to lift, plain and simple.",
+        "quoteEs": "Me encanta levantar pesas, así de simple.",
+        "author": "Arnold Schwarzenegger",
+        "authorContext": "Disfrute del entrenamiento · traducción al español",
+        "sourceUrl": "https://www.schwarzenegger.com/fitness/post/got-resistance",
+    },
+    {
         "quoteOriginal": "Bodybuilding is about quality, not quantity.",
         "quoteEs": "En el culturismo, importa la calidad, no la cantidad.",
         "author": "Ronnie Coleman",
@@ -79,6 +51,13 @@ BODYBUILDER_QUOTES = (
         "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/ronnie-talks-biceps/",
     },
     {
+        "quoteOriginal": "I would have trained harder!",
+        "quoteEs": "¡Habría entrenado todavía más duro!",
+        "author": "Ronnie Coleman",
+        "authorContext": "Dedicación al entrenamiento · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/10-training-tips-legendary-ronnie-coleman/",
+    },
+    {
         "quoteOriginal": "You can’t rush it. Building a great physique takes time—years, not months.",
         "quoteEs": "No puedes apresurarlo. Construir un gran físico lleva años, no meses.",
         "author": "Lee Haney",
@@ -86,11 +65,39 @@ BODYBUILDER_QUOTES = (
         "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/you-cant-rush-great-physique/",
     },
     {
+        "quoteOriginal": "With the proper motivation, you can do anything.",
+        "quoteEs": "Con la motivación adecuada, puedes lograr cualquier cosa.",
+        "author": "Lee Haney",
+        "authorContext": "Motivación y disciplina · traducción al español",
+        "sourceUrl": "https://www.latimes.com/archives/la-xpm-1988-07-07-sp-8234-story.html",
+    },
+    {
+        "quoteOriginal": "I knew I would be great.",
+        "quoteEs": "Sabía que llegaría a ser grande.",
+        "author": "Lee Haney",
+        "authorContext": "Confianza y visión · traducción al español",
+        "sourceUrl": "https://www.latimes.com/archives/la-xpm-1988-07-07-sp-8234-story.html",
+    },
+    {
         "quoteOriginal": "I combined that information with my own training experience and listened to my body.",
         "quoteEs": "Combiné esa información con mi experiencia de entrenamiento y escuché a mi cuerpo.",
         "author": "Dorian Yates",
         "authorContext": "Experiencia y autorregulación · traducción al español",
         "sourceUrl": "https://www.fitness.ee/en/dorian-yates-interview/",
+    },
+    {
+        "quoteOriginal": "I never trained for more than an hour.",
+        "quoteEs": "Nunca entrenaba durante más de una hora.",
+        "author": "Dorian Yates",
+        "authorContext": "Duración de las sesiones · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/athletes-celebrities/interviews/dorian-yates-talks-old-school-training-on-the-menace-podcast/",
+    },
+    {
+        "quoteOriginal": "It’s the little details about how you lift the weight, and how you control the weight.",
+        "quoteEs": "Los pequeños detalles importan: cómo levantas y controlas el peso.",
+        "author": "Dorian Yates",
+        "authorContext": "Control de la carga · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/athletes-celebrities/interviews/dorian-yates-talks-old-school-training-on-the-menace-podcast/",
     },
     {
         "quoteOriginal": "Pain is sort of a messenger to tell you when to stop, how much you should do.",
@@ -107,6 +114,13 @@ BODYBUILDER_QUOTES = (
         "sourceUrl": "https://www.muscleandfitness.com/workouts/workout-tips/frank-zanes-tips-for-reaching-your-physique-goals/",
     },
     {
+        "quoteOriginal": "I use the EARN equation—Exercise, Attitude, Relaxation, and Nutrition.",
+        "quoteEs": "Uso la fórmula EARN: ejercicio, actitud, relajación y nutrición.",
+        "author": "Frank Zane",
+        "authorContext": "Equilibrio entre entrenamiento y hábitos · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/athletes-celebrities/bodybuilding-legend-frank-zane/",
+    },
+    {
         "quoteOriginal": "Perfect practice makes perfect.",
         "quoteEs": "La práctica perfecta conduce a la perfección.",
         "author": "Phil Heath",
@@ -119,6 +133,13 @@ BODYBUILDER_QUOTES = (
         "author": "Phil Heath",
         "authorContext": "Técnica de ejecución · traducción al español",
         "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/phil-heath-proper-technique-and-back-training/",
+    },
+    {
+        "quoteOriginal": "The goal is to find out what works.",
+        "quoteEs": "El objetivo es descubrir qué te funciona.",
+        "author": "Phil Heath",
+        "authorContext": "Selección de ejercicios · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/workouts/workout-tips/training-tips-2011-mr-olympia-phil-heath/",
     },
     {
         "quoteOriginal": "Motivation is something that is within.",
@@ -135,11 +156,32 @@ BODYBUILDER_QUOTES = (
         "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/training-day-kai-greene/",
     },
     {
+        "quoteOriginal": "Over the past 20 years in bodybuilding, I’ve been working to create a masterpiece.",
+        "quoteEs": "Durante 20 años en el culturismo, he trabajado para crear una obra maestra.",
+        "author": "Kai Greene",
+        "authorContext": "Visión y desarrollo · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/bis-kais/",
+    },
+    {
         "quoteOriginal": "I say be patient and be consistent.",
         "quoteEs": "Mi consejo es tener paciencia y ser constante.",
         "author": "Jay Cutler",
         "authorContext": "Paciencia y constancia · traducción al español",
         "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/evolution-jay-cutlers-training/",
+    },
+    {
+        "quoteOriginal": "Work traps from as many angles as possible.",
+        "quoteEs": "Trabaja los trapecios desde tantos ángulos como sea posible.",
+        "author": "Jay Cutler",
+        "authorContext": "Variedad de ángulos · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/retro-athlete-jay-cutler/",
+    },
+    {
+        "quoteOriginal": "There’s no right way.",
+        "quoteEs": "No existe una única forma correcta.",
+        "author": "Jay Cutler",
+        "authorContext": "Ajustes personales de entrenamiento · traducción al español",
+        "sourceUrl": "https://www.muscleandfitness.com/flexonline/training/retro-athlete-jay-cutler/",
     },
 )
 BODYBUILDER_PORTRAITS = {
@@ -175,7 +217,7 @@ BODYBUILDER_PORTRAITS = {
     ),
     "Kai Greene": (
         "retratos/kai-greene-2009.jpg",
-        "https://www.localfitness.com.au/",
+        "https://commons.wikimedia.org/wiki/File:Kai_Greene_IFBB_2009_Australia_3.jpg",
         "Photo by: www.localfitness.com.au",
     ),
     "Jay Cutler": (
@@ -187,20 +229,10 @@ BODYBUILDER_PORTRAITS = {
 
 
 def compact_payload() -> dict:
-    """Build a small Spanish catalog of original and sourced bodybuilder quotes."""
-    if len(BODYBUILDER_QUOTES) < 12 or len({item["author"] for item in BODYBUILDER_QUOTES}) < 8:
-        raise ValueError("La selección debe cubrir al menos doce citas de ocho culturistas distintos")
-    selected = [
-        {
-            "author": "Gymratik",
-            "quoteEs": quote,
-            "authorContext": "Entrenamiento de fuerza · mensaje original",
-            "quoteType": "original",
-        }
-        for quote in EDITORIAL_QUOTES
-    ]
-    if any(not quote or len(quote) > MAX_QUOTE_LENGTH for quote in EDITORIAL_QUOTES):
-        raise ValueError("Cada frase editorial debe ser no vacía y caber en el espacio de la tarjeta")
+    """Build a compact Spanish catalog of sourced bodybuilder quotes."""
+    if len(BODYBUILDER_QUOTES) < 24 or len({item["author"] for item in BODYBUILDER_QUOTES}) < 8:
+        raise ValueError("La selección debe cubrir al menos veinticuatro citas de ocho culturistas distintos")
+    selected = []
 
     for item in BODYBUILDER_QUOTES:
         if not item.get("quoteOriginal") or not item.get("quoteEs") or len(item["quoteEs"]) > MAX_QUOTE_LENGTH:
@@ -221,6 +253,8 @@ def compact_payload() -> dict:
                 "quoteType": "bodybuilder",
             }
         )
+    if any(item["quoteType"] != "bodybuilder" for item in selected):
+        raise ValueError("El catálogo solo puede contener citas atribuidas a culturistas")
     return {"schemaVersion": 1, "language": "es", "count": len(selected), "quotes": selected}
 
 

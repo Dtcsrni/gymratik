@@ -1574,6 +1574,30 @@ def sanitize_canonical_metadata(source: str) -> str:
         source,
         count=1,
     )
+    quote_rotation = """const quoteCount = motivationalQuotes.length;
+    const quoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteType === 'bodybuilder' && quote.quoteLink && quote.portrait ? [index] : []);
+    const eligiblePool = quoteIndexes.filter(index => quoteCount <= 1 || index !== lastMotivationIndex);
+    const selectionPool = eligiblePool.length ? eligiblePool : quoteIndexes;
+    const motivationIndex = selectionPool[Math.floor(Math.random() * selectionPool.length)] ?? 0;
+    const phrase = motivationalQuotes[motivationIndex];
+    lastMotivationIndex = motivationIndex;
+    try { localStorage.setItem(motivationKey, String(lastMotivationIndex)); } catch (_) {}"""
+    source = re.sub(
+        r"const quoteCount = motivationalQuotes\.length;.*?try \{ localStorage\.setItem\(motivationKey, String\(lastMotivationIndex\)\); localStorage\.setItem\(motivationCategoryKey, lastMotivationCategory\); \} catch \(_\) \{\}",
+        quote_rotation,
+        source,
+        flags=re.S,
+    )
+    source = source.replace(
+        "const quoteType = phrase.quoteType === 'bodybuilder' ? 'bodybuilder' : 'original';\n    sourceEl.dataset.quoteType = quoteType;\n    const quoteLabel = quoteType === 'bodybuilder' ? 'CITA DE CULTURISTA' : 'FRASE ORIGINAL · GYMRATIK';\n    sourceEl.textContent = `${quoteLabel} · ${phrase.author}${phrase.context ? ` · ${phrase.context}` : \"\"}${phrase.quoteLink ? ' · Ver fuente ↗' : \"\"}`;",
+        "sourceEl.dataset.quoteType = 'bodybuilder';\n    sourceEl.textContent = `CITA DE CULTURISTA · ${phrase.author}${phrase.context ? ` · ${phrase.context}` : \"\"}${phrase.quoteLink ? ' · Ver fuente ↗' : \"\"}`;",
+    )
+    source = re.sub(
+        r"if \(!motivationalQuotes\.length\) motivationalQuotes\.push\(\s*\{ content: 'La constancia convierte cada entrenamiento en progreso\.', author: '', portrait: '' \},\s*\{ content: 'Una serie bien hecha también cuenta\.', author: '', portrait: '' \},\s*\{ content: 'El avance se construye repetición a repetición\.', author: '', portrait: '' \}\s*\);",
+        "if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'No cuento las repeticiones: hago que cada una cuente.', author: 'Arnold Schwarzenegger', context: 'Intención en cada repetición · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/got-resistance', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });",
+        source,
+        count=1,
+    )
     if 'src="../frases_fitness/fitness_quotes.js"' not in source:
         source = source.replace(
             "</head>",
@@ -3022,6 +3046,22 @@ def standardize_quote_portrait_loading(source: str) -> str:
             seen_quote_payload = seen_quote_payload or is_payload_mapping
             unique_lines.append(line)
         updated = updated[:show_start] + "\n".join(unique_lines) + updated[show_end:]
+    updated = re.sub(
+        r"const quoteCount = motivationalQuotes\.length;.*?try \{ localStorage\.setItem\(motivationKey, String\(lastMotivationIndex\)\); localStorage\.setItem\(motivationCategoryKey, lastMotivationCategory\); \} catch \(_\) \{\}",
+        "const quoteCount = motivationalQuotes.length;\n    const quoteIndexes = motivationalQuotes.flatMap((quote, index) => quote.quoteType === 'bodybuilder' && quote.quoteLink && quote.portrait ? [index] : []);\n    const eligiblePool = quoteIndexes.filter(index => quoteCount <= 1 || index !== lastMotivationIndex);\n    const selectionPool = eligiblePool.length ? eligiblePool : quoteIndexes;\n    const motivationIndex = selectionPool[Math.floor(Math.random() * selectionPool.length)] ?? 0;\n    const phrase = motivationalQuotes[motivationIndex];\n    lastMotivationIndex = motivationIndex;\n    try { localStorage.setItem(motivationKey, String(lastMotivationIndex)); } catch (_) {}",
+        updated,
+        flags=re.S,
+    )
+    updated = updated.replace(
+        "const quoteType = phrase.quoteType === 'bodybuilder' ? 'bodybuilder' : 'original';\n    sourceEl.dataset.quoteType = quoteType;\n    const quoteLabel = quoteType === 'bodybuilder' ? 'CITA DE CULTURISTA' : 'FRASE ORIGINAL · GYMRATIK';\n    sourceEl.textContent = `${quoteLabel} · ${phrase.author}${phrase.context ? ` · ${phrase.context}` : \"\"}${phrase.quoteLink ? ' · Ver fuente ↗' : \"\"}`;",
+        "sourceEl.dataset.quoteType = 'bodybuilder';\n    sourceEl.textContent = `CITA DE CULTURISTA · ${phrase.author}${phrase.context ? ` · ${phrase.context}` : \"\"}${phrase.quoteLink ? ' · Ver fuente ↗' : \"\"}`;",
+    )
+    updated = re.sub(
+        r"if \(!motivationalQuotes\.length\) motivationalQuotes\.push\(\s*\{ content: 'La constancia convierte cada entrenamiento en progreso\.', author: '', portrait: '' \},\s*\{ content: 'Una serie bien hecha también cuenta\.', author: '', portrait: '' \},\s*\{ content: 'El avance se construye repetición a repetición\.', author: '', portrait: '' \}\s*\);",
+        "if (!motivationalQuotes.length) motivationalQuotes.push({ content: 'No cuento las repeticiones: hago que cada una cuente.', author: 'Arnold Schwarzenegger', context: 'Intención en cada repetición · traducción al español', portrait: '../frases_fitness/retratos/arnold-schwarzenegger-eu-2026.jpg', quoteLink: 'https://www.schwarzenegger.com/fitness/post/got-resistance', photoLink: 'https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_in_2026.jpg', photoLine: 'Alex Halada / Unión Europea, 2026 · CC BY 4.0', quoteType: 'bodybuilder' });",
+        updated,
+        count=1,
+    )
     updated = re.sub(r'<span\b(?=[^>]*\bclass=["\']completionSnack["\'])[^>]*>.*?</span>', '', updated, flags=re.I | re.S)
     return updated
 

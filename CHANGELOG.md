@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.26] - 2026-12-31
+
+### Changed
+
+- La motivación de las cuatro rutinas ahora rota 25 citas atribuidas a ocho culturistas, con traducción al español, enlaces de fuente y retratos locales con crédito. Se retiraron las frases originales de Gymratik del catálogo y del respaldo offline.
+
 ## [0.30.25] - 2026-12-31
 
 ### Changed
