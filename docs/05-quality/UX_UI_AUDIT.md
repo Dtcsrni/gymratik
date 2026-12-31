@@ -100,8 +100,9 @@ actual.
   [#12](https://github.com/Dtcsrni/gymratik/actions/runs/52918058673)); el run
   [#13](https://github.com/Dtcsrni/gymratik/actions/runs/52920060115) sobre
   `efd9a41` también pasó 12/12, incluida la importación v3 corregida, con
-  PWA 0.30.19, Chromium 149.0.7827.55 y Playwright 1.61.0. La rama actual
-  `5dc6a1e` contiene solo documentación posterior al candidato probado; la
+  PWA 0.30.19, Chromium 149.0.7827.55 y Playwright 1.61.0. Desde el candidato
+  probado, `main` solo ha recibido cambios documentales, sin modificar el
+  código de la PWA ni de la suite; la
   validación física en Realme GT 6 sigue pendiente. `six-view-design-system` validó
   un control positivo de pellizco (escala 1→1.538) y las seis rutas bloqueadas
   en escala 1, con dos puntos táctiles CDP.
