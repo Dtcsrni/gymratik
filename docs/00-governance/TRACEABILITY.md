@@ -67,7 +67,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-PRF-003 | RISK-011 | ADR-027 | TST-PERF-003 indicadores finitos y ciclos decorativos acotados | Verificado en Chromium local: cuatro rutinas y seis vistas; feedback de cuenta regresiva/gesto preservado; consumo físico pendiente |
 | NFR-REL-001 | RISK-004, RISK-014 | ADR-013, ADR-015, ADR-028 | TST-PWA-012, TST-PRO-025 | Partial |
 | NFR-REL-002 | RISK-004 | ADR-015 | TST-PWA-013 | Partial |
-| NFR-REL-003 | RISK-011 | SDD-005 | TST-PWA-037, TST-PWA-038 | Implemented; CI validation pending |
+| NFR-REL-003 | RISK-011 | SDD-005 | TST-PWA-037, TST-PWA-038 | SemVer CI pasó en run #243; `TST-PWA-038` ahora tiene E2E local de progreso, ARIA y finalización; la suite UX/UI CI de 13 módulos sigue pendiente |
 | NFR-AVA-001 | RISK-011 | ADR-017 | TST-PWA-014 | Partial; navegador físico pendiente |
 | NFR-REC-001 | RISK-014 | ADR-015, ADR-028 | TST-PWA-015 | Partial |
 | NFR-SEC-002 | RISK-003 | SDD-004 | TST-PWA-020 | Partial |
@@ -82,7 +82,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-005 | RISK-004 | ADR-030 | TST-PWA-041 | Verificado en cuatro rutinas a 390×844; destino de calentamiento y movimiento reducido comprobados |
 | NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042, TST-UX-002 | Zoom bloqueado en contrato estático y en E2E de seis vistas; el control positivo de pellizco funciona; validación física pendiente |
 | NFR-USA-007 | RISK-004, RISK-011 | SDD-004 | TST-PWA-043 | Disclosure accesible describe criterios, fallback y límites del algoritmo de cargas; E2E Chromium aprobado; evaluación con usuario pendiente |
-| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | Aprobado 12/12 en GitHub Actions, run #13, SHA `efd9a41`, PWA 0.30.19, Chromium 149.0.7827.55 y Playwright 1.61.0; la rama actual solo añade documentación después del SHA probado; Realme GT 6 físico pendiente |
+| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | Run #13 aprobó 12/12 módulos en `efd9a41`; ahora el gate exige 13 módulos e incluye E2E local de progreso accesible de actualización. CI para el nuevo módulo pendiente; Realme GT 6 físico pendiente |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |

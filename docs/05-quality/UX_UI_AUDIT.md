@@ -135,6 +135,10 @@ actual.
   recuperación al reabrir, rollback atómico de importación, aceptación real de
   respaldo v3 y reexportación a v4, aviso para cliente obsoleto y bloqueo seguido
   de reintento. El run #13 aprobó este módulo sobre el fixture v3 corregido.
+- El nuevo módulo obligatorio `service-worker-update-progress` valida en
+  Chromium `PRECACHE_PROGRESS` y `APP_UPDATED`, el texto y el conteo visible,
+  `aria-valuenow`, `aria-valuetext` y el estado final al 100 %. Su E2E local
+  pasó; la primera corrida CI que incluye este módulo todavía está pendiente.
 - Los dos escenarios de gesto sostenido con reloj real validan el controlador
   compartido una vez por corrida; las acciones, series y persistencia se cubren
   en cada día. El módulo `routine-functional-all-days` del run #13 pasó en las

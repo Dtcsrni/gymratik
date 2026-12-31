@@ -10,6 +10,7 @@ from scripts.ux_ui_release_suite import (
     DEFAULT_BUDGET_SECONDS,
     EXPECTED_PLAYWRIGHT_VERSION,
     MODULES,
+    SUITE_INPUTS,
     Module,
     capture_failure_context,
     run_suite,
@@ -24,6 +25,7 @@ class UxUiReleaseSuiteContractTests(unittest.TestCase):
             "contracts-home-history-contrast-zoom-lock",
             "six-view-design-system",
             "history-states-actions-keyboard-touch",
+            "service-worker-update-progress",
             "first-run-profile-dialogs",
             "profile-settings-persistence",
             "mobile-navigation-landscape",
@@ -35,6 +37,7 @@ class UxUiReleaseSuiteContractTests(unittest.TestCase):
             "offline-package-and-deep-routes",
         })
         self.assertTrue(all(module.command for module in MODULES))
+        self.assertIn("scripts/e2e_update_notice.py", SUITE_INPUTS)
 
     def test_browser_modules_require_success_markers_and_runtime_budget_is_bounded(self):
         browser_modules = [module for module in MODULES if any("scripts/e2e_" in part for part in module.command)]
