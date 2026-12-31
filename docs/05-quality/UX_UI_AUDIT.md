@@ -92,11 +92,10 @@ actual.
   Playwright/Chromium fijados; `.github/workflows/ux-ui-release-gate.yml` lo
   configura como check bloqueante en PR y `main`. Incluye módulos por superficie,
   presupuesto de 30 minutos, reporte de versión/SHA/navegador/duración/log y
-  capturas diagnósticas si falla un módulo. El candidato 0.30.19 (`c765043`) pasó
-  los 11 módulos requeridos en GitHub Actions. La comprobación consolidada de
-  zoom en las seis vistas se añadió después: el contrato estático, el control
-  positivo y la secuencia táctil pasaron localmente en Chromium móvil; el gate
-  del SHA integrado con esa comprobación debe aprobar antes de publicar.
+  capturas diagnósticas si falla un módulo. El candidato 0.30.19 (`c8f0200`) pasó
+  los 11 módulos requeridos en GitHub Actions. El SHA `e819fa5` añade una prueba
+  CDP con dos puntos táctiles y control positivo: pasó localmente en Chromium
+  móvil; su gate exacto debe aprobar antes de publicar.
 
 ## Pendientes con evidencia requerida
 
@@ -106,20 +105,21 @@ actual.
   28 tarjetas y la alternancia Lite/Full; `--offline-only` comprobó el paquete
   completo y las rutas profundas. Esto valida solicitudes/renderizado, no
   consumo físico de energía.
-- El manifiesto 0.30.9 incluye 223 URL y suma 49 317 197 bytes, bajo el
-  presupuesto de 50 000 000. La estimación visible de paquete conocido suma
-  49 457 399 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
-  precache; el E2E offline verificó recursos y rutas profundas sin red. Las
+- En 0.30.19 el manifiesto incluye 223 URL y suma 49 323 887 bytes; al sumar
+  `release-manifest.json` y `sw.js`, el paquete conocido suma 49 464 091 bytes,
+  bajo el presupuesto de 50 000 000. Los 69 derivados aprobados se incluyen en
+  el precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- El recorrido `--functional-only` se volvió a ejecutar en 0.30.15 y pasó
-  `E2E_ROUTINES_OK`: cuatro días, 28 ejercicios y 90 series efectivas. La
-  evidencia está en
-  [`e2e-routines-0.30.15-2026-12-31.md`](evidence/e2e-routines-0.30.15-2026-12-31.md).
-  Es Chromium local con fixtures efímeros; no cubre el paquete offline ni la
-  PWA instalada. La verificación física y el consumo del GT 6 siguen pendientes.
+- El gate del candidato 0.30.19, SHA `c8f0200`, pasó los 11 módulos requeridos;
+  `routine-functional-all-days` emitió `E2E_ROUTINES_OK` en 1318.77 s y el
+  módulo offline validó paquete y rutas profundas. La evidencia está en el
+  [run de GitHub Actions](https://github.com/Dtcsrni/gymratik/actions/runs/52907330299).
+  Es Chromium Linux con fixtures sintéticos; no cubre una PWA instalada ni el
+  teléfono físico. La medición de batería y la verificación física del GT 6
+  siguen pendientes.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el
