@@ -85,8 +85,20 @@ def verify_functional_motion_is_preserved(page) -> dict[str, str]:
     return motion
 
 
-def verify_mobile_pinch_zoom_locked(browser, base_url: str) -> list[dict[str, object]]:
-    """Comprueba que un pellizco sintético no cambia la escala visual en las seis rutas."""
+def dispatch_mobile_pinch(session) -> None:
+    session.send("Input.dispatchTouchEvent", {
+        "type": "touchStart",
+        "touchPoints": [{"x": 146, "y": 400, "id": 0}, {"x": 246, "y": 400, "id": 1}],
+    })
+    session.send("Input.dispatchTouchEvent", {
+        "type": "touchMove",
+        "touchPoints": [{"x": 96, "y": 400, "id": 0}, {"x": 296, "y": 400, "id": 1}],
+    })
+    session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+
+def verify_mobile_pinch_zoom_locked(browser, base_url: str) -> dict[str, object]:
+    """Comprueba pellizco bloqueado en seis rutas y efectivo en un control desbloqueado."""
     context = browser.new_context(
         viewport={"width": 390, "height": 844},
         device_scale_factor=1,
@@ -95,6 +107,21 @@ def verify_mobile_pinch_zoom_locked(browser, base_url: str) -> list[dict[str, ob
     )
     results: list[dict[str, object]] = []
     try:
+        control = context.new_page()
+        try:
+            control.set_content(
+                '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes"><body>Control de zoom</body>'
+            )
+            control_before = control.evaluate("window.visualViewport?.scale")
+            dispatch_mobile_pinch(context.new_cdp_session(control))
+            control.wait_for_timeout(250)
+            control_after = control.evaluate("window.visualViewport?.scale")
+            if control_before is None or control_after is None or control_after <= control_before + 0.01:
+                raise AssertionError(f"El control positivo no detectó el pellizco: {control_before!r} → {control_after!r}")
+            positive_control = {"scaleBefore": control_before, "scaleAfter": control_after}
+        finally:
+            control.close()
+
         for route in ROUTES:
             page = context.new_page()
             try:
@@ -102,11 +129,7 @@ def verify_mobile_pinch_zoom_locked(browser, base_url: str) -> list[dict[str, ob
                 before = page.evaluate("window.visualViewport?.scale")
                 if before is None or abs(before - 1) > 0.01:
                     raise AssertionError(f"La escala inicial no es 1 en {route}: {before!r}")
-                session = context.new_cdp_session(page)
-                session.send(
-                    "Input.synthesizePinchGesture",
-                    {"x": 195, "y": 400, "scaleFactor": 2, "relativeSpeed": 800},
-                )
+                dispatch_mobile_pinch(context.new_cdp_session(page))
                 page.wait_for_timeout(250)
                 after = page.evaluate("window.visualViewport?.scale")
                 if after is None or abs(after - 1) > 0.01:
@@ -116,7 +139,7 @@ def verify_mobile_pinch_zoom_locked(browser, base_url: str) -> list[dict[str, ob
                 page.close()
     finally:
         context.close()
-    return results
+    return {"positiveControl": positive_control, "lockedRoutes": results}
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
