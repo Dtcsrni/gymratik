@@ -171,6 +171,40 @@ function renderCase(installed, getHistory) {
         self.assertIn('.session-list summary { min-height:54px; }', self.style)
         self.assertIn(':where(a,button,input,select,summary,[tabindex]):focus-visible', self.style)
 
+    def test_period_comparisons_aggregate_four_ranges_in_one_session_pass(self):
+        self.assertIn('const stats = aggregatePeriodStats(sessions, ranges);', self.script)
+        self.assertNotIn('statsInRange(', self.script)
+        match = re.search(r'^  function aggregatePeriodStats\(sessions, ranges\) \{.*?^  \}', self.script, re.M | re.S)
+        self.assertIsNotNone(match)
+        runtime = r"""
+const assert = require('node:assert/strict');
+const number = value => Math.max(0, Math.round(Number(value) || 0));
+const dateOf = session => Number(session?.startedAt) || Number(session?.updatedAt) || Number(session?.endedAt) || 0;
+const safeRecords = session => Array.isArray(session?.performance) ? session.performance.filter(item => item && typeof item === 'object') : [];
+__HELPER__
+const start = Date.UTC(2026,5,15,12);
+const sessions = [
+  {sessionId:'left',startedAt:start,completedSeries:2,performance:[{reps:8},{reps:9}]},
+  {sessionId:'overlap',startedAt:start+3600000,completedSeries:3,performance:[{reps:10}]},
+  {sessionId:'fallback-date',startedAt:0,updatedAt:start+7200000,completedSeries:1,performance:[{reps:5}]},
+  {sessionId:'right-boundary',startedAt:start+14400000,completedSeries:1,performance:[]},
+  {sessionId:'zero-series',startedAt:start+3600000,completedSeries:0,performance:[{reps:20}]},
+  {sessionId:'outside',startedAt:start+14400001,completedSeries:4,performance:[{reps:40}]},
+];
+const result = aggregatePeriodStats(sessions, {
+  current:{from:start,through:start+10800000},
+  previous:{from:start+3600000,through:start+14400000},
+});
+assert.deepEqual(result.current,{sessions:3,sets:6,reps:32,days:1});
+assert.deepEqual(result.previous,{sessions:3,sets:5,reps:15,days:1});
+console.log(JSON.stringify(result));
+""".replace('__HELPER__', match.group(0))
+        result = subprocess.run(['node', '-e', runtime], cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(result.stdout), {
+            'current': {'sessions': 3, 'sets': 6, 'reps': 32, 'days': 1},
+            'previous': {'sessions': 3, 'sets': 5, 'reps': 15, 'days': 1},
+        })
+
     def test_records_render_correctly_from_synthetic_local_history(self):
         script = r"""
 const assert = require('node:assert/strict');

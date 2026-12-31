@@ -1,7 +1,7 @@
 # Matriz de migración PWA → Android
 
 El baseline inicial del port se congeló con Gymratik PWA **0.10.1**. La
-referencia vigente para paridad Android es Gymratik PWA **0.30.26**, con huellas
+referencia vigente para paridad Android es Gymratik PWA **0.30.27**, con huellas
 SHA-256 de producto en [`android-pwa-baseline.json`](android-pwa-baseline.json).
 El baseline se actualizó explícitamente para esta versión; futuras versiones PWA
 requieren revisión y no lo actualizan automáticamente. El contrato

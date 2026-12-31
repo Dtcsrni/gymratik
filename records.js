@@ -309,32 +309,53 @@
   }
   const startOfDay = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const daysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
-  function statsInRange(sessions, from, through) {
-    const items = sessions.filter(session => {
-      const timestamp = dateOf(session);
-      return timestamp >= from.getTime() && timestamp <= through.getTime() && number(session.completedSeries) > 0;
-    });
-    const days = new Set(items.map(session => {
-      const date = new Date(dateOf(session));
-      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  function aggregatePeriodStats(sessions, ranges) {
+    const totals = Object.fromEntries(Object.keys(ranges).map(key => [key, { sessions:0, sets:0, reps:0, dayKeys:new Set() }]));
+    const rangeEntries = Object.entries(ranges).map(([key, range], index) => ({
+      from:range.from,
+      through:range.through,
+      total:totals[key],
+      mask:1 << index,
     }));
-    return {
-      sessions:items.length,
-      sets:items.reduce((sum, session) => sum + number(session.completedSeries), 0),
-      reps:items.reduce((sum, session) => sum + safeRecords(session).reduce((total, record) => total + number(record.reps), 0), 0),
-      days:days.size,
-    };
+    if (rangeEntries.length > 30) throw new RangeError('El resumen de periodos admite hasta treinta rangos');
+    for (const session of sessions) {
+      const timestamp = dateOf(session);
+      const sets = number(session.completedSeries);
+      if (sets <= 0 || !Number.isFinite(timestamp) || timestamp <= 0) continue;
+      let matchingMask = 0;
+      for (const range of rangeEntries) {
+        if (timestamp >= range.from && timestamp <= range.through) matchingMask |= range.mask;
+      }
+      if (!matchingMask) continue;
+      const date = new Date(timestamp);
+      const dayKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      const reps = safeRecords(session).reduce((sum, record) => sum + number(record.reps), 0);
+      for (const range of rangeEntries) {
+        if ((matchingMask & range.mask) === 0) continue;
+        const total = range.total;
+        total.sessions += 1;
+        total.sets += sets;
+        total.reps += reps;
+        total.dayKeys.add(dayKey);
+      }
+    }
+    return Object.fromEntries(Object.entries(totals).map(([key, total]) => [key, {
+      sessions:total.sessions,
+      sets:total.sets,
+      reps:total.reps,
+      days:total.dayKeys.size,
+    }]));
   }
   const shortDateLabel = value => new Intl.DateTimeFormat('es-MX', {day:'numeric',month:'short'}).format(value);
-  function renderPeriodCard(root, title, currentRange, previousRange, sessions) {
+  function renderPeriodCard(root, title, currentRange, previousRange, stats) {
     const card = make('article', 'period-compare-card');
     const head = make('div', 'period-compare-head');
     head.append(make('span', 'comparison-kicker', title), make('span', 'period-current-range', `${shortDateLabel(currentRange.from)}–${shortDateLabel(currentRange.through)}`));
     card.append(head);
     const labels = make('div', 'comparison-column-labels');
     labels.append(make('span', '', 'Indicador'), make('span', '', 'Actual'), make('span', '', 'Anterior'), make('span', '', 'Delta'));
-    const currentStats = statsInRange(sessions,currentRange.from,currentRange.through);
-    const previousStats = statsInRange(sessions,previousRange.from,previousRange.through);
+    const currentStats = stats[currentRange.key];
+    const previousStats = stats[previousRange.key];
     if (!currentStats.sessions && !previousStats.sessions) {
       card.append(make('p','empty-note','Aún no hay actividad en estos tramos.'));
     } else {
@@ -362,10 +383,17 @@
     const previousMonthThrough = new Date(previousMonth);
     previousMonthThrough.setDate(comparisonDay);
     previousMonthThrough.setHours(now.getHours(),now.getMinutes(),now.getSeconds(),now.getMilliseconds());
+    const ranges = {
+      currentWeek:{from:currentWeek.getTime(),through:now.getTime()},
+      previousWeek:{from:previousWeek.getTime(),through:previousWeekThrough.getTime()},
+      currentMonth:{from:currentMonth.getTime(),through:currentMonthThrough.getTime()},
+      previousMonth:{from:previousMonth.getTime(),through:previousMonthThrough.getTime()},
+    };
+    const stats = aggregatePeriodStats(sessions, ranges);
     renderPeriodCard(root,'Semana en curso · mismo tramo',
-      {from:currentWeek,through:now}, {from:previousWeek,through:previousWeekThrough}, sessions);
+      {key:'currentWeek',from:currentWeek,through:now}, {key:'previousWeek',from:previousWeek,through:previousWeekThrough}, stats);
     renderPeriodCard(root,'Mes en curso · mismo tramo',
-      {from:currentMonth,through:currentMonthThrough}, {from:previousMonth,through:previousMonthThrough}, sessions);
+      {key:'currentMonth',from:currentMonth,through:currentMonthThrough}, {key:'previousMonth',from:previousMonth,through:previousMonthThrough}, stats);
   }
   function mondayStart(date) {
     const copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());

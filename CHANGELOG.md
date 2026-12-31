@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.27] - 2026-12-31
+
+### Changed
+
+- El historial calcula en una pasada compartida las comparaciones de semana y mes, y suma una vez las repeticiones por sesión antes de aplicar sus rangos.
+
 ## [0.30.26] - 2026-12-31
 
 ### Changed
