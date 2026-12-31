@@ -63,7 +63,7 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | FUN-TRN-026 | RISK-004 | SDD-001 | TST-TRN-026 | Implemented; 4-day synthetic browser E2E passed; physical device check pending |
 | FUN-TRN-027 | RISK-004 | SDD-001 | TST-TRN-027 | Implemented; 28 exercise labels verified in 4-day synthetic E2E; physical device check pending |
 | NFR-PRF-001 | RISK-004, RISK-011 | SDD-004 | TST-PERF-001, [auditoría de batería y energía](../05-quality/ENERGY_OPTIMIZATION_AUDIT.md), [auditoría 2026-12-04](../05-quality/evidence/performance-audit-2026-12-04.md) | Manifiesto 0.30.19: 223 recursos, 49 323 887 bytes; paquete conocido con `release-manifest.json` y `sw.js`: 49 464 091/50 000 000 bytes; E2E offline aprobado; consumo físico pendiente |
-| NFR-PRF-002 | RISK-004, RISK-011 | SDD-004, ADR-029, ADR-032 | TST-PERF-002, TST-PERF-004 | Snapshot de portada en una transacción y respuesta fuera de orden cubiertos por pruebas runtime; expiración atómica y consultas acotadas verificadas; GT 6 físico pendiente |
+| NFR-PRF-002 | RISK-004, RISK-011 | SDD-004, ADR-029, ADR-032 | TST-PERF-002, TST-PERF-004, TST-PERF-005 | Snapshot de portada en una transacción y respuesta fuera de orden cubiertos por pruebas runtime; expiración atómica, consultas acotadas y reutilización del análisis del historial verificadas; GT 6 físico pendiente |
 | NFR-PRF-003 | RISK-011 | ADR-027 | TST-PERF-003 indicadores finitos y ciclos decorativos acotados | Verificado en Chromium local: cuatro rutinas y seis vistas; feedback de cuenta regresiva/gesto preservado; consumo físico pendiente |
 | NFR-REL-001 | RISK-004, RISK-014 | ADR-013, ADR-015, ADR-028 | TST-PWA-012, TST-PRO-025 | Partial |
 | NFR-REL-002 | RISK-004 | ADR-015 | TST-PWA-013 | Partial |

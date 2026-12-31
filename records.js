@@ -161,8 +161,20 @@
     validExercises.sort((a,b) => b.best.kg - a.best.kg || a.name.localeCompare(b.name, 'es'));
     return { validExercises, review, personalRecords };
   }
+  // The history filter changes visible rows, not the six-month source dataset.
+  // Keep the deterministic validation result for that immutable session batch
+  // so milestone and load panels share one analysis per refresh.
+  const milestoneValidationCache = new WeakMap();
+  function milestoneValidationFor(sessions) {
+    let result = milestoneValidationCache.get(sessions);
+    if (!result) {
+      result = validateMilestones(sessions);
+      milestoneValidationCache.set(sessions, result);
+    }
+    return result;
+  }
   function renderMilestones(sessions, units = 'metric') {
-    const { validExercises, review, personalRecords } = validateMilestones(sessions);
+    const { validExercises, review, personalRecords } = milestoneValidationFor(sessions);
     const highest = validExercises[0];
     $('#heroLoad').textContent = highest ? formatLoad(highest.best.kg, units) : '—';
     $('#heroLoadContext').textContent = highest ? `${highest.name} · ${dateLabel(highest.best.date)}` : 'Aún no hay cargas verificables.';
@@ -461,7 +473,7 @@
     const root = $('#exerciseLoads');
     root.replaceChildren();
     const selectedSessionKeys = new Set(sessions.map(session => String(session.sessionId || `${session.routineId || ''}:${dateOf(session)}`)));
-    const values = validateMilestones(allSessions).validExercises.map(item => {
+    const values = milestoneValidationFor(allSessions).validExercises.map(item => {
       const validRecords = item.validRecords.filter(record => selectedSessionKeys.has(String(record.session.sessionId || `${record.session.routineId || ''}:${dateOf(record.session)}`)));
       if (!validRecords.length) return null;
       const best = validRecords.reduce((current, record) => !current || record.kg > current.kg || (record.kg === current.kg && record.date > current.date) ? record : current, null);
@@ -508,7 +520,7 @@
     root.replaceChildren();
     $('#historyCount').textContent = String(sessions.length);
     if (!sessions.length) return setEmpty(root, 'No hay sesiones en el periodo seleccionado.');
-    const reviewKeys = new Set(validateMilestones(allSessions).review.map(item => historyRecordKey(item.session, item.record)));
+    const reviewKeys = new Set(milestoneValidationFor(allSessions).review.map(item => historyRecordKey(item.session, item.record)));
     for (const session of sessions) {
       const details = make('details');
       const summary = make('summary');

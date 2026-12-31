@@ -87,6 +87,15 @@ class RecordsScreenContractTests(unittest.TestCase):
         self.assertNotIn('TrainingProgressStore.capture', self.script)
         self.assertNotIn('TrainingProgressStore.save', self.script)
 
+    def test_milestone_analysis_is_shared_for_the_same_history_snapshot(self):
+        self.assertIn('const milestoneValidationCache = new WeakMap()', self.script)
+        self.assertIn('function milestoneValidationFor(sessions)', self.script)
+        self.assertIn('milestoneValidationCache.get(sessions)', self.script)
+        self.assertIn('milestoneValidationCache.set(sessions, result)', self.script)
+        self.assertIn('milestoneValidationFor(sessions)', self.script)
+        self.assertIn('milestoneValidationFor(allSessions)', self.script)
+        self.assertGreaterEqual(self.script.count('milestoneValidationFor(allSessions)'), 2)
+
     def test_records_replace_loading_copy_when_local_history_is_unavailable(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');

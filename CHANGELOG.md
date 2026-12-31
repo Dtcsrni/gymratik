@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.21] - 2026-12-31
+
+### Fixed
+
+- El historial comparte entre sus paneles el análisis validado de la misma captura local; cambiar el filtro deja de repetir la clasificación de hitos.
+
 ## [0.30.20] - 2026-12-31
 
 ### Fixed
