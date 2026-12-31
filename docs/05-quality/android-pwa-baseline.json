@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "referenceCommit": "d615210337dd66367db7fd6f9eaaf34d66d18983",
-  "pwaVersion": "0.30.27",
+  "referenceCommit": "aefc58f4ab248a2db14fdd31d2f7687a36234b70",
+  "pwaVersion": "0.30.28",
   "sourceSha256": {
-    "app-version.json": "f471aeaa66a91f85e18f6a65dbc323c7861e1099c5416f968f56b4b3f55af9e1",
+    "app-version.json": "3437a3394dfd21c330e4b128f717fbe7032d940cf696523a8fdeba2785097e7c",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html": "aec485248b43b2eb1c5abec23173bb4f5c6a0c7d24b14c53a787e242efa7961a",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_2_Pierna_Gluteo_V1.html": "ad15c1088009dd1a5f61f7509afffe0a03c71c817975a8cd94d7af24ce8c2301",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_3_Pecho_Hombro_Triceps_V1.html": "8b40b7519e172b200cb644df2bc6f68a6c7fa7603e1b49ae35a5e648acf6de76",
     "data/rutinas_autocontenidas/canonicas/Rutina_Dia_4_Pierna_Equilibrio_V1.html": "4631382455ba03b78de68c384c911acdc154f5bb898dad84f57e11d08ccd0909",
-    "index.html": "43101458576d8dadb5a185b938268e2aa28b592f1c32df4ba0e26c364122ff76",
+    "index.html": "82911d72a35bd98a97d9d41666c6d5606c3a30e6d951b50666b3ef70c84ccab2",
     "progress-store.js": "407c5e6f0e2e7e53bebddf52c270cfbf8832af5f1387096ed96f64a911084ed2",
     "records.css": "64d2e4ffedb47cb856fa9e38fd5fa75e986f6de6d5195c3e2196007fa9f21908",
     "records.html": "7448e967250cdde8ce6b3d6a2d8c623223b1eca93921aee3dea578cfc9373f50",
     "records.js": "7c618d240610cfedda818fd77cc7abe3e7b82e49e7c064f15b017d4720e83b78",
-    "release-manifest.json": "14f597e209901940dec0c5aff37a216cd431f115f4b74d50df7aed21c03e9190",
-    "sw.js": "6ff5457d47429aa3485660be1cc43ed7b516c27a2b06bf96d7c8f6b05b8a7361",
+    "release-manifest.json": "c1e23208e6637e61b6eb55746acadec769af7b057f82634e49318d9f0f3f8acb",
+    "sw.js": "c678945105f5cc7c2a88159f4d7addcb61fccb03ce3a70aef8e0a6480798fd83",
     "ui-system.css": "fe7c8ad9bb435c0f1f248bb5ff057cd282308b420252ca8258c4b565150c9ee2",
-    "display-mode.css": "23df8479576f37e2fc152ad32ae1b59f3956ed280971a25a621875dc1231094d"
+    "display-mode.css": "a8208f15e5070307ad01b3e3222a2bb82228912ab766de936ff0a24077c936e4"
   },
   "excludedLocalArtifacts": [
     "tmp/**",

@@ -37,6 +37,8 @@ body {
 :root[data-power-mode="full"] .hero-speech,
 :root[data-power-mode="full"] .hero-scroll-cue span,
 :root[data-power-mode="full"] .comparison-arrow,
+:root[data-power-mode="full"] .app-splash.update-detected .splash-card,
+:root[data-power-mode="full"] .update-notice[data-detected="true"],
 :root[data-power-mode="full"] #summaryToggle .summaryMascotWrap::before,
 :root[data-power-mode="full"] #summaryToggle .summaryMascotWrap::after,
 :root[data-power-mode="full"] #summaryActivityMascot,

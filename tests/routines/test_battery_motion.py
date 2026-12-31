@@ -26,6 +26,8 @@ class BatteryAwareMotionTests(unittest.TestCase):
         self.assertIsNotNone(policy)
         self.assertIn(':root[data-power-mode="full"] .milestone-hero::before', policy.group(0))
         self.assertIn(':root[data-power-mode="full"] #summaryActivityMascot', policy.group(0))
+        self.assertIn(':root[data-power-mode="full"] .app-splash.update-detected .splash-card', policy.group(0))
+        self.assertIn(':root[data-power-mode="full"] .update-notice[data-detected="true"]', policy.group(0))
         self.assertIn("animation-iteration-count: 2 !important", policy.group(0))
         self.assertNotIn("is-countdown-final", policy.group(0))
         self.assertNotIn("is-holding", policy.group(0))

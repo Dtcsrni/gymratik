@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.28] - 2026-12-31
+
+### Fixed
+
+- Se limita a dos pulsos el brillo de aviso de actualización en modo completo mientras prepara el paquete.
+
 ## [0.30.27] - 2026-12-31
 
 ### Changed

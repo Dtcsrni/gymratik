@@ -61,6 +61,28 @@ def verify_ambient_motion_budget(page) -> dict[str, object]:
     return motion
 
 
+def verify_update_motion_budget(page) -> dict[str, str]:
+    motion = page.evaluate("""() => {
+      const splash = document.querySelector('#appSplash');
+      const notice = document.querySelector('#updateNotice');
+      if (!splash || !notice) throw new Error('Faltan superficies para medir el estado de actualización');
+      splash.classList.add('update-detected');
+      notice.hidden = false;
+      notice.dataset.detected = 'true';
+      const result = {
+        splashIterations: getComputedStyle(splash.querySelector('.splash-card')).animationIterationCount,
+        noticeIterations: getComputedStyle(notice).animationIterationCount,
+      };
+      splash.classList.remove('update-detected');
+      notice.hidden = true;
+      delete notice.dataset.detected;
+      return result;
+    }""")
+    if motion != {"splashIterations": "2", "noticeIterations": "2"}:
+        raise AssertionError(f"El estado de actualización conserva pulsos decorativos repetidos: {motion!r}")
+    return motion
+
+
 def verify_functional_motion_is_preserved(page) -> dict[str, str]:
     motion = page.evaluate("""() => {
       const timer = document.createElement('span');
@@ -260,7 +282,9 @@ def main() -> int:
                         raise AssertionError(f"La superficie OLED completa no coincide en {route}: {values}")
                     recommendation_quality = None
                     recommendation_method = None
+                    update_motion = None
                     if route == "/":
+                        update_motion = verify_update_motion_budget(page)
                         page.set_viewport_size({"width": 320, "height": 568})
                         install_dismiss = page.locator("#gymratikInstallInvite .gymratik-install-dismiss")
                         if install_dismiss.is_visible():
@@ -326,7 +350,7 @@ def main() -> int:
                     )
                     if lite != {"canvas": "rgb(0, 0, 0)", "surface": "rgb(5, 8, 11)", "raised": "rgb(9, 13, 17)"}:
                         raise AssertionError(f"Lite no conserva los tokens OLED esperados en {route}: {lite}")
-                    snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite, "recommendationQuality": recommendation_quality, "recommendationMethod": recommendation_method, "ambientMotion": ambient_motion})
+                    snapshots.append({"route": route, "tokens": values["tokens"], "full": values["resolved"], "lite": lite, "recommendationQuality": recommendation_quality, "recommendationMethod": recommendation_method, "ambientMotion": ambient_motion, "updateMotion": update_motion})
                     page.close()
                 context.close()
                 first_paint = verify_delayed_oled_first_paint(browser)
@@ -342,7 +366,7 @@ def main() -> int:
     for snapshot in snapshots[1:]:
         if snapshot["tokens"] != expected or snapshot["full"] != expected_full:
             raise AssertionError(f"Los tokens difieren entre vistas: {snapshots}")
-    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "homepageRecommendation": snapshots[0]["recommendationQuality"], "ambientMotion": [snapshot["ambientMotion"] for snapshot in snapshots], "functionalMotion": functional_motion, "pinchZoom": pinch_zoom, "delayedFirstPaint": first_paint}, ensure_ascii=False))
+    print("E2E_UI_DESIGN_SYSTEM_OK " + json.dumps({"routes": len(snapshots), "tokens": expected, "full": expected_full, "homepageRecommendation": snapshots[0]["recommendationQuality"], "ambientMotion": [snapshot["ambientMotion"] for snapshot in snapshots], "updateMotion": snapshots[0]["updateMotion"], "functionalMotion": functional_motion, "pinchZoom": pinch_zoom, "delayedFirstPaint": first_paint}, ensure_ascii=False))
     return 0
 
 
