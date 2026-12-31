@@ -138,7 +138,10 @@ actual.
 - El nuevo módulo obligatorio `service-worker-update-progress` valida en
   Chromium `PRECACHE_PROGRESS` y `APP_UPDATED`, el texto y el conteo visible,
   `aria-valuenow`, `aria-valuetext` y el estado final al 100 %. Su E2E local
-  pasó; la primera corrida CI que incluye este módulo todavía está pendiente.
+  y el gate integral de GitHub Actions pasaron. El run #14 aprobó 13/13 módulos
+  en 1320.19 s, con PWA 0.30.19, Chromium 149.0.7827.55 y Playwright 1.61.0;
+  el módulo emitió `E2E_UPDATE_NOTICE_OK` en 2.07 s. [Evidencia del run #14](https://github.com/Dtcsrni/gymratik/actions/runs/52925993482).
+  La prueba sintética no valida la PWA instalada ni el teléfono físico.
 - Los dos escenarios de gesto sostenido con reloj real validan el controlador
   compartido una vez por corrida; las acciones, series y persistencia se cubren
   en cada día. El módulo `routine-functional-all-days` del run #13 pasó en las
