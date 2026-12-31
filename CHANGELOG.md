@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.7] - 2026-12-31
+
+### Fixed
+
+- El release incluye la consulta IndexedDB por ventana temporal que entrega al recomendador el historial completo de ocho semanas.
+
 ## [0.30.6] - 2026-12-31
 
 ### Fixed

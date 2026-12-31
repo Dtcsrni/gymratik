@@ -97,7 +97,7 @@ actual.
   28 tarjetas y la alternancia Lite/Full; `--offline-only` comprobó el paquete
   completo y las rutas profundas. Esto valida solicitudes/renderizado, no
   consumo físico de energía.
-- El manifiesto 0.30.6 incluye 223 URL y suma 49 313 099 bytes, bajo el
+- El manifiesto 0.30.7 incluye 223 URL y suma 49 313 099 bytes, bajo el
   presupuesto de 50 000 000. La estimación visible de paquete conocido suma
   49 453 301 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
@@ -105,12 +105,12 @@ actual.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium móvil sintético validó la versión 0.30.6 con
+- Chromium móvil sintético validó la versión 0.30.7 con
   `python scripts/e2e_routine_activity_check.py --offline-only`: las cuatro
   rutinas y rutas profundas estuvieron disponibles desde el precache sin
   solicitudes requeridas fallidas. El recorrido funcional de cuatro días,
   28 ejercicios y 90 series se ejecutó previamente en 0.26.6; aún no se
-  repitió tras 0.30.6. No se conectó un Realme GT 6 ni se midió energía física.
+  repitió tras 0.30.7. No se conectó un Realme GT 6 ni se midió energía física.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el

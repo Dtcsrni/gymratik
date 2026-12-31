@@ -1071,23 +1071,25 @@
     };
   }
 
-  async function readHomeDatabase(historyLimit) {
-    const boundedLimit = Math.max(1, Math.min(100, Number(historyLimit) || 100));
+  async function readHomeDatabase(historySince) {
+    const cutoff = Math.max(0, Number(historySince) || 0);
     const db = await openDatabase();
     const result = await transaction(db, [PROGRESS_STORE, SESSION_SUMMARY_STORE, ACTIVITY_STORE, SESSION_STORE], 'readonly', (tx) => {
-      const recentSessions = [];
+      const analysisSessions = [];
       const historyRequest = tx.objectStore(SESSION_STORE).index('historySortAt').openCursor(null, 'next');
       historyRequest.onsuccess = () => {
         const cursor = historyRequest.result;
         if (!cursor) return;
-        if (cursor.value?.sessionId) recentSessions.push(cursor.value);
-        if (recentSessions.length < boundedLimit) cursor.continue();
+        const updatedAt = -Number(cursor.value?.historySortAt);
+        if (cutoff && Number.isFinite(updatedAt) && updatedAt < cutoff) return;
+        if (cursor.value?.sessionId) analysisSessions.push(cursor.value);
+        cursor.continue();
       };
       return {
         progress: tx.objectStore(PROGRESS_STORE).getAll(),
         sessions: tx.objectStore(SESSION_SUMMARY_STORE).getAll(),
         activity: tx.objectStore(ACTIVITY_STORE).getAll(),
-        recentSessions,
+        analysisSessions,
       };
     });
     return {
@@ -1097,7 +1099,7 @@
         activity: result.activity.result || [],
         archives: [],
       },
-      history: result.recentSessions.map(({ historySortAt, ...session }) => session),
+      analysisHistory: result.analysisSessions.map(({ historySortAt, ...session }) => session),
     };
   }
 
@@ -1276,13 +1278,17 @@
     return dashboardFrom(data);
   }
 
-  async function getHomeSnapshot(historyLimit = 100) {
+  async function getHomeSnapshot(historySince = Date.now() - 56 * 24 * 60 * 60 * 1000) {
     requireInstalledApp();
     await migrateLegacyProgressToDatabase();
     await expireStaleActiveSessions();
-    const snapshot = await readHomeDatabase(historyLimit);
+    const snapshot = await readHomeDatabase(historySince);
     const dashboardData = await backfillActivity(snapshot.dashboardData);
-    return { dashboard: dashboardFrom(dashboardData), history: snapshot.history };
+    return {
+      dashboard: dashboardFrom(dashboardData),
+      history: snapshot.analysisHistory.slice(0, 100),
+      analysisHistory: snapshot.analysisHistory,
+    };
   }
 
   async function requestPersistence() {
