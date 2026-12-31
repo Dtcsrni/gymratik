@@ -1004,6 +1004,16 @@
     };
   }
 
+  function assertUniquePrimaryKeys(records, keyPath, collection) {
+    const seen = new Set();
+    records.forEach((record) => {
+      const key = record?.[keyPath];
+      if (typeof key !== 'string' || !key) throw new Error(`El respaldo contiene una clave primaria inválida en ${collection}`);
+      if (seen.has(key)) throw new Error(`El respaldo contiene una clave primaria duplicada en ${collection}`);
+      seen.add(key);
+    });
+  }
+
   function normalizeImport(payload) {
     if (!payload || payload.format !== 'gymratik-backup' || ![3, BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion) || payload.profile?.schemaVersion !== 3) throw new Error(`El archivo no es un respaldo Gymratik compatible con los esquemas 3 o ${BACKUP_SCHEMA_VERSION}`);
     const data = payload.data && typeof payload.data === 'object' ? payload.data : {};
@@ -1043,6 +1053,10 @@
       }))
       : [];
     if (archives.length > 10000) throw new Error('El respaldo contiene demasiados snapshots archivados');
+    assertUniquePrimaryKeys(progress, 'routineId', 'progress');
+    assertUniquePrimaryKeys(sessions, 'sessionId', 'sessions');
+    assertUniquePrimaryKeys(activity, 'activityKey', 'activity');
+    assertUniquePrimaryKeys(archives, 'archiveId', 'archives');
     return { profile: normalizeProfile(payload.profile), data: { progress, sessions, activity, archives } };
   }
 

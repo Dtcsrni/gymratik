@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.15] - 2026-12-31
+
+### Fixed
+
+- La importación de respaldos rechaza claves primarias duplicadas en progreso, sesiones, actividad y archivos semanales antes de reemplazar datos.
+
 ## [0.30.14] - 2026-12-31
 
 ### Fixed

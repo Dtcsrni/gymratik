@@ -1213,6 +1213,21 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
     data: { progress: [], sessions: [{ sessionId: 'invalid', routineId: 'day2', performance: {} }], activity: [], archives: [] }
   };
   await assert.rejects(store.importData(invalid), /registro de series inválido/);
+  const duplicateCollections = [
+    ['progress', { routineId: 'day2' }],
+    ['sessions', { sessionId: 'duplicate-session', routineId: 'day2', performance: [] }],
+    ['activity', { activityKey: 'duplicate-activity', routineId: 'day2' }],
+    ['archives', { archiveId: 'duplicate-archive', routineId: 'day2' }]
+  ];
+  for (const [collection, record] of duplicateCollections) {
+    const data = { progress: [], sessions: [], activity: [], archives: [] };
+    data[collection] = [record, { ...record }];
+    await assert.rejects(store.importData({
+      format: 'gymratik-backup', schemaVersion: 4,
+      profile: { schemaVersion: 3, displayName: 'No debe reemplazar', units: 'imperial' },
+      data
+    }), /clave primaria duplicada/);
+  }
   const after = await store.exportData();
   const withoutExportTimestamp = value => { const copy = JSON.parse(JSON.stringify(value)); delete copy.exportedAt; return copy; };
   assert.deepStrictEqual(withoutExportTimestamp(after), withoutExportTimestamp(before), 'invalid import must leave profile, progress, sessions, activity and archives unchanged');
