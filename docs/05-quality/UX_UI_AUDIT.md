@@ -98,8 +98,11 @@ actual.
   El candidato 0.30.19 (`e819fa5`) pasó los 11 módulos anteriores requeridos en
   GitHub Actions. El gate de 12 módulos pasó en el commit `64c06d1` (run
   [#12](https://github.com/Dtcsrni/gymratik/actions/runs/52918058673)); el run
-  actual `#13` sobre `efd9a41` valida además la importación v3 corregida y sigue
-  pendiente. `six-view-design-system` validó
+  [#13](https://github.com/Dtcsrni/gymratik/actions/runs/52920060115) sobre
+  `efd9a41` también pasó 12/12, incluida la importación v3 corregida, con
+  PWA 0.30.19, Chromium 149.0.7827.55 y Playwright 1.61.0. La rama actual
+  `5dc6a1e` contiene solo documentación posterior al candidato probado; la
+  validación física en Realme GT 6 sigue pendiente. `six-view-design-system` validó
   un control positivo de pellizco (escala 1→1.538) y las seis rutas bloqueadas
   en escala 1, con dos puntos táctiles CDP.
 

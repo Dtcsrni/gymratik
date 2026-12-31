@@ -80,9 +80,9 @@ Cada requisito funcional/no funcional del SRS aparece una sola vez. `Partial` in
 | NFR-USA-003 | RISK-004, RISK-011 | ADR-030, SDD-004 | TST-PWA-040 | Verificado con contraste automatizado y Chromium local; OLED físico pendiente |
 | NFR-USA-004 | RISK-004 | SDD-001 | TST-TRN-028 | Verificado: fallback y contador dinámico coinciden en cuatro días; 90 pruebas canónicas y Chromium local aprobados |
 | NFR-USA-005 | RISK-004 | ADR-030 | TST-PWA-041 | Verificado en cuatro rutinas a 390×844; destino de calentamiento y movimiento reducido comprobados |
-| NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042 | Zoom nativo permitido por metadatos y generador; gesto físico pendiente |
+| NFR-USA-006 | RISK-004 | SDD-004 | TST-PWA-042, TST-UX-002 | Zoom bloqueado en contrato estático y en E2E de seis vistas; el control positivo de pellizco funciona; validación física pendiente |
 | NFR-USA-007 | RISK-004, RISK-011 | SDD-004 | TST-PWA-043 | Disclosure accesible describe criterios, fallback y límites del algoritmo de cargas; E2E Chromium aprobado; evaluación con usuario pendiente |
-| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | Gate bloqueante definido; suite local completa/CI aún pendiente de ejecución en el candidato exacto |
+| NFR-USA-008 | RISK-004, RISK-011 | SDD-004 | TST-UX-002 | Aprobado 12/12 en GitHub Actions, run #13, SHA `efd9a41`, PWA 0.30.19, Chromium 149.0.7827.55 y Playwright 1.61.0; la rama actual solo añade documentación después del SHA probado; Realme GT 6 físico pendiente |
 | NFR-MAI-002 | RISK-011 | SDD-004 | TST-PWA-027 | Partial |
 | NFR-COM-001 | RISK-004, RISK-014 | ADR-015, ADR-028 | TST-PWA-028, TST-PWA-029 | Partial |
 | FUN-AND-001 | RISK-004 | ADR-002 | TST-AND-001 | not-run |
