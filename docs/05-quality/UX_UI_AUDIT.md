@@ -24,6 +24,7 @@ actual.
 | UX-021 | La explicación del respaldo era un párrafo largo y no decía de forma explícita que las copias no se generan ni se sincronizan automáticamente. | La interfaz muestra primero una indicación breve y destacada de respaldo manual; el formato, almacenamiento local, reemplazo y regla de continuidad quedan en detalles plegables. El E2E móvil de primera visita comprueba el mensaje, el disclosure y el acceso a las acciones sin abrir el perfil. |
 | UX-022 | «Proteger avance» no mostraba si el navegador ya concedió persistencia y en una pestaña no instalada la acción no explicaba por qué no funcionaría; además, su resultado se escribía en el resumen de actividad, que el refresco posterior podía reemplazar. | El panel de avance consulta el estado de `navigator.storage`, presenta la protección actual y la capacidad del navegador en un estado accesible, explica el requisito de instalación y mantiene el resultado separado del resumen. `tests.test_progress_store_runtime` cubre capacidades/estado; `--first-run-only` valida el mensaje, rol y estado de botón en Chromium móvil sintético. |
 | UX-023 | La portada leía dashboard e historial por separado; cambios concurrentes podían mostrar una mezcla temporal y una respuesta anterior podía sobrescribir el refresco más nuevo. | `getHomeSnapshot(100)` devuelve dashboard e historial desde una transacción IndexedDB común; `refreshProgress` descarta resultados obsoletos. Pruebas runtime comprueban la transacción compartida y el orden de respuesta; la app conserva las APIs existentes para otras vistas. |
+| UX-024 | El refresco de perfil volvía a leer 100 sesiones e intercalaba su resultado con el refresco del dashboard, aunque solo necesitaba la información del perfil para renderizar sus propios controles. | El perfil consulta únicamente su registro; el refresco de progreso aplica la lista reciente a portada, historial y recordatorio desde el mismo snapshot. Se cubre el contrato en `tests.test_homepage`; reduce una lectura del historial en cada arranque/refresco. |
 | UX-003 | En una pestaña no instalada o cuando falla la lectura de IndexedDB, el indicador principal del historial seguía anunciando «Preparando tus hitos…» aunque la vista ya había entrado en un estado de error. | El estado de hitos ahora comunica el requisito de instalación o el fallo de lectura, y confirma que los datos locales permanecen sin cambios; `tests.test_records` cubre ambas rutas. |
 | UX-004 | Las señales `training-progress-updated` y `training-profile-updated` solo alcanzaban la pestaña que guardó el cambio; otra portada o historial visible podía mostrar datos locales antiguos hasta recuperar el primer plano. | `progress-store.js` difunde invalidaciones pequeñas con `BroadcastChannel`; las pestañas visibles vuelven a leer IndexedDB, las ocultas esperan a `visibilitychange` y ningún dato del perfil/entrenamiento se envía por el canal. `test_indexeddb_updates_notify_visible_tabs_without_broadcasting_personal_data` cubre el contrato. |
 | UX-005 | En escritorio, la portada medía cerca de 827 px de alto y la tarjeta de próxima sesión cerca de 653 px; la imagen lateral crecía con el texto y retrasaba la lectura del CTA. En avance por rutina y en historial faltaban señales visuales explícitas para distinguir progreso activo, completado, datos vacíos y avisos. | `ui-system.css` limita y adapta la tarjeta por ancho; la portada agrega porcentaje, series y estado textual por rutina, con acentos por grupo muscular, y marca el perfil como opcional o guardado. El historial comunica carga, disponible, vacío, aviso y error con etiquetas existentes y marcadores visuales. Las animaciones de llegada son breves, no se repiten y se desactivan con `prefers-reduced-motion`. |
@@ -96,20 +97,20 @@ actual.
   28 tarjetas y la alternancia Lite/Full; `--offline-only` comprobó el paquete
   completo y las rutas profundas. Esto valida solicitudes/renderizado, no
   consumo físico de energía.
-- El manifiesto 0.30.4 incluye 223 URL y suma 49 312 218 bytes, bajo el
+- El manifiesto 0.30.5 incluye 223 URL y suma 49 312 540 bytes, bajo el
   presupuesto de 50 000 000. La estimación visible de paquete conocido suma
-  49 452 420 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
+  49 452 742 bytes al incluir `release-manifest.json` y `sw.js`. Los 69 derivados aprobados se incluyen en el
   precache; el E2E offline verificó recursos y rutas profundas sin red. Las
   fuentes originales se conservan en el repositorio.
 - El benchmark reproducible de consultas está en
   `evidence/history-query-benchmark-2026-12-30.md`; usa Edge de escritorio y
   fixtures sintéticos, no el teléfono ni una medición de energía física.
-- Chromium móvil sintético validó la versión 0.30.4 con
+- Chromium móvil sintético validó la versión 0.30.5 con
   `python scripts/e2e_routine_activity_check.py --offline-only`: las cuatro
   rutinas y rutas profundas estuvieron disponibles desde el precache sin
   solicitudes requeridas fallidas. El recorrido funcional de cuatro días,
   28 ejercicios y 90 series se ejecutó previamente en 0.26.6; aún no se
-  repitió tras 0.30.4. No se conectó un Realme GT 6 ni se midió energía física.
+  repitió tras 0.30.5. No se conectó un Realme GT 6 ni se midió energía física.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el

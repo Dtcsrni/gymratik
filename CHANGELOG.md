@@ -4,11 +4,17 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.30.5] - 2026-12-31
+
+### Fixed
+
+- El refresco del perfil deja de repetir la consulta del historial y ya no puede sobrescribir la lista reciente de sesiones.
+
 ## [0.30.4] - 2026-12-31
 
 ### Fixed
 
-- La portada compone dashboard e historial desde una única transacción IndexedDB y evita que un refresco lento reemplace una lectura más reciente.
+- La portada compone dashboard e historial desde una única transacción IndexedDB, evita que un refresco lento reemplace una lectura más reciente y elimina la consulta duplicada del historial al refrescar el perfil.
 
 ## [0.30.3] - 2026-12-31
 

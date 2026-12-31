@@ -872,7 +872,7 @@ console.log(JSON.stringify({{ok:true}}));
             'id="importDataInput"',
             'id="sessionHistory"',
             'saveProfile',
-            'getHistory',
+            'getHomeSnapshot',
             'Descargar respaldo',
             'Importar respaldo',
         ):
@@ -1348,7 +1348,11 @@ console.log(JSON.stringify({reloads,activationPending:values.get('gymratik-updat
                 self.assertIn("animation:mascotToastApproval 1.4s", source)
 
     def test_profile_and_progress_reads_are_gated_by_installation(self):
-        self.assertIn("if (!window.GymratikInstallGate?.isInstalled() || !window.TrainingProgressStore)", self.html.split("async function refreshProfile()", 1)[1])
+        profile_refresh = self.html.split("async function refreshProfile()", 1)[1].split("function commonTrainingDays", 1)[0]
+        self.assertIn("if (!window.GymratikInstallGate?.isInstalled() || !window.TrainingProgressStore)", profile_refresh)
+        self.assertIn("window.TrainingProgressStore.getProfile()", profile_refresh)
+        self.assertNotIn("getHistory(", profile_refresh)
+        self.assertIn("if (refreshSequence !== profileRefreshSequence) return", profile_refresh)
         progress_refresh = self.html.split("async function refreshProgress()", 1)[1].split("function formatUpdateTimestamp", 1)[0]
         self.assertIn("if (!window.GymratikInstallGate?.isInstalled()) {", progress_refresh)
         self.assertIn("updateRecommendationNotice(", progress_refresh)
@@ -1357,6 +1361,7 @@ console.log(JSON.stringify({reloads,activationPending:values.get('gymratik-updat
         self.assertLess(progress_refresh.index("if (!window.GymratikInstallGate?.isInstalled()) {"), progress_refresh.index("getHomeSnapshot(100)"))
         self.assertIn("const refreshSequence = ++progressRefreshSequence", progress_refresh)
         self.assertIn("if (refreshSequence !== progressRefreshSequence) return", progress_refresh)
+        self.assertIn("renderHistory(recentSessions.slice(0, 8))", progress_refresh)
 
     def test_late_home_refresh_cannot_replace_a_newer_indexeddb_snapshot(self):
         script = r"""
@@ -1365,6 +1370,7 @@ const html = fs.readFileSync(process.argv[1], 'utf8');
 const match = html.match(/async function refreshProgress\(\) \{[\s\S]*?\n    \}/);
 assert.ok(match, 'homepage refresh function must exist');
 let progressRefreshSequence = 0;
+let activeProfile = {};
 let recentSessions = [];
 let rendered = null;
 let calls = 0;
@@ -1378,6 +1384,9 @@ const window = {
 };
 function updateRecommendationNotice() {}
 function renderProgress(dashboard) { rendered = dashboard.value; }
+function renderHistory() {}
+function renderRoutineDaySuggestions() {}
+function updateRoutineReminder() {}
 eval(`${match[0]}\nPromise.all([refreshProgress(), refreshProgress()])`)
   .then(() => { assert.strictEqual(rendered, 2); assert.strictEqual(recentSessions[0].value, 2); console.log(JSON.stringify({ ok: true })); })
   .catch(error => { console.error(error); process.exit(1); });
