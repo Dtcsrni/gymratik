@@ -183,6 +183,13 @@ actual.
 
 | UX-028 | El conteo del podio y su texto decían «hasta 50 sesiones», aunque el análisis usa todas las sesiones consultadas en seis meses más hasta 50 recientes y la lista visible sí queda limitada a 50. | El indicador visual y el estado accesible ahora muestran el número analizado; el encabezado del listado mantiene el límite separado. `tests.test_records_e2e` verifica con 65 sesiones que el análisis comunica 65 y la lista general renderiza 50. |
 
+- El candidato 0.30.23, SHA `da3158dcbb77bd800e8e19fce12f23b6bc724e9b`,
+  pasó localmente 13/13 módulos en 1 321.63 s, con Chromium 149.0.7827.55 y
+  Playwright 1.61.0 fijado. Incluye el conteo de 65 sesiones analizadas frente
+  al límite visible de 50, zoom, las cuatro rutinas, persistencia y offline.
+  Ver [evidencia detallada](evidence/ux-ui-release-0.30.23-2026-12-31.md).
+  CI de este commit y la validación física siguen pendientes.
+
 - El candidato 0.30.22, SHA `569afdb9e7c447d05b2ec0823ad3556a7375d74f`, pasó
   localmente 13/13 módulos UX/UI en 1 314.25 s con Chromium 149.0.7827.55 y
   Playwright 1.61.0 fijado. El E2E del historial verificó los seis estados de
