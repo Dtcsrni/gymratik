@@ -130,19 +130,17 @@ actual.
   Es Chromium Linux con fixtures sintéticos; no cubre una PWA instalada ni el
   teléfono físico. La medición de batería y la verificación física del GT 6
   siguen pendientes.
-- El nuevo módulo obligatorio `indexeddb-upgrades-import-rollback` pasó localmente
-  en Edge headless: upgrade desde IndexedDB v1/v2/v4/v5/v6 a v7, recuperación al
-  reabrir, rollback atómico de importación, aceptación real de respaldo v3 y
-  reexportación a v4, aviso para cliente obsoleto y bloqueo seguido de reintento.
-  El run #12 aprobó los 12 módulos antes de corregir el fixture v3; la ejecución
-  local actual no sustituye la corrida #13 del candidato corregido.
+- El módulo obligatorio `indexeddb-upgrades-import-rollback` pasó en Edge
+  headless y GitHub Actions: upgrade desde IndexedDB v1/v2/v4/v5/v6 a v7,
+  recuperación al reabrir, rollback atómico de importación, aceptación real de
+  respaldo v3 y reexportación a v4, aviso para cliente obsoleto y bloqueo seguido
+  de reintento. El run #13 aprobó este módulo sobre el fixture v3 corregido.
 - Los dos escenarios de gesto sostenido con reloj real validan el controlador
-  compartido una vez por corrida; las acciones, series y persistencia siguen
-  cubiertas en cada día. `python scripts/e2e_routine_activity_check.py
-  --functional-only --day 1` pasó después del ajuste (`E2E_ROUTINES_OK`, 7
-  ejercicios y 23 series); el gate completo del candidato actualizado aún está
-  pendiente. La optimización evita repetir esos dos escenarios de pared real en
-  tres rutinas adicionales, sin retirar la cobertura funcional por día.
+  compartido una vez por corrida; las acciones, series y persistencia se cubren
+  en cada día. El módulo `routine-functional-all-days` del run #13 pasó en las
+  cuatro rutinas y verificó 28 ejercicios y 90 series efectivas en 1121.45 s.
+  Esto conserva una prueba de reloj real para los controles compartidos y evita
+  repetirla en los otros tres días.
 - El workflow del gate UX/UI conserva la ejecución en cada pull request y en
   pushes de código, medios o configuración; omite solo pushes cuyos cambios
   estén todos bajo `docs/**`. `docs-validation` permanece como gate documental.
