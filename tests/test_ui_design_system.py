@@ -59,6 +59,20 @@ class SharedDesignSystemTests(unittest.TestCase):
                 if inline_style_ends:
                     self.assertLess(max(inline_style_ends), ui_links[0].start())
 
+    def test_page_zoom_is_disabled_in_all_six_pwa_views(self):
+        self.assertEqual(len(PAGES), 6)
+        for path in PAGES:
+            with self.subTest(page=path.name):
+                html = path.read_text(encoding="utf-8")
+                viewport_tags = re.findall(r'<meta\b(?=[^>]*\bname="viewport")[^>]*>', html, re.IGNORECASE)
+                self.assertEqual(len(viewport_tags), 1, "Cada vista debe declarar un único viewport")
+                viewport = re.search(r'\bcontent="([^"]+)"', viewport_tags[0], re.IGNORECASE)
+                self.assertIsNotNone(viewport, "El viewport debe tener contenido explícito")
+                directives = {item.strip().lower() for item in viewport.group(1).split(",")}
+                self.assertIn("width=device-width", directives)
+                self.assertIn("maximum-scale=1", directives)
+                self.assertIn("user-scalable=no", directives)
+
     def test_existing_surface_aliases_resolve_to_canonical_tokens(self):
         aliases = {
             "--bg": "--gk-canvas",
