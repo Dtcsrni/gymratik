@@ -7,6 +7,9 @@
 - **Playwright:** 1.61.0; coincide con la versión fijada.
 - **Integridad:** candidato comprometido, inputs y recursos de manifiesto
   rastreados, árbol rastreado limpio durante la corrida.
+- **CI:** GitHub Actions `ux-ui-release-gate`, run 23, terminó en `success` para
+  `45574b071df058464d373ab510f6dfcbb73f06e0`; el paso obligatorio y la carga del
+  artefacto también pasaron. [Ver run](https://github.com/Dtcsrni/gymratik/actions/runs/52979805882).
 
 Pasaron contratos de portada/historial/contraste/zoom, sistema visual de seis
 vistas, estados/acciones del historial, actualización del Service Worker,

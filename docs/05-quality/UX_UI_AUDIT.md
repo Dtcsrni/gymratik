@@ -231,4 +231,6 @@ actual.
   Playwright 1.61.0 fijado. El nuevo E2E confirma dos pulsos para ambas
   superficies de actualización; temporizador y gesto sostenido conservan su
   repetición funcional. Ver [evidencia de 0.30.28](evidence/ux-ui-release-0.30.28-2026-12-31.md).
-  La validación física en GT 6 y el ahorro de batería siguen pendientes.
+  El workflow obligatorio de GitHub Actions también pasó en el commit
+  `45574b071df058464d373ab510f6dfcbb73f06e0` (run 23). La validación física en
+  GT 6 y el ahorro de batería siguen pendientes.
