@@ -180,3 +180,10 @@ actual.
 | PERF-008 | Al cambiar el filtro de periodo, el historial ejecutaba hasta tres veces la misma validación completa de hitos sobre el mismo lote de sesiones: para la tarjeta de hitos, cargas y marcas de revisión. | `records.js` ahora conserva el resultado puro por identidad del arreglo inmutable de sesiones con `WeakMap`; los tres paneles comparten el cálculo y un refresco con otro lote crea un resultado nuevo. `tests.test_records` protege el contrato y el E2E existente compara valores antes/después del filtro. Se reduce el trabajo repetido del hilo principal; no se atribuye ahorro medido de batería ni porcentaje de rendimiento. |
 
 | UX-027 | El historial convertía cualquier estado distinto de `completed` en «En curso», ocultando si una sesión había sido abandonada, editada o expirada. | Portada e historial ahora traducen `active`, `completed`, `abandoned`, `edited`, `expired` y `completionKind=partial` a rótulos separados. `tests.test_records_e2e` importa fixtures de los seis estados y comprueba sus etiquetas renderizadas; el contrato de portada protege «Expirada». |
+
+- El candidato 0.30.22, SHA `569afdb9e7c447d05b2ec0823ad3556a7375d74f`, pasó
+  localmente 13/13 módulos UX/UI en 1 314.25 s con Chromium 149.0.7827.55 y
+  Playwright 1.61.0 fijado. El E2E del historial verificó los seis estados de
+  sesión y la suite volvió a validar las seis vistas, zoom, cuatro rutinas,
+  IndexedDB y offline. Ver [evidencia detallada](evidence/ux-ui-release-0.30.22-2026-12-31.md).
+  CI de este commit y verificación física siguen pendientes.
