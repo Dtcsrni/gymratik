@@ -37,6 +37,7 @@ e integraciones quedan diferidos.
 | [ADR-033](ADR-033-indexeddb-startedat-recommendation-window.md) | Índice por inicio para la ventana de recomendaciones | Accepted |
 | [ADR-034](ADR-034-indexeddb-versionchange-across-tabs.md) | Recuperación accesible al cambiar IndexedDB entre pestañas | Accepted |
 | [ADR-035](ADR-035-indexeddb-v8-compact-recommendation-summary.md) | Proyección compacta de sesiones para recomendaciones de portada | Proposed |
+| [ADR-036](ADR-036-evaluacion-react-bits.md) | Evaluación de React Bits para la PWA | Accepted |
 
 ## Plantilla
 
