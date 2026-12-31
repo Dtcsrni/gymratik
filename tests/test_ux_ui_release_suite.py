@@ -64,6 +64,15 @@ class UxUiReleaseSuiteContractTests(unittest.TestCase):
                 self.assertNotIsInstance(ancestor, (ast.For, ast.AsyncFor, ast.While))
                 ancestor = parents[ancestor]
 
+    def test_docs_only_pushes_skip_browser_gate_but_pull_requests_keep_it(self):
+        workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ux-ui-release-gate.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertIn("  pull_request:\n", workflow)
+        self.assertRegex(
+            workflow,
+            r"(?m)^  push:\n    branches: \[main\]\n    paths-ignore:\n      - 'docs/\*\*'$",
+        )
+
     def test_failure_context_screenshot_is_created_for_the_affected_route(self):
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary)

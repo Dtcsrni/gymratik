@@ -127,6 +127,9 @@ actual.
   ejercicios y 23 series); el gate completo del candidato actualizado aún está
   pendiente. La optimización evita repetir esos dos escenarios de pared real en
   tres rutinas adicionales, sin retirar la cobertura funcional por día.
+- El workflow del gate UX/UI conserva la ejecución en cada pull request y en
+  pushes de código, medios o configuración; omite solo pushes cuyos cambios
+  estén todos bajo `docs/**`. `docs-validation` permanece como gate documental.
 - La comparación de consumo Full/Lite y la validación física en Realme GT 6
   siguen pendientes. La demora de CSS se simuló en Chromium local; no mide
   energía ni sustituye una prueba del dispositivo. El modo Lite no reduce el
