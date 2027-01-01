@@ -77,11 +77,24 @@ function createFakeIndexedDB(initialVersion = 0, initialStoreNames = []) {
     transaction(names, mode = 'readonly') {
       transactionModes.push(mode);
       beforeTransaction?.(names, mode);
-      const tx = { objectStore(name) { if (!stores.has(name)) throw new Error(`missing ${name}`); return stores.get(name); }, abort() { tx.error = new Error('aborted'); tx.onabort?.(); } };
+      const snapshot = mode === 'readwrite'
+        ? new Map([...stores].map(([name, store]) => [name, new Map([...store.records].map(([key, value]) => [key, structuredClone(value)]))]))
+        : null;
+      const rollback = () => {
+        if (!snapshot) return;
+        snapshot.forEach((records, name) => {
+          const store = stores.get(name);
+          if (!store) return;
+          store.records.clear();
+          records.forEach((value, key) => store.records.set(key, structuredClone(value)));
+        });
+      };
+      const tx = { objectStore(name) { if (!stores.has(name)) throw new Error(`missing ${name}`); return stores.get(name); }, abort() { rollback(); tx.error = new Error('aborted'); tx.onabort?.(); } };
       const shouldFail = failNextTransaction;
       failNextTransaction = false;
       setTimeout(() => {
         if (shouldFail) {
+          rollback();
           tx.error = new Error('simulated transaction failure');
           tx.onerror?.();
           tx.onabort?.();
@@ -1431,11 +1444,17 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   try {
     indexedDB.failNextTransaction();
     await assert.rejects(window.TrainingProgressStore.capture({ routineId: 'day1', state: { e1s1: true, __timing: { sessionStartedAt: Date.now(), warmup: { phase: 'done' } } } }), /simulated transaction failure/);
+    for (const name of ['sessions', 'sessionDashboardSummary', 'sessionAnalysisSummary']) {
+      assert.strictEqual(indexedDB._stores.get(name).records.size, 0, `${name} must not retain a partial failed write`);
+    }
     await new Promise(resolve => setTimeout(resolve, 20));
     assert.deepStrictEqual(unhandled, [], 'a rejected write must not leave an unhandled promise in the write queue');
     const retried = await window.TrainingProgressStore.capture({ routineId: 'day1', state: { e1s1: true, e1s2: true, __timing: { sessionStartedAt: Date.now(), warmup: { phase: 'done' } } } });
     assert.strictEqual(retried.source, 'indexeddb');
     assert.strictEqual((await window.TrainingProgressStore.getRoutineState('day1')).e1s2, true, 'a later write must persist after a failed transaction');
+    for (const name of ['sessions', 'sessionDashboardSummary', 'sessionAnalysisSummary']) {
+      assert.strictEqual(indexedDB._stores.get(name).records.size, 1, `${name} must recover together after retry`);
+    }
     console.log(JSON.stringify({ ok: true }));
   } finally {
     process.removeListener('unhandledRejection', onUnhandled);
