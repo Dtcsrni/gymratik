@@ -110,10 +110,13 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El catálogo 0.32.0 suma once citas verificadas de Mike Mentzer y Reg Park,
-  con sus retratos locales acreditados. La E2E de citas valida todas las
-  entradas y comprueba 304 renderizados de retratos en 320, 360, 412 y 530 px.
-  El gate integral de release 0.32.0 y la prueba física GT 6 siguen pendientes.
+- El candidato 0.32.0, SHA `d4232a6bf754cd1922f5a2ed6ba413f5ca10c92b`, pasó
+  los 13 módulos del gate UX/UI en 1 259.40 s con Chromium 149.0.7827.55 y
+  Playwright 1.61.0. El catálogo suma once citas de Mike Mentzer y Reg Park
+  (76 citas, 10 autores), con retratos locales acreditados. La E2E de citas
+  validó 304 apariciones en 320, 360, 412 y 530 px. La prueba física GT 6 y
+  medición de batería siguen pendientes. Ver
+  [evidencia](evidence/bodybuilder-quotes-0.32.0-2026-12-31.md).
 
 - El candidato 0.31.0, SHA `a08230058940040e49cd718fcc255e879e54533a`, pasó
   localmente los 13 módulos obligatorios en 1 277.41 s con Chromium
