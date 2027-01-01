@@ -8,5 +8,5 @@
 - **Reproducibilidad:** `& 'D:\Mantenimiento-Tezkatli\Invoke-ProjectScratch.ps1' -Project Gymratik -Executable python -Arguments @('scripts/ux_ui_release_suite.py','--output-dir','E:\Mantenimiento-Tezkatli\scratch\Gymratik\ux-ui-release-0.33.0-14mod-0093c14','--budget-seconds','1800') -Workload HighIO -ExpectedGiB 2`.
 - **Corrección QA:** el E2E funcional avanza horas simuladas para saltar descansos. Iniciar el reloj falso a las 12:00 local evita que una sesión sintética larga cruce medianoche y sea expirada correctamente por la regla diaria; la suite espera persistencia estable antes de verificar cada serie.
 - **Reporte por módulo:** `E:\Mantenimiento-Tezkatli\scratch\Gymratik\ux-ui-release-0.33.0-14mod-0093c14\report.json`.
-- **CI:** gate del push en ejecución en el [run #32](https://github.com/Dtcsrni/gymratik/actions/runs/53088989632) al archivar esta evidencia. `docs-validation` y `verify-published-pwa` terminaron correctamente.
+- **CI:** gate del push aprobado en el [run #32](https://github.com/Dtcsrni/gymratik/actions/runs/53088989632); `docs-validation` y `verify-published-pwa` también terminaron correctamente.
 - **Límites:** Chromium automatizado no equivale a instalar la PWA en un Realme GT 6. El zoom y el consumo físico de batería siguen sin validar en ese teléfono.
