@@ -599,10 +599,10 @@ def assert_animation_changes(page, image) -> None:
       };
     }"""
     if not has_css_motion:
-        first_frame = image.screenshot()
+        first_frame = image.screenshot(animations="disabled")
         for _ in range(10):
             time.sleep(0.22)
-            if first_frame != image.screenshot():
+            if first_frame != image.screenshot(animations="disabled"):
                 return
         raise AssertionError(f"No avanzó el elemento visual; GIF o fallback inmóvil: {image.evaluate(diagnostic)}")
     snapshot = """element => {
