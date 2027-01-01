@@ -96,6 +96,10 @@ actual.
   capturas diagnósticas si falla un módulo. Añade el harness de upgrade IndexedDB,
   restauración y rollback de importación como módulo obligatorio para que los
   cambios de esquema y la recuperación entre pestañas queden dentro del gate.
+  El módulo runtime `indexeddb-session-projection-atomicity` ejecuta la suite
+  de persistencia para verificar alineación de las tres tablas de sesión y
+  atomicidad tras rollback/reintento. El total vigente pasó de 13 a 14 módulos;
+  el reporte del candidato anterior de 13 módulos no acredita este módulo nuevo.
   El candidato 0.30.19 (`e819fa5`) pasó los 11 módulos anteriores requeridos en
   GitHub Actions. El gate de 12 módulos pasó en el commit `64c06d1` (run
   [#12](https://github.com/Dtcsrni/gymratik/actions/runs/52918058673)); el run

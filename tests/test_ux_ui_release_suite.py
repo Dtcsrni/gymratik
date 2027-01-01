@@ -33,11 +33,15 @@ class UxUiReleaseSuiteContractTests(unittest.TestCase):
             "keyboard-focus-touch-motion",
             "lite-media-resources",
             "routine-functional-all-days",
+            "indexeddb-session-projection-atomicity",
             "indexeddb-upgrades-import-rollback",
             "offline-package-and-deep-routes",
         })
         self.assertTrue(all(module.command for module in MODULES))
         self.assertIn("scripts/e2e_update_notice.py", SUITE_INPUTS)
+        self.assertIn("tests/test_progress_store_runtime.py", SUITE_INPUTS)
+        module = next(module for module in MODULES if module.name == "indexeddb-session-projection-atomicity")
+        self.assertEqual(module.command, ("-m", "unittest", "tests.test_progress_store_runtime"))
 
     def test_browser_modules_require_success_markers_and_runtime_budget_is_bounded(self):
         browser_modules = [module for module in MODULES if any("scripts/e2e_" in part for part in module.command)]

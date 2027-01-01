@@ -44,6 +44,7 @@ MODULES = (
     Module("keyboard-focus-touch-motion", ("scripts/e2e_routine_activity_check.py", "--interaction-feedback-only"), "E2E_INTERACTION_FEEDBACK_OK", "/data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"),
     Module("lite-media-resources", ("scripts/e2e_routine_activity_check.py", "--resources-only"), "E2E_ROUTINES_OK", "/data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"),
     Module("routine-functional-all-days", ("scripts/e2e_routine_activity_check.py", "--functional-only"), "E2E_ROUTINES_OK", "/data/rutinas_autocontenidas/canonicas/Rutina_Dia_1_Espalda_Biceps_V1.html"),
+    Module("indexeddb-session-projection-atomicity", ("-m", "unittest", "tests.test_progress_store_runtime")),
     Module("indexeddb-upgrades-import-rollback", ("scripts/e2e_progress_store_browser.py",), "E2E_IDB_UPGRADE_OK"),
     Module("offline-package-and-deep-routes", ("scripts/e2e_routine_activity_check.py", "--offline-only"), "E2E_OFFLINE_OK"),
 )
@@ -54,6 +55,8 @@ SUITE_INPUTS = (
     "scripts/e2e_ui_design_system.py",
     "scripts/e2e_progress_store_browser.py",
     "scripts/e2e_update_notice.py",
+    "progress-store.js",
+    "tests/test_progress_store_runtime.py",
     "tests/test_homepage.py",
     "tests/test_records.py",
     "tests/test_records_e2e.py",
