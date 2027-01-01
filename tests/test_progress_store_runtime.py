@@ -200,6 +200,62 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["ok"], True)
 
+    def test_session_projections_stay_in_sync_across_capture_edit_import_and_clear(self):
+        script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const indexedDB = createFakeIndexedDB();
+const window = {
+  indexedDB,
+  GymratikInstallGate: { isInstalled() { return true; } },
+  CustomEvent: class CustomEvent { constructor(name, init) { this.name = name; this.detail = init?.detail; } },
+  dispatchEvent() {},
+  localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }
+};
+vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, Math, setTimeout, clearTimeout });
+const stores = () => Object.fromEntries(['sessions', 'sessionDashboardSummary', 'sessionAnalysisSummary'].map(name => [name, indexedDB._stores.get(name).records]));
+const state = (startedAt, keys) => ({
+  ...Object.fromEntries(keys.map(key => [key, true])),
+  __timing: { sessionStartedAt: startedAt, warmup: { phase: 'done' } },
+  __performance: { '1': Object.fromEntries(keys.map((setKey, index) => [setKey, { title: 'Jalón', reps: 10 + index, load: 40, loadUnit: 'kg' }])) }
+});
+(async () => {
+  const startedAt = Date.now() - 1000;
+  await window.TrainingProgressStore.capture({ routineId: 'day1', state: state(startedAt, ['e1s1']) });
+  let db = stores();
+  const sessionId = [...db.sessions.keys()][0];
+  assert.strictEqual(db.sessions.size, 1);
+  assert.strictEqual(db.sessionDashboardSummary.size, 1);
+  assert.strictEqual(db.sessionAnalysisSummary.size, 1);
+  assert.strictEqual(db.sessionAnalysisSummary.get(sessionId).analysisReliable, true);
+  assert.strictEqual(db.sessionAnalysisSummary.get(sessionId).analysisSetCount, 1);
+
+  await window.TrainingProgressStore.capture({ routineId: 'day1', state: state(startedAt, ['e1s1', 'e1s2']) });
+  db = stores();
+  assert.strictEqual(db.sessions.size, 1, 'editing a session updates its canonical row instead of duplicating it');
+  assert.strictEqual(db.sessionDashboardSummary.get(sessionId).completedSeries, 2);
+  assert.strictEqual(db.sessionAnalysisSummary.get(sessionId).analysisSetCount, 2);
+  assert.deepStrictEqual(Array.from(db.sessionAnalysisSummary.get(sessionId).analysisExerciseIds), ['1', '1']);
+
+  const backup = await window.TrainingProgressStore.exportData();
+  await window.TrainingProgressStore.importData(backup);
+  db = stores();
+  assert.strictEqual(db.sessions.size, 1);
+  assert.strictEqual(db.sessionDashboardSummary.get(sessionId).completedSeries, 2);
+  assert.strictEqual(db.sessionAnalysisSummary.get(sessionId).analysisSetCount, 2, 'import rebuilds the derived recommendation projection');
+
+  await window.TrainingProgressStore.clearAll();
+  db = stores();
+  assert.strictEqual(db.sessions.size, 0);
+  assert.strictEqual(db.sessionDashboardSummary.size, 0);
+  assert.strictEqual(db.sessionAnalysisSummary.size, 0);
+  console.log(JSON.stringify({ ok: true }));
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+        result = run_node(["node", "-e", script, str(STORE)], cwd=ROOT, check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
+
     def test_history_window_uses_started_index_without_the_display_limit(self):
         script = r"""
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
