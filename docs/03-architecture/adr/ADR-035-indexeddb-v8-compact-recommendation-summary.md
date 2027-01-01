@@ -1,6 +1,6 @@
 # ADR-035 — Proyección compacta para recomendaciones de portada
 
-- **Estado:** Proposed
+- **Estado:** Accepted
 - **Fecha:** 2026-12-31
 - **Prioridad:** P1, rendimiento y consumo local
 - **Requisitos:** FUN-PRO-002, FUN-PRO-025, NFR-PRF-002
@@ -30,5 +30,7 @@ Se elige una proyección compacta separada. Mantiene la semántica actual de ded
 - Toda ruta que escriba, elimine o importe una sesión debe mantener ambas proyecciones en la misma transacción.
 - La migración no cambia el esquema de respaldo 4 ni elimina stores existentes.
 - Las pruebas deben cubrir backfill de índices y stores v7→v8, casos de series válidas/duplicadas/malformadas, límite de 8 detalles/100 filas compactas y coherencia tras captura, importación, limpieza y restauración.
+- **Implementación verificada:** `progress-store.js` usa `DB_VERSION = 8`; `tests.test_progress_store_runtime` verifica lectura conjunta de resúmenes y detalle, ventana por `startedSortAt`, importación/restauración y upgrades desde esquemas anteriores. La suite UX/UI estable integra el módulo `indexeddb-upgrades-import-rollback`.
+- **Medición disponible:** el benchmark sintético v7→v8 de portada reporta una reducción de 95,97 % del payload combinado y 17,94 % en mediana de `getHomeSnapshot()`; esos resultados son del host y no miden heap ni batería. El detalle está en `docs/05-quality/evidence/dashboard-summary-benchmark-2026-12-30.md`.
 - Cualquier mejora de tiempo o energía se debe medir; esta decisión por sí sola no demuestra ahorro de batería ni compatibilidad física con Realme GT 6.
 - Validación de actualización en PWA instalada y teléfono físico sigue pendiente.
