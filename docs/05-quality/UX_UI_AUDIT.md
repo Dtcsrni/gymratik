@@ -114,15 +114,15 @@ actual.
 
 ## Pendientes con evidencia requerida
 
-- El candidato 0.33.0, SHA `e19c383fc3c568cfc64ed863830f7ed0475ac9c1`, pasó
-  los 13 módulos del gate UX/UI local en 1 272.18 s con Chromium 149.0.7827.55
-  y Playwright 1.61.0. El catálogo contiene 120 citas de 10 culturistas,
-  incluidos retratos locales acreditados; la ampliación añadió 44 citas y
-  eliminó las frases originales de Gymratik. CI remoto del candidato se
-  encontraba en ejecución al actualizar este registro. La prueba física GT 6 y
-  la medición de batería siguen pendientes. Ver
+- El catálogo 0.33.0 contiene 120 citas de 10 culturistas, incluidos retratos
+  locales acreditados; la ampliación añadió 44 citas y retiró las frases
+  originales de Gymratik. El candidato de pruebas `0093c144` pasó localmente
+  los 14 módulos UX/UI en 1 302.15 s con Chromium 149.0.7827.55 y Playwright
+  1.61.0. El E2E funcional pasó 4 días, 28 ejercicios y 90 series efectivas;
+  el gate remoto #32 seguía en curso al actualizar este registro. La
+  validación física GT 6 y la medición de batería siguen pendientes. Ver
   [evidencia del catálogo](evidence/bodybuilder-quotes-0.33.0-2026-12-31.md)
-  y [gate remoto #28](https://github.com/Dtcsrni/gymratik/actions/runs/53081671030).
+  y [reporte UX/UI 0.33.0](evidence/ux-ui-release-0.33.0-2026-12-31.md).
 
 - El candidato 0.31.0, SHA `a08230058940040e49cd718fcc255e879e54533a`, pasó
   localmente los 13 módulos obligatorios en 1 277.41 s con Chromium
