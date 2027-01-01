@@ -4,6 +4,12 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-31
+
+### Added
+
+- El catálogo queda en 120 citas atribuidas de diez culturistas, con sus retratos locales acreditados y rotación disponible sin conexión.
+
 ## [0.32.0] - 2026-12-31
 
 ### Added
