@@ -8,6 +8,7 @@ Todos los datos se crean en contextos efímeros del navegador.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import json
 import os
 import random
@@ -964,13 +965,48 @@ def click_control(locator) -> None:
         locator.click()
 
 
+def wait_for_saved_series(page, routine_id: int, exercise_number: int, key: str, timeout_seconds: float = 15.0) -> dict:
+    """Espera una escritura estable en IndexedDB y devuelve el snapshot observado."""
+    deadline = time.monotonic() + timeout_seconds
+    previous_snapshot = None
+    stable_reads = 0
+    last_snapshot = None
+    while time.monotonic() < deadline:
+        last_snapshot = page.evaluate(
+            """async args => {
+              const state = await window.TrainingProgressStore.getRoutineState(`day${args.routineId}`) || {};
+              return { done: state[args.key] === true, performance: state.__performance?.[String(args.exercise)]?.[args.key] || null };
+            }""",
+            {"routineId": routine_id, "exercise": exercise_number, "key": key},
+        )
+        record = last_snapshot.get("performance") or {}
+        try:
+            valid = bool(last_snapshot.get("done")) and float(record.get("reps") or 0) > 0 and record.get("load") is not None and float(record.get("durationMs") or 0) > 0
+        except (TypeError, ValueError):
+            valid = False
+        if valid:
+            signature = json.dumps(last_snapshot, sort_keys=True)
+            stable_reads = stable_reads + 1 if signature == previous_snapshot else 1
+            previous_snapshot = signature
+            if stable_reads >= 2:
+                return last_snapshot
+        else:
+            previous_snapshot = None
+            stable_reads = 0
+        page.wait_for_timeout(50)
+    raise AssertionError(f"IndexedDB no conservó de forma estable la serie {key}: {last_snapshot}")
+
+
 def install_test_clock(page) -> None:
     """Install deterministic time in Chromium, including CDP-connected Android."""
     physical_install = getattr(page, "_gt6_test_clock_install", None)
     if physical_install:
         physical_install()
     else:
-        page.clock.install()
+        # Functional runs advance simulated rest by hours. Starting near
+        # midnight can expire the fixture session and hide its saved state.
+        deterministic_noon = datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+        page.clock.install(time=deterministic_noon)
 
 
 def advance_test_clock(page, duration_ms: int) -> None:
@@ -3019,10 +3055,7 @@ def validate_every_effective_series(browser, name: str, sex: str) -> dict:
                     raise AssertionError(f"{name}: contador incorrecto ejercicio {exercise_number}, serie {series_index + 1}: {card.locator('.exerciseProgress').inner_text().strip()!r}")
                 if "is-complete" not in (segments.nth(series_index).get_attribute("class") or ""):
                     raise AssertionError(f"{name}: segmento de progreso no quedó completo para {key}")
-                saved = page.evaluate(
-                    "async key => { const state=await window.TrainingProgressStore.getRoutineState(`day%s`)||{}; return {done:state[key]===true, performance:state.__performance?.['%s']?.[key]}; }" % (routine_id, exercise_number),
-                    key,
-                )
+                saved = wait_for_saved_series(page, routine_id, exercise_number, key)
                 record = saved.get("performance") or {}
                 if not saved.get("done") or not record.get("reps") or record.get("load") is None or not record.get("durationMs"):
                     raise AssertionError(f"{name}: serie {key} no guardó estado, repeticiones, carga y duración: {saved}")
