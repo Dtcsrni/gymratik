@@ -1,6 +1,6 @@
 # Checkpoint de reconstrucción
 
-Rama `codex/gymratik-reconstruccion`, worktree `C:/Users/evega/Documents/ChatGPT/Gymratik-Reconstruccion`, base `f2d8a4f`. Cambios aislados, sin commit ni push. No modificar checkout `main`.
+Rama `codex/gymratik-reconstruccion`, worktree `C:/Users/evega/Documents/ChatGPT/Gymratik-Reconstruccion`, base `f2d8a4f`. El código fuente está en commit `e0f4b267c148fea68840aff52ccb74e14481e768`; el ajuste de baseline/documentación sigue sin commit. No modificar checkout `main`.
 
 ## Incrementos implementados
 
@@ -18,12 +18,14 @@ Rama `codex/gymratik-reconstruccion`, worktree `C:/Users/evega/Documents/ChatGPT
 - `reconstruction/tests/integrated.py` pasó: importa respaldo sintético compatible v4, comprueba dos sesiones e historial, gráfica a 320 px, filtro de completas, equipa Visera y verifica persistencia después de recargar.
 - `node --test reconstruction/tests/progress.test.mjs`: 5/5; catálogo, umbrales, prestigio, deduplicación, corrección y periodos locales.
 - `node --check` de fachada y módulos de UI/aplicación pasaron en la última corrida.
-- Pendiente el resultado de `python -m unittest -q tests.test_progress_store_runtime tests.test_progress_store` (sesión 88044 al checkpoint).
-- Build previo a las últimas capas: `PWA_SERVICE_WORKER_OK resources=256`; manifiesto anterior a los nuevos módulos IndexedDB/application reportó 49,146,315 bytes en recursos. Es una cifra vieja: hay que regenerar y recalcular el candidato actual.
+- `python -m unittest -q tests.test_progress_store_runtime tests.test_progress_store tests.test_homepage tests.test_records tests.test_ui_design_system tests.test_ux_ui_release_suite`: 148/148.
+- `python scripts/e2e_ui_design_system.py`: `E2E_UI_DESIGN_SYSTEM_OK`, 6 rutas, control positivo de pinch 1→1.538, rutas Gymratik 1→1, OLED Full/Lite, reduce-motion y primera pintura.
+- `python scripts/build_pwa_service_worker.py`: `PWA_SERVICE_WORKER_OK resources=258`; manifiesto v0.34.0, 257 recursos, 49,151,199 bytes (límite 50,000,000).
+- `python scripts/validate_repository.py` se ejecutó antes de completar el baseline y reportó deriva esperada. El baseline se actualizó para el candidato; falta volver a ejecutarlo.
 
 ## Bloqueos y trabajo necesario antes de declarar completo
 
-- Falta correr y resolver la suite bloqueante exacta `python scripts/ux_ui_release_suite.py` en una candidata versionada, incluida la atomicidad de proyección y E2E de upgrade/import/rollback. El runner exige candidato comprometido y todos sus inputs versionados; este worktree sigue sucio. No afirmar gate verde.
+- Falta correr la suite bloqueante exacta `python scripts/ux_ui_release_suite.py` en el commit final versionado, incluida atomicidad de proyección y E2E de upgrade/import/rollback. El runner solo ejecuta sobre candidato limpio; el baseline/documentación aún deben quedar comprometidos.
 - Falta validar todas las superficies, estados de error/offline, zoom bloqueado y orientación mediante los 14 módulos. Los dos scripts nuevos son smoke focalizado, no sustituyen esa suite.
 - Falta probar compatibilidad cosmética al volver a un cliente antiguo; no se afirma. No cambiar IndexedDB a esquema inferior ni aceptar downgrade.
 - Falta comparar equivalencia completa de datos de las cuatro rutinas, balance de XP y semántica de las 100 misiones; detectar y corregir incoherencias antes de cerrar catálogo.
