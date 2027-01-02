@@ -1,6 +1,6 @@
 # Checkpoint de reconstrucción
 
-Rama `codex/gymratik-reconstruccion`, worktree `C:/Users/evega/Documents/ChatGPT/Gymratik-Reconstruccion`, base `f2d8a4f`. El código fuente está en commit `e0f4b267c148fea68840aff52ccb74e14481e768`; el ajuste de baseline/documentación sigue sin commit. No modificar checkout `main`.
+Rama `codex/gymratik-reconstruccion`, worktree `C:/Users/evega/Documents/ChatGPT/Gymratik-Reconstruccion`, base `f2d8a4f`. El código fuente está en commit `4b3bea518ec8f38b1e52b156623d58e521a54af9`; el baseline regenerado apunta a ese SHA y está pendiente de un commit de documentación. No modificar checkout `main`.
 
 ## Incrementos implementados
 
@@ -20,8 +20,10 @@ Rama `codex/gymratik-reconstruccion`, worktree `C:/Users/evega/Documents/ChatGPT
 - `node --check` de fachada y módulos de UI/aplicación pasaron en la última corrida.
 - `python -m unittest -q tests.test_progress_store_runtime tests.test_progress_store tests.test_homepage tests.test_records tests.test_ui_design_system tests.test_ux_ui_release_suite`: 148/148.
 - `python scripts/e2e_ui_design_system.py`: `E2E_UI_DESIGN_SYSTEM_OK`, 6 rutas, control positivo de pinch 1→1.538, rutas Gymratik 1→1, OLED Full/Lite, reduce-motion y primera pintura.
-- `python scripts/build_pwa_service_worker.py`: `PWA_SERVICE_WORKER_OK resources=258`; manifiesto v0.34.0, 257 recursos, 49,151,199 bytes (límite 50,000,000).
-- `python scripts/validate_repository.py` se ejecutó antes de completar el baseline y reportó deriva esperada. El baseline se actualizó para el candidato; falta volver a ejecutarlo.
+- `python scripts/e2e_routine_activity_check.py --navigation-only`: `E2E_NAVIGATION_OK`, cinco destinos a 320/360/390/560 px, barra oculta a poca altura y navegación a Progreso/Plan.
+- `python scripts/build_pwa_service_worker.py`: `PWA_SERVICE_WORKER_OK resources=258`; manifiesto v0.34.0, 257 recursos, 49,151,457 bytes (límite 50,000,000).
+- La primera suite release sobre `c806218` se interrumpió después de encontrar dos bloqueos: estimación del paquete 8 bytes desfasada y navegación E2E ejecutada antes de montar el módulo. Se corrigieron el ciclo de convergencia, el orden de espera y los breakpoints; no se considera esa suite aprobada.
+- `python scripts/validate_repository.py` pasó en `c806218`; tras las correcciones de código se regeneró baseline para `4b3bea5`, pendiente repetir preflight.
 
 ## Bloqueos y trabajo necesario antes de declarar completo
 
