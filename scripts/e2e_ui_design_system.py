@@ -197,6 +197,7 @@ def verify_delayed_oled_first_paint(browser) -> dict:
     page = browser.new_page(viewport={"width": 412, "height": 915})
     route = ROUTES[2]
     try:
+        page.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true')")
         page.add_init_script(
             "window.__gymratikPaintEntries=[];"
             "new PerformanceObserver(list=>window.__gymratikPaintEntries.push(...list.getEntries().map(entry=>({name:entry.name,startTime:entry.startTime}))))"
@@ -254,6 +255,11 @@ def main() -> int:
             try:
                 pinch_zoom = verify_mobile_pinch_zoom_locked(browser, base_url)
                 context = browser.new_context(viewport={"width": 412, "height": 915})
+                context.add_init_script(
+                    "sessionStorage.setItem('gymratik-install-confirmed-v1','true');"
+                    "localStorage.setItem('gymratik-network-preference-v2','ask');"
+                    "sessionStorage.setItem('gymratik-network-permission-v1-answer','denied')"
+                )
                 for route in ROUTES:
                     page = context.new_page()
                     page.goto(base_url + route, wait_until="domcontentloaded")

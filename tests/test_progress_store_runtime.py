@@ -439,7 +439,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   ], 'only valid selected approximation weights are kept');
   assert.ok(Math.abs(captured[0].warmupPerformance[1].loadKg - 35 * 0.45359237) < 1e-10, 'lb values are converted from the selected amount');
   const backup = await window.TrainingProgressStore.exportData();
-  assert.strictEqual(backup.schemaVersion, 4);
+  assert.strictEqual(backup.schemaVersion, 5);
   assert.strictEqual(backup.data.sessions[0].warmupPerformance.length, 2);
   await window.TrainingProgressStore.importData(backup);
   const restored = await window.TrainingProgressStore.getHistory(100);
@@ -1087,12 +1087,15 @@ const window = { GymratikInstallGate: { isInstalled() { return true; } },
 };
 const context = { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, setTimeout, clearTimeout };
 vm.runInNewContext(source, context);
-window.TrainingProgressStore.saveProfile({ displayName: 'Eva', birthDate: '1990-05-12', sex: 'female', heightCm: '171.5', goal: 'hypertrophy', units: 'metric' }).then(() => window.TrainingProgressStore.getProfile()).then(async (profile) => {
+window.TrainingProgressStore.saveProfile({ displayName: 'Eva', birthDate: '1990-05-12', sex: 'female', heightCm: '171.5', goal: 'hypertrophy', units: 'metric', cosmeticLoadout: { themeId: 'T003', accessoryId: 'A001', petId: 'E001' } }).then(() => window.TrainingProgressStore.getProfile()).then(async (profile) => {
   assert.strictEqual(profile.profileId, 'local-default');
   assert.strictEqual(profile.displayName, 'Eva');
   assert.strictEqual(profile.birthDate, '1990-05-12');
   assert.strictEqual(profile.heightCm, 171.5);
   assert.strictEqual(profile.goal, 'hypertrophy');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(profile.cosmeticLoadout)), { themeId: 'T003', accessoryId: 'A001', petId: 'E001' });
+  await window.TrainingProgressStore.saveProfile({ cosmeticLoadout: { themeId: 'A001', accessoryId: 'bad-id', petId: 'E999' } });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify((await window.TrainingProgressStore.getProfile()).cosmeticLoadout)), { themeId: null, accessoryId: null, petId: null });
   for (const birthDate of ['1900-02-29', '2024-02-30', '2024-04-31', '2024-13-01']) {
     await assert.rejects(window.TrainingProgressStore.saveProfile({ displayName: 'No guardar', birthDate }), /fecha de nacimiento no es válida/);
   }
@@ -1144,9 +1147,9 @@ const payload = {
     activity: [{ activityKey: 'day1:day1:10:2026-09-21T10:00', routineId: 'day1', completedSeries: 3, dayKey: '2026-09-21', updatedAt: 10 }]
   }
 };
-window.TrainingProgressStore.importData(payload).then(() => Promise.all([window.TrainingProgressStore.getProfile(), window.TrainingProgressStore.getHistory(), window.TrainingProgressStore.exportData(), window.TrainingProgressStore.getDashboard()])).then(([profile, history, backup, dashboard]) => {
+window.TrainingProgressStore.importData(payload).then(() => Promise.all([window.TrainingProgressStore.getProfile(), window.TrainingProgressStore.getHistory(), window.TrainingProgressStore.exportData(), window.TrainingProgressStore.getDashboard()])).then(async ([profile, history, backup, dashboard]) => {
   assert.strictEqual(profile.displayName, 'Respaldo');
-  assert.strictEqual(profile.schemaVersion, 3);
+  assert.strictEqual(profile.schemaVersion, 4);
   assert.strictEqual(history.length, 1);
   assert.strictEqual(history[0].completedSeries, 3);
   assert.strictEqual(history[0].performance[0].reps, 12);
@@ -1155,8 +1158,13 @@ window.TrainingProgressStore.importData(payload).then(() => Promise.all([window.
   assert.ok(Math.abs(history[0].performance[0].loadKg - 45.359237) < 1e-9);
   assert.strictEqual(backup.data.progress.length, 1);
   assert.strictEqual(backup.data.activity.length, 1);
-  assert.strictEqual(backup.schemaVersion, 4);
+  assert.strictEqual(backup.schemaVersion, 5);
   assert.strictEqual(dashboard.sessionsCompleted, 1, 'import atomically restores the compact session summary used by the dashboard');
+  await window.TrainingProgressStore.saveProfile({ ...profile, cosmeticLoadout: { themeId: 'T003', accessoryId: 'A001', petId: 'E001' } });
+  const cosmeticsBackup = await window.TrainingProgressStore.exportData();
+  await window.TrainingProgressStore.importData(cosmeticsBackup);
+  const restoredProfile = await window.TrainingProgressStore.getProfile();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(restoredProfile.cosmeticLoadout)), { themeId: 'T003', accessoryId: 'A001', petId: 'E001' });
   console.log(JSON.stringify({ ok: true }));
 }).catch((error) => { console.error(error); process.exit(1); });
 """
@@ -1184,7 +1192,7 @@ const window = { GymratikInstallGate: { isInstalled() { return true; } },
 vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStorage: window.localStorage, navigator: {}, console, Date, setTimeout, clearTimeout });
 const payload = { format: 'gymratik-backup', schemaVersion: 2, profile: {}, data: { progress: [], sessions: [], activity: [] } };
 window.TrainingProgressStore.importData(payload).then(() => { throw new Error('Se aceptó un respaldo anterior a v3'); }).catch(error => {
-  assert.match(error.message, /esquemas 3 o 4/);
+  assert.match(error.message, /esquemas 3, 4 o 5/);
   console.log(JSON.stringify({ ok: true }));
 }).catch(error => { console.error(error); process.exit(1); });
 """
@@ -1289,7 +1297,7 @@ vm.runInNewContext(source, { window, CustomEvent: window.CustomEvent, localStora
   } });
   const before = await store.exportData();
   const preview = store.previewImport(before);
-  assert.strictEqual(preview.schemaVersion, 4);
+  assert.strictEqual(preview.schemaVersion, 5);
   assert.deepStrictEqual({ ...preview.counts }, { routines: 1, sessions: 1, performanceRecords: 1, activity: 1, archives: 0 });
   const invalid = {
     format: 'gymratik-backup', schemaVersion: 4,

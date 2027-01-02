@@ -4,6 +4,11 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+### Added
+
+- Se inicia la reconstrucción de interfaz Gymratik 0.34.0 en rama aislada: portada de instalación, cinco destinos, guía de entrenamiento, historial con gráfica y colección equipable.
+- Perfil 4 y respaldo 5 guardan loadout cosmético en IndexedDB y conservan lectura de respaldos 3 y 4.
+
 ## [0.33.0] - 2026-12-31
 
 ### Added

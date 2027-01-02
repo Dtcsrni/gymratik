@@ -12,8 +12,8 @@
   const META_STORE = 'meta';
   const ROUTINE_ARCHIVE_STORE = 'routineArchive';
   const DEFAULT_PROFILE_ID = 'local-default';
-  const PROFILE_SCHEMA_VERSION = 3;
-  const BACKUP_SCHEMA_VERSION = 4;
+  const PROFILE_SCHEMA_VERSION = 4;
+  const BACKUP_SCHEMA_VERSION = 5;
   const MAX_SNAPSHOT_BYTES = 1024 * 1024;
   const LEGACY_FALLBACK_KEYS = [
     'entrenamiento-progress-fallback-v1',
@@ -50,6 +50,7 @@
       heightCm: null,
       goal: 'general-fitness',
       units: 'metric',
+      cosmeticLoadout: { themeId: null, accessoryId: null, petId: null },
       reminderDays: [],
       remindersEnabled: false,
       createdAt: timestamp,
@@ -81,6 +82,12 @@
     const units = value.units === 'imperial' ? 'imperial' : 'metric';
     const reminderDays = [...new Set((Array.isArray(value.reminderDays) ? value.reminderDays : [])
       .map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))].sort();
+    const loadout = value.cosmeticLoadout && typeof value.cosmeticLoadout === 'object' ? value.cosmeticLoadout : {};
+    const cosmeticId = (input, prefix, maximum) => {
+      if (typeof input !== 'string' || !new RegExp(`^${prefix}\\d{3}$`).test(input)) return null;
+      const index = Number(input.slice(1));
+      return index >= 1 && index <= maximum ? input : null;
+    };
     return {
       ...base,
       profileId: DEFAULT_PROFILE_ID,
@@ -90,6 +97,11 @@
       heightCm: height === null ? null : Math.round(height * 10) / 10,
       goal,
       units,
+      cosmeticLoadout: {
+        themeId: cosmeticId(loadout.themeId, 'T', 20),
+        accessoryId: cosmeticId(loadout.accessoryId, 'A', 60),
+        petId: cosmeticId(loadout.petId, 'E', 20),
+      },
       reminderDays,
       remindersEnabled: value.remindersEnabled === true && reminderDays.length > 0,
       createdAt: Number(value.createdAt) || base.createdAt,
@@ -1064,7 +1076,7 @@
   }
 
   function normalizeImport(payload) {
-    if (!payload || payload.format !== 'gymratik-backup' || ![3, BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion) || payload.profile?.schemaVersion !== 3) throw new Error(`El archivo no es un respaldo Gymratik compatible con los esquemas 3 o ${BACKUP_SCHEMA_VERSION}`);
+    if (!payload || payload.format !== 'gymratik-backup' || ![3, 4, BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion) || ![3, PROFILE_SCHEMA_VERSION].includes(payload.profile?.schemaVersion)) throw new Error(`El archivo no es un respaldo Gymratik compatible con los esquemas 3, 4 o ${BACKUP_SCHEMA_VERSION}`);
     const data = payload.data && typeof payload.data === 'object' ? payload.data : {};
     const arrays = ['progress', 'sessions', 'activity'];
     arrays.forEach((name) => { if (!Array.isArray(data[name]) || data[name].length > 10000) throw new Error(`El respaldo tiene una colección inválida: ${name}`); });
