@@ -9,7 +9,7 @@ Rama `codex/gymratik-reconstruccion`, worktree `C:/Users/evega/Documents/ChatGPT
 - Progreso con historial, filtros, gráfica SVG accesible, colección y navegación móvil.
 - Proyección retroactiva desde sesiones deduplicadas, con reglas de XP, 100 niveles y prestigio, insignias, misiones y recompensas directas. Las misiones temporales informan el periodo actual, mejor evidencia y renovación. Ajustes cosméticos se guardan en IndexedDB.
 - Compilador de catálogo validado para 400 IDs, categorías, metas, premios únicos, nueve misiones temporales, colores y 20 metadatos de evolución. CI de documentación también ejecuta las pruebas Python del generador y la proyección Node con Node `24.18.0`.
-- Generador PWA trata `.mjs` como texto canónico para que la normalización LF y las huellas coincidan en Windows y Linux.
+- Generador PWA trata `.mjs` y su propio `.py` como texto canónico para que tamaños y huellas coincidan con finales LF en Windows y Linux.
 
 ## Evidencia ejecutada en este checkout
 

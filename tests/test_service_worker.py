@@ -106,16 +106,20 @@ class ServiceWorkerContractTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir:
             text_asset = Path(temp_dir) / "routine.css"
             module_asset = Path(temp_dir) / "module.mjs"
+            generator_asset = Path(temp_dir) / "generator.py"
             binary_asset = Path(temp_dir) / "image.png"
             text_asset.write_bytes(b"a\r\nb\rc")
             module_asset.write_bytes(b"export const value = 1;\r\n")
+            generator_asset.write_bytes(b"value = 1\r\n")
             binary_asset.write_bytes(b"a\r\nb\rc")
 
             self.assertEqual(fingerprint_content(text_asset), b"a\nb\nc")
             self.assertEqual(fingerprint_content(module_asset), b"export const value = 1;\n")
+            self.assertEqual(fingerprint_content(generator_asset), b"value = 1\n")
             self.assertEqual(fingerprint_content(binary_asset), b"a\r\nb\rc")
             self.assertEqual(resource_size(text_asset), len(b"a\nb\nc"))
             self.assertEqual(resource_size(module_asset), len(b"export const value = 1;\n"))
+            self.assertEqual(resource_size(generator_asset), len(b"value = 1\n"))
             self.assertEqual(resource_size(binary_asset), len(b"a\r\nb\rc"))
 
     def test_worker_normalizes_text_checkout_line_endings_before_integrity_checks(self):

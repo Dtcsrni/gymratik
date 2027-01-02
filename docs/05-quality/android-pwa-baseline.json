@@ -28,10 +28,10 @@
     "records.css": "9eee3a0be7acf6086807d07e5a4bd4c8c79dda8fa1cd0a367c6f9a73057878b3",
     "records.html": "7448e967250cdde8ce6b3d6a2d8c623223b1eca93921aee3dea578cfc9373f50",
     "records.js": "7c618d240610cfedda818fd77cc7abe3e7b82e49e7c064f15b017d4720e83b78",
-    "release-manifest.json": "a6035b7505ccc0b8fa4ea585f7909db90d86bcaba4705bed0b80c1aac6ecb643",
+    "release-manifest.json": "f2c1fab22a7fc5631dd2f802da7aab6e0808773ea10385f4eb37b73c3886e191",
     "routine-liquid-glass-v13.css": "23cfcbba3dd51fd4ebd576ff329b210f54a54ae68b3f6351af025a56da3d3bac",
-    "scripts/build_pwa_service_worker.py": "7c3801f286698b4cf9e8643fd26b506bda6fb406c97e4953962a50edaa1add8e",
-    "sw.js": "a23f282a2834afdc7c946d9680c5b3d53ae67bf4941ea6a3a73082a1bd0a0937",
+    "scripts/build_pwa_service_worker.py": "3d8556d617437872906e5ec6faf42d6b3317e6d8477197e942d3d3b060ecb958",
+    "sw.js": "8bc5a14f0979ceef53d780706fddb2a3672d0bdcfecf53a16f4d0b9f9f659651",
     "ui-system.css": "fe7c8ad9bb435c0f1f248bb5ff057cd282308b420252ca8258c4b565150c9ee2"
   },
   "excludedLocalArtifacts": [
