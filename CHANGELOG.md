@@ -4,6 +4,14 @@ Los cambios publicados de la PWA siguen Keep a Changelog y SemVer 2.0.0 según l
 
 ## [Unreleased]
 
+## [0.34.0] - 2027-01-02
+
+### Added
+
+- Se reconstruye la interfaz PWA con portada de instalación y cinco destinos: Hoy, Plan, Entrenar, Progreso y Perfil.
+- Se agrega guía híbrida de entrenamiento, historial con gráfica y detalles, colección gamificada con equipamiento, y persistencia local de cosméticos en IndexedDB.
+- Se conserva la importación de respaldos 3 y 4 y se exporta el esquema 5; el paquete offline sigue incluyendo 257 recursos.
+
 ## [0.33.0] - 2026-12-31
 
 ### Added

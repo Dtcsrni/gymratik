@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><link rel="manifest" href="./manifest.webmanifest">
+<title>Instalar Gymratik</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f5fafc;font:16px/1.5 system-ui}
+main{max-width:560px;margin:auto;padding:24px clamp(18px,5vw,32px) 52px}
+header{display:flex;gap:12px;align-items:center;font-weight:950;letter-spacing:.16em}
+header img{border-radius:14px}.art{display:block;margin:0 auto;max-height:32dvh;width:100%;object-fit:contain;background:radial-gradient(ellipse,#123832,transparent 68%)}
+h1{font-size:clamp(34px,8vw,54px);letter-spacing:-.055em;line-height:1.04;margin:12px 0}
+em{color:#75edd3;font-style:normal}p{color:#b6c9d1}button,summary{cursor:pointer;font:inherit;font-weight:700;padding:15px}
+button{width:100%;background:#75edd3;border:0;border-radius:16px;color:#031611}summary{text-align:center}
+small{display:block;border-top:1px solid #203037;color:#a9bfc7;padding:16px 0}
+</style></head><body><main>
+<header><img src="./assets/branding/gymratik-pwa-icon-v8-192.png" width="44" height="44" alt="">GYMRATIK</header>
+<img class="art" src="./data/profile/mascot-install-phone.webp" alt="Las mascotas muestran Gymratik en un teléfono">
+<h1>Entrena a tu ritmo.<br><em>Serie a serie.</em></h1>
+<p>Cuatro rutinas guiadas, descansos y registros de carga. Descarga tus guías para entrenar sin conexión.</p>
+<button hidden id="install">Instalar Gymratik</button>
+<details open><summary>Cómo instalar en este dispositivo</summary>
+<p>En el menú del navegador elige «Instalar aplicación» o «Añadir a pantalla de inicio». En iPhone abre Compartir y elige «Añadir a pantalla de inicio».</p></details>
+<p role="status"></p><small>Si ya instalaste Gymratik, ábrela desde su icono. Tu historial se guarda en este dispositivo.</small>
+</main><script>
+const action=document.querySelector('button'),help=document.querySelector('details');
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone) location.replace('./');
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  action.hidden=false;
+  help.open=false;
+  action.onclick=async()=>{
+    action.hidden=true;
+    try { await event.prompt(); await event.userChoice; }
+    finally { help.open=true; }
+  };
+});
+window.addEventListener('appinstalled',()=>{
+  document.querySelector('[role=status]').textContent='Instalación solicitada. Abre Gymratik desde su icono.';
+});
+</script></body></html>

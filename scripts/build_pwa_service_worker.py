@@ -22,7 +22,7 @@ ROUTINE_FILES = (
     "Rutina_Dia_4_Pierna_Equilibrio_V1.html",
 )
 HTML_ATTR_PATTERN = re.compile(r"(?<![\w-])(?:src|data-static-src|data-battery-motion-src|gif|thumbnail)\s*[:=]\s*[\"']([^\"']+)")
-TEXT_RESOURCE_SUFFIXES = {".css", ".html", ".js", ".json", ".svg", ".txt", ".webmanifest", ".xml"}
+TEXT_RESOURCE_SUFFIXES = {".css", ".html", ".js", ".json", ".mjs", ".py", ".svg", ".txt", ".webmanifest", ".xml"}
 IMAGE_SUFFIXES = {".avif", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 ESTIMATE_META = re.compile(r"<meta name=\"gymratik-resource-estimate\" content='[^']*'>")
 MOTION_RESOURCE_RE = re.compile(r'/mascot_exercise_motion/(day[1-4]-exercise\d{2})[^"]*\.(?:gif|webp|png)$', re.I)
@@ -202,6 +202,16 @@ def build_precache() -> list[str]:
         "./assets/branding/gymratik-plate-dark.webp",
         *[f"./assets/branding/routine-covers/day{day}.webp" for day in range(1, 5)],
         "./install-gate.js",
+        "./instalar.html",
+        "./reconstruction/src/app.mjs",
+        "./reconstruction/src/application/progress.mjs",
+        "./reconstruction/src/adapters/progress-store.mjs",
+        "./reconstruction/src/ui/app.css",
+        "./reconstruction/src/ui/guide.mjs",
+        "./reconstruction/src/ui/rewards.mjs",
+        "./reconstruction/src/ui/history.mjs",
+        "./reconstruction/src/domain/progress.mjs",
+        "./reconstruction/src/domain/catalog.mjs",
         "./data/profile/mascot-install-phone.webp",
         "./progress-store.js",
         "./page-update-client.js",
@@ -362,7 +372,7 @@ const PRECACHE = [
   {precache}
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map((path) => new URL(path, self.registration.scope).href));
-const TEXT_RESOURCE_PATTERN = /\.(?:css|html|js|json|svg|txt|webmanifest|xml)$/i;
+const TEXT_RESOURCE_PATTERN = /\.(?:css|html|js|json|mjs|svg|txt|webmanifest|xml)$/i;
 const RESOURCE_BYTES = {{
   {size_map}
 }};
@@ -632,12 +642,15 @@ def main() -> None:
     resources = build_precache()
     write_release_manifest(resources)
     for _ in range(5):
-        previous_size = OUTPUT.stat().st_size if OUTPUT.is_file() else -1
         update_resource_estimate(resources)
         write_release_manifest(resources)
         generated = render(resources)
         OUTPUT.write_text(generated, encoding="utf-8", newline="\n")
-        if len(generated.encode("utf-8")) == previous_size:
+        package_bytes = sum(resource_size(ROOT / Path(resource.removeprefix("./"))) for resource in resources)
+        package_bytes += resource_size(OUTPUT)
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        estimate_match = ESTIMATE_META.search(html)
+        if estimate_match and int(json.loads(estimate_match.group(0).split("content='")[1].split("'>")[0])["totalBytes"]) == package_bytes:
             break
     else:
         raise SystemExit("No se estabilizó el tamaño estimado del paquete PWA en 5 iteraciones")

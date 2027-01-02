@@ -607,7 +607,7 @@ def verify_backup_import_abort_is_atomic(page, base_url: str) -> dict[str, objec
         analysisProjectionPreservedOnAbort: preservedAnalysis?.sessionId === 'rollback-preserved-session' && !Object.prototype.hasOwnProperty.call(preservedAnalysis, 'performance'),
         rejectedSessionAbsent: !history.some(item => item.sessionId === 'rollback-rejected-session'),
         legacyV3Accepted: legacyHistory.length === 1 && legacyHistory[0].sessionId === 'legacy-v3-session',
-        legacyV3ReexportedAsV4: legacyExport.schemaVersion === 4,
+        legacyV3ReexportedAsCurrentSchema: legacyExport.schemaVersion === 5,
         legacyV3MissingWarmupDefaultsToEmpty: Array.isArray(legacyHistory[0]?.warmupPerformance) && legacyHistory[0].warmupPerformance.length === 0,
         analysisProjectionRebuiltOnImport: legacyAnalysis?.sessionId === 'legacy-v3-session' && !Object.prototype.hasOwnProperty.call(legacyAnalysis, 'performance'),
       };

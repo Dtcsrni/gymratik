@@ -446,24 +446,24 @@ assert.equal(cover.getAttribute('src'), '/assets/gymratik-cover-seated-v1-poster
         self.assertIn("await navigator.clipboard.writeText(payload.message)", self.html)
         self.assertIn("shareInviteName.value = '';", self.html)
 
-    def test_browser_context_invites_installation_and_hides_profile_and_history(self):
+    def test_browser_context_uses_install_landing_and_hides_profile_and_history(self):
         self.assertTrue((ROOT / "install-gate.js").is_file())
+        self.assertTrue((ROOT / "instalar.html").is_file())
         self.assertIn('src="./install-gate.js"', self.html)
         self.assertIn("data-gymratik-installed=\"false\"", self.html)
         gate = (ROOT / "install-gate.js").read_text(encoding="utf-8")
-        self.assertIn("Lleva Gymratik contigo", gate)
-        self.assertIn("mascot-install-phone.webp", gate)
-        self.assertIn("invite.showModal()", gate)
-        self.assertIn("#gymratikInstallInvite:not([open]){display:none!important}", gate)
-        self.assertIn("font-size:clamp(31px,8vw,40px)", gate)
+        landing = (ROOT / "instalar.html").read_text(encoding="utf-8")
+        self.assertIn("instalar.html", gate)
+        self.assertIn("Entrena a tu ritmo", landing)
+        self.assertIn("mascot-install-phone.webp", landing)
+        self.assertIn("beforeinstallprompt", landing)
+        self.assertIn('id="install"', landing)
         self.assertIn("display-mode: standalone", gate)
-        self.assertIn("window.navigator.standalone === true", gate)
-        self.assertIn("tracker.inert = !installed", gate)
+        self.assertIn("navigator.standalone === true", gate)
         for selector in ('#progress', '#progress-detail', '#profile', '.profile-chip', '.footer-actions'):
             with self.subTest(selector=selector):
                 self.assertIn(f'html[data-gymratik-installed="false"] {selector}', self.html)
-        self.assertIn('aria-label="Cerrar invitación y continuar"', (ROOT / "install-gate.js").read_text(encoding="utf-8"))
-        self.assertIn("window.addEventListener('appinstalled'", (ROOT / "install-gate.js").read_text(encoding="utf-8"))
+        self.assertIn("window.addEventListener('appinstalled'", landing)
 
     def test_homepage_shows_last_successful_update(self):
         self.assertIn('id="updateState"', self.html)

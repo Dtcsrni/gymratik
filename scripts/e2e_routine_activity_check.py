@@ -90,6 +90,10 @@ def validate_home_cover_animation(browser) -> dict:
     context = browser.new_context(viewport={"width": 412, "height": 915}, device_scale_factor=2, is_mobile=True, has_touch=True)
     context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true');localStorage.setItem('gymratik-network-preference-v2','ask');sessionStorage.setItem('gymratik-network-permission-v1-answer','denied')")
     page = context.new_page()
+    page_errors = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    page.on("console", lambda message: page_errors.append(f"console {message.type}: {message.text}") if message.type == "error" else None)
+    page.on("response", lambda response: page_errors.append(f"response {response.status} {response.headers.get('content-type')} {response.url}") if response.url.endswith("/reconstruction/src/app.mjs") else None)
     page.goto(f"http://127.0.0.1:{PORT}/", wait_until="domcontentloaded")
     page.wait_for_function("!document.documentElement.classList.contains('gymratik-loading') && (!document.querySelector('#appSplash') || getComputedStyle(document.querySelector('#appSplash')).visibility === 'hidden')", timeout=15_000)
     page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
@@ -1937,6 +1941,8 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
     page.wait_for_function("document.querySelector('#profileDisplayName')?.value === 'Perfil E2E'", timeout=10_000)
     if page.locator("#profileSex").input_value() != sex:
         raise AssertionError(f"{name}: recargar la portada alteró el sexo/perfil almacenado")
+    page.goto(f"http://127.0.0.1:{PORT}/#routines", wait_until="networkidle")
+    page.wait_for_function("document.body.dataset.view === 'plan' && !document.querySelector('#routines')?.classList.contains('gk-away')", timeout=10_000)
     day_card = page.locator(f'a.routine-card[href$="{name}"]')
     if day_card.count() != 1:
         raise AssertionError(f"{name}: la portada ya no permite reabrir la misma rutina")
@@ -3768,6 +3774,8 @@ def validate_configuration(browser) -> dict:
     page = context.new_page()
     page.goto(f"http://127.0.0.1:{PORT}/", wait_until="domcontentloaded")
     page.wait_for_function("!document.querySelector('#appSplash') || getComputedStyle(document.querySelector('#appSplash')).visibility === 'hidden'", timeout=15_000)
+    page.locator('.mobile-primary-nav a[href="#profile"]').click()
+    page.wait_for_function("document.body.dataset.view === 'profile' && !document.querySelector('#profile')?.classList.contains('gk-away')", timeout=10_000)
     editor = page.locator("#profileEditor")
     if not editor.evaluate("element => element.open"):
         click_control(page.locator("#profileEditorSummary"))
@@ -3925,7 +3933,9 @@ def validate_first_run_home(browser) -> dict:
     state["storageProtection"] = storage_protection
     page.locator('.mobile-primary-nav a[href="#profile"]').click()
     page.wait_for_function(
-        "location.hash === '#profile' && Math.abs(document.querySelector('#profile').getBoundingClientRect().top - 20) < 2",
+        "location.hash === '#profile' && document.body.dataset.view === 'profile' && "
+        "!document.querySelector('#profile')?.classList.contains('gk-away') && "
+        "document.querySelector('#profileTitle')?.getBoundingClientRect().height > 0",
         timeout=5_000,
     )
     page.locator('#networkPreference').evaluate("element => element.scrollIntoView({block:'center', behavior:'instant'})")
@@ -4545,8 +4555,20 @@ def validate_mobile_navigation(browser) -> dict:
     context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     context.add_init_script("sessionStorage.setItem('gymratik-install-confirmed-v1','true');localStorage.setItem('gymratik-network-preference-v2','ask');sessionStorage.setItem('gymratik-network-permission-v1-answer','denied')")
     page = context.new_page()
+    page_errors = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    page.on("console", lambda message: page_errors.append(f"console {message.type}: {message.text}") if message.type == "error" else None)
+    page.on("response", lambda response: page_errors.append(f"response {response.status} {response.headers.get('content-type')} {response.url}") if response.url.endswith("/reconstruction/src/app.mjs") else None)
     page.goto(f"http://127.0.0.1:{PORT}/", wait_until="domcontentloaded")
     page.wait_for_function("!document.documentElement.classList.contains('gymratik-loading')", timeout=15_000)
+    try:
+        page.locator(".mobile-primary-nav a.gk-train").wait_for(state="visible", timeout=5_000)
+    except Exception as error:
+        state = page.evaluate("() => ({url:location.href,installed:document.documentElement.dataset.gymratikInstalled,loading:document.documentElement.className,nav:document.querySelector('.mobile-primary-nav')?.innerText,alert:document.querySelector('[role=alert]')?.innerText})")
+        state["errors"] = page_errors
+        state["moduleProbe"] = page.evaluate("async()=>{try{await import('./reconstruction/src/app.mjs');return 'ok'}catch(error){return {name:error.name,message:error.message,stack:error.stack}}}")
+        state["source"] = page.evaluate("async()=>{const response=await fetch('./reconstruction/src/app.mjs');const source=await response.text();return {status:response.status,length:source.length,first:source.slice(0,120),last:source.slice(-80),codes:[...source.slice(0,10)].map(char=>char.codePointAt(0))}}")
+        raise AssertionError(f"La app instalada no terminó de montar la navegación: {state}") from error
     navigation = page.get_by_role("navigation", name="Navegación principal")
     checked = []
     for width in (320, 360, 390, 560):
@@ -4574,21 +4596,17 @@ def validate_mobile_navigation(browser) -> dict:
         raise AssertionError("La barra móvil debe estar oculta fuera de su breakpoint")
 
     page.set_viewport_size({"width": 390, "height": 844})
-    navigation.get_by_role("link", name="Historial").click()
-    page.wait_for_url("**/records.html")
-    records_navigation = page.get_by_role("navigation", name="Navegación principal")
-    current = records_navigation.get_by_role("link", name="Historial")
+    navigation.get_by_role("link", name="Progreso").click()
+    page.wait_for_url("**/#progress")
+    page.wait_for_function("document.body.dataset.view === 'progress' && document.querySelector('.mobile-primary-nav a[aria-current=page]')?.textContent.includes('Progreso')", timeout=10_000)
+    current = navigation.get_by_role("link", name="Progreso")
     if not current.is_visible() or current.get_attribute("aria-current") != "page":
         context.close()
-        raise AssertionError("El historial no identifica su destino actual en la barra móvil")
-    page.evaluate("window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
-    page.wait_for_timeout(60)
-    records_footer = page.locator(".records-footer").evaluate("footer => ({bottom:footer.getBoundingClientRect().bottom,navTop:document.querySelector('.mobile-primary-nav').getBoundingClientRect().top})")
-    if records_footer["bottom"] > records_footer["navTop"] + 1:
-        context.close()
-        raise AssertionError(f"La navegación móvil cubre el pie del historial: {records_footer}")
-    records_navigation.get_by_role("link", name="Plan").click()
+        raise AssertionError("Progreso no identifica el destino activo en la barra móvil")
+    page.locator("#gk-history").wait_for(state="visible", timeout=5_000)
+    navigation.get_by_role("link", name="Plan").click()
     page.wait_for_url("**/#routines")
+    page.wait_for_function("document.body.dataset.view === 'plan' && document.querySelector('.mobile-primary-nav a[aria-current=page]')?.textContent.includes('Plan')", timeout=10_000)
     if not page.get_by_role("navigation", name="Navegación principal").is_visible():
         context.close()
         raise AssertionError("La navegación no aparece al volver del historial a la portada")
