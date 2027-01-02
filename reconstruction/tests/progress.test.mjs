@@ -54,5 +54,3 @@ test('ventanas locales, caducidad y fechas ausentes',()=>{
   assert.ok(!project([session(1,{startedAt:0})]).unlocked.has('M011'));
   assert.ok(!project([session(1,{profileId:'other'})]).xp);
 });
-
-\n

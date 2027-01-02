@@ -117,5 +117,3 @@ export async function showHistory(){
     panel.replaceChildren(make('h2','Tu progreso','gk-section-title'),make('p','No se pudo leer el historial local. Tus datos no se modificaron.'),retry);
   }
 }
-
-\n

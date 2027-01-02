@@ -72,5 +72,7 @@ body[data-view] .routine-body h3{font-size:18px}
 .gk-list-open{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:75}
 article[data-exercise-index],#warmupTracker{scroll-margin:68px 0 120px}
 @media(max-width:360px){body[data-ui-surface] .mobile-primary-nav a{font-size:11px}}
+@media(max-height:420px){body[data-ui-surface] .mobile-primary-nav{display:none}body[data-ui-surface]{padding-bottom:0}}
+@media(min-width:561px){body[data-ui-surface] .mobile-primary-nav{display:none}body[data-ui-surface]{padding-bottom:0}}
 
 \n

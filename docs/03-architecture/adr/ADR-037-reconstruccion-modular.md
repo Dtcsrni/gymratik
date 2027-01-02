@@ -20,5 +20,3 @@ Este microbenchmark incluye el coste de automatización y orden fijo. No mide re
 El catálogo y el estado de desbloqueos se derivan del historial IndexedDB; no se duplican como recompensas confirmadas. El equipamiento cosmético activo se guarda en `profiles.cosmeticLoadout` dentro de IndexedDB y viaja en el respaldo. Se amplía el contrato del perfil de 3 a 4 y el respaldo de 4 a 5; se siguen aceptando respaldos v3 y v4, y perfiles v3 y v4. La normalización limita tema T001–T020, accesorio A001–A060 y mascota E001–E020. Esto no altera el esquema IndexedDB v8 ni la tabla de sesiones. Un cliente anterior puede preservar sesiones e historial, pero su normalizador no entiende el loadout; la interoperabilidad cosmética con versiones anteriores queda pendiente de un ensayo de rollback y no se declara compatible.
 
 La UI solo permite equipar elementos desbloqueados en la proyección actual del historial. Si una corrección del historial revoca un desbloqueo, la preferencia guardada no concede el premio ni vuelve a habilitar el botón. El acceso restaurado se deriva de nuevo al recalcular la colección.
-
-\n

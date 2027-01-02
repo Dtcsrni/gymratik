@@ -89,5 +89,3 @@ export function project(records,profileId='local-default',now=Date.now()) {
   }
   return {...state,metrics,values,unlocked,flagged};
 }
-
-\n

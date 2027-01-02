@@ -37,5 +37,3 @@ with sync_playwright() as pw:
  assert restored['cosmeticLoadout']['accessoryId']=='A001'
  print('preview',result,'reward',p.locator('#gk-rewards').inner_text().splitlines()[0],'history-sessions',len(history),'history-filter','complete','backup-schema',backup['schemaVersion'],'equip-persisted',restored['cosmeticLoadout']['accessoryId'],'errors',errors)
  c.close();b.close()
-
-\n

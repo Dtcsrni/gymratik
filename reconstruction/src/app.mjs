@@ -63,5 +63,3 @@ if (nav) {
   const {mountGuide}=await import('./ui/guide.mjs');
   mountGuide();
 }
-
-\n

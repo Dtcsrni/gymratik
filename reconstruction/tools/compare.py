@@ -63,5 +63,3 @@ with sync_playwright() as pw:
             page.close()
         print(name, len(gzip.compress(js)), results, list(map(median,zip(*results))))
     browser.close()
-
-\n

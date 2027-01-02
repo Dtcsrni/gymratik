@@ -21,7 +21,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     window.dispatchEvent(new CustomEvent('gymratik-install-state-change',{detail:{installed:true}}));
     import(new URL('reconstruction/src/app.mjs',root).href).catch(error=>{
-      console.error('No se pudo cargar la interfaz',error);
+      console.error('No se pudo cargar la interfaz: '+(error?.stack||error));
       const warning=document.createElement('p');
       warning.role='alert';
       warning.textContent='La interfaz está incompleta. Vuelve a abrir Gymratik con conexión.';

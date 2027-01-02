@@ -642,12 +642,15 @@ def main() -> None:
     resources = build_precache()
     write_release_manifest(resources)
     for _ in range(5):
-        previous_size = OUTPUT.stat().st_size if OUTPUT.is_file() else -1
         update_resource_estimate(resources)
         write_release_manifest(resources)
         generated = render(resources)
         OUTPUT.write_text(generated, encoding="utf-8", newline="\n")
-        if len(generated.encode("utf-8")) == previous_size:
+        package_bytes = sum(resource_size(ROOT / Path(resource.removeprefix("./"))) for resource in resources)
+        package_bytes += resource_size(OUTPUT)
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        estimate_match = ESTIMATE_META.search(html)
+        if estimate_match and int(json.loads(estimate_match.group(0).split("content='")[1].split("'>")[0])["totalBytes"]) == package_bytes:
             break
     else:
         raise SystemExit("No se estabilizó el tamaño estimado del paquete PWA en 5 iteraciones")
