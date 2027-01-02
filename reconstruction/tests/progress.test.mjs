@@ -16,6 +16,11 @@ test('catálogo único y conectado',()=>{
   assert.equal(new Set(catalog.filter(x=>x.reward).map(x=>x.reward)).size,100);
 });
 test('umbrales y prestigio',()=>{
+  assert.equal(thresholds[1],515);
+  assert.equal(thresholds[50],65540);
+  assert.equal(thresholds[99],208435);
+  assert.equal(thresholds[100],212160);
+  assert.deepEqual([levelFor(0).prestige,levelFor(0).level,levelFor(0).stage],[0,1,1]);
   for(let i=0;i<100;i++) {
     assert.equal(levelFor(thresholds[i]).level,i+1);
     assert.equal(levelFor(thresholds[i+1]-1).level,i+1);
@@ -34,6 +39,11 @@ test('historial completo, duplicados, corrección y restauración',()=>{
   assert.equal(project([...all,correction]).prestige,0);
   assert.deepEqual(project(JSON.parse(JSON.stringify(all))),state);
   assert.equal(project(all.slice(0,4)).xp,2040);
+  const corrected={...all[0],updatedAt:all[0].startedAt+1000,completionKind:'partial',completedSeries:22,skippedExercises:1};
+  const recorrected=project([...all,corrected]);
+  assert.equal(recorrected.prestige,0);
+  assert.equal(recorrected.xp,state.xp-110);
+  assert.equal(project([...all,corrected,{...corrected,updatedAt:corrected.updatedAt+1,completionKind:'complete',completedSeries:23,skippedExercises:0}]).xp,state.xp);
 });
 test('no premiar un cierre parcial ni duplicar ejercicios',()=>{
   const p=session(0,{completionKind:'partial'});
@@ -51,6 +61,17 @@ test('ventanas locales, caducidad y fechas ausentes',()=>{
   const b=project([...days,partial(8,5)],undefined,+new Date(2026,5,1));
   assert.ok(b.unlocked.has('M012')&&b.unlocked.has('M002'));
   assert.equal(b.values.M012,0);
+  assert.equal(b.bestValues.M012,5);
+  assert.equal(b.bestValues.M002,2);
   assert.ok(!project([session(1,{startedAt:0})]).unlocked.has('M011'));
   assert.ok(!project([session(1,{profileId:'other'})]).xp);
+});
+
+test('retroactividad sin límite de presentación de 50 sesiones',()=>{
+  const oldest=session(0,{sessionId:'oldest-earned-record',startedAt:+new Date(2000,0,1,12)});
+  const recent=Array.from({length:50},(_,i)=>session(i+500,{sessionId:`recent-${i}`,startedAt:+new Date(2026,0,1+i,12)}));
+  const state=project([...recent,oldest]);
+  assert.equal(state.xp,recent.reduce((sum,item)=>sum+item.completedSeries*10+7*25+10+100,515));
+  assert.ok(state.unlocked.has('I001'));
+  assert.deepEqual(project([...recent,oldest]).unlocked,state.unlocked);
 });

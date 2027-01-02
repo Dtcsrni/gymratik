@@ -27,7 +27,12 @@ jobs:
           VERSION_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: python scripts/validate_semver_policy.py --base-ref "$VERSION_BASE_REF"
       - name: Test SemVer policy and exercise credit placement
-        run: python -m unittest tests.test_semver_policy tests.test_media_credit_ui
+        run: python -m unittest tests.test_semver_policy tests.test_media_credit_ui tests.test_service_worker tests.test_reconstruction_catalog
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - name: Test reconstruction progression rules
+        run: node --test reconstruction/tests/progress.test.mjs
       - name: Test canonical routine generation and script integrity
         run: python tests/routines/test_canonical_routines.py
       - name: Verify generated PWA service worker

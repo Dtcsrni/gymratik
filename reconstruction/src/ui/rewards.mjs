@@ -7,7 +7,18 @@ const el=(tag,text)=>{
   return node;
 };
 const categories={I:'Insignias',M:'Misiones',A:'Equipo',E:'Mascotas',T:'Temas'};
+const periodLabels={día:'hoy',semana:'esta semana',mes:'este mes'};
 let sequence=0;
+
+function renewalDate(period){
+  const now=new Date();
+  if(period==='día')now.setDate(now.getDate()+1);
+  else if(period==='semana')now.setDate(now.getDate()+((8-now.getDay())%7||7));
+  else if(period==='mes')return new Intl.DateTimeFormat('es-MX',{dateStyle:'medium'}).format(new Date(now.getFullYear(),now.getMonth()+1,1));
+  else return '';
+  now.setHours(0,0,0,0);
+  return new Intl.DateTimeFormat('es-MX',{dateStyle:'medium'}).format(now);
+}
 
 export async function showRewards(){
   const token=++sequence;
@@ -58,9 +69,25 @@ export async function showRewards(){
         const reward=item.reward&&catalog.find(x=>x.id===item.reward);
         row.dataset.earned=String(earned);
         row.append(el('b',item.name),el('span',earned?'✓ Conseguido':'Pendiente'));
-        const note=item.goal?item.detail+' · '+state.values[item.id]+' / '+item.goal:
+        const current=Math.max(0,Number(state.values[item.id])||0);
+        const best=Math.max(current,Number(state.bestValues?.[item.id])||0);
+        const note=item.goal?item.detail+' · '+current+' / '+item.goal:
           mission?'Misión · '+mission.name:'Nivel '+item.level+' · '+item.pose;
         row.append(el('small',note+(reward?' · Premio: '+reward.name:'')));
+        if(item.goal){
+          const progress=document.createElement('progress');
+          progress.max=item.goal;progress.value=Math.min(item.goal,current);
+          progress.setAttribute('aria-label',`${item.name}: ${current} de ${item.goal}`);
+          row.append(progress);
+        }
+        if(item.id.startsWith('M')){
+          const period=item.period?periodLabels[item.period]:'permanente';
+          const evidence=item.period&&best>=item.goal
+            ?`Conseguida en un periodo anterior · mejor ${best} de ${item.goal}`
+            :item.period?`${period}: ${current} de ${item.goal} · renueva ${renewalDate(item.period)}`
+              :`Progreso acumulado: ${current} de ${item.goal}`;
+          row.append(el('small',evidence));
+        }
         if(item.color) row.style.borderInlineStart='4px solid '+item.color;
         const field=fields[key];
         if(field&&earned){

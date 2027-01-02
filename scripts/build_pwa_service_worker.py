@@ -22,7 +22,7 @@ ROUTINE_FILES = (
     "Rutina_Dia_4_Pierna_Equilibrio_V1.html",
 )
 HTML_ATTR_PATTERN = re.compile(r"(?<![\w-])(?:src|data-static-src|data-battery-motion-src|gif|thumbnail)\s*[:=]\s*[\"']([^\"']+)")
-TEXT_RESOURCE_SUFFIXES = {".css", ".html", ".js", ".json", ".svg", ".txt", ".webmanifest", ".xml"}
+TEXT_RESOURCE_SUFFIXES = {".css", ".html", ".js", ".json", ".mjs", ".svg", ".txt", ".webmanifest", ".xml"}
 IMAGE_SUFFIXES = {".avif", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 ESTIMATE_META = re.compile(r"<meta name=\"gymratik-resource-estimate\" content='[^']*'>")
 MOTION_RESOURCE_RE = re.compile(r'/mascot_exercise_motion/(day[1-4]-exercise\d{2})[^"]*\.(?:gif|webp|png)$', re.I)
@@ -372,7 +372,7 @@ const PRECACHE = [
   {precache}
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map((path) => new URL(path, self.registration.scope).href));
-const TEXT_RESOURCE_PATTERN = /\.(?:css|html|js|json|svg|txt|webmanifest|xml)$/i;
+const TEXT_RESOURCE_PATTERN = /\.(?:css|html|js|json|mjs|svg|txt|webmanifest|xml)$/i;
 const RESOURCE_BYTES = {{
   {size_map}
 }};

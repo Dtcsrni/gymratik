@@ -78,14 +78,20 @@ export function project(records,profileId='local-default',now=Date.now()) {
   const state=levelFor(xp);
   const unlocked=new Set();
   const values={};
+  const bestValues={};
+  const periodIndex={semana:0,día:1,mes:2};
   for(const item of catalog) {
     if(item.level && item.level<=state.level) unlocked.add(item.id);
     if(!item.goal) continue;
+    const period=item.period?periodIndex[item.period]:undefined;
+    if(item.period&&period===undefined)throw new Error(`Periodo de misión desconocido: ${item.period}`);
+    if(item.period&&period!==item.metric)throw new Error(`La métrica no corresponde al periodo de misión: ${item.id}`);
     values[item.id]=(item.period?active:metrics)[item.metric];
-    if ((item.period?maxima:metrics)[item.metric] >= item.goal) {
+    bestValues[item.id]=(item.period?maxima:metrics)[item.metric];
+    if (bestValues[item.id] >= item.goal) {
       unlocked.add(item.id);
       if(item.reward) unlocked.add(item.reward);
     }
   }
-  return {...state,metrics,values,unlocked,flagged};
+  return {...state,metrics,values,bestValues,unlocked,flagged};
 }
