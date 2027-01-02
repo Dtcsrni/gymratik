@@ -1941,6 +1941,8 @@ def validate_day(browser, name: str, sex: str, variant: str) -> dict:
     page.wait_for_function("document.querySelector('#profileDisplayName')?.value === 'Perfil E2E'", timeout=10_000)
     if page.locator("#profileSex").input_value() != sex:
         raise AssertionError(f"{name}: recargar la portada alteró el sexo/perfil almacenado")
+    page.goto(f"http://127.0.0.1:{PORT}/#routines", wait_until="networkidle")
+    page.wait_for_function("document.body.dataset.view === 'plan' && !document.querySelector('#routines')?.classList.contains('gk-away')", timeout=10_000)
     day_card = page.locator(f'a.routine-card[href$="{name}"]')
     if day_card.count() != 1:
         raise AssertionError(f"{name}: la portada ya no permite reabrir la misma rutina")
@@ -3772,6 +3774,8 @@ def validate_configuration(browser) -> dict:
     page = context.new_page()
     page.goto(f"http://127.0.0.1:{PORT}/", wait_until="domcontentloaded")
     page.wait_for_function("!document.querySelector('#appSplash') || getComputedStyle(document.querySelector('#appSplash')).visibility === 'hidden'", timeout=15_000)
+    page.locator('.mobile-primary-nav a[href="#profile"]').click()
+    page.wait_for_function("document.body.dataset.view === 'profile' && !document.querySelector('#profile')?.classList.contains('gk-away')", timeout=10_000)
     editor = page.locator("#profileEditor")
     if not editor.evaluate("element => element.open"):
         click_control(page.locator("#profileEditorSummary"))
@@ -3929,7 +3933,9 @@ def validate_first_run_home(browser) -> dict:
     state["storageProtection"] = storage_protection
     page.locator('.mobile-primary-nav a[href="#profile"]').click()
     page.wait_for_function(
-        "location.hash === '#profile' && Math.abs(document.querySelector('#profile').getBoundingClientRect().top - 20) < 2",
+        "location.hash === '#profile' && document.body.dataset.view === 'profile' && "
+        "!document.querySelector('#profile')?.classList.contains('gk-away') && "
+        "document.querySelector('#profileTitle')?.getBoundingClientRect().height > 0",
         timeout=5_000,
     )
     page.locator('#networkPreference').evaluate("element => element.scrollIntoView({block:'center', behavior:'instant'})")
@@ -4592,6 +4598,7 @@ def validate_mobile_navigation(browser) -> dict:
     page.set_viewport_size({"width": 390, "height": 844})
     navigation.get_by_role("link", name="Progreso").click()
     page.wait_for_url("**/#progress")
+    page.wait_for_function("document.body.dataset.view === 'progress' && document.querySelector('.mobile-primary-nav a[aria-current=page]')?.textContent.includes('Progreso')", timeout=10_000)
     current = navigation.get_by_role("link", name="Progreso")
     if not current.is_visible() or current.get_attribute("aria-current") != "page":
         context.close()
@@ -4599,6 +4606,7 @@ def validate_mobile_navigation(browser) -> dict:
     page.locator("#gk-history").wait_for(state="visible", timeout=5_000)
     navigation.get_by_role("link", name="Plan").click()
     page.wait_for_url("**/#routines")
+    page.wait_for_function("document.body.dataset.view === 'plan' && document.querySelector('.mobile-primary-nav a[aria-current=page]')?.textContent.includes('Plan')", timeout=10_000)
     if not page.get_by_role("navigation", name="Navegación principal").is_visible():
         context.close()
         raise AssertionError("La navegación no aparece al volver del historial a la portada")
